@@ -158,6 +158,10 @@ def main():
     ap.add_argument("--body", type=float, default=NOMINAL["main_body_kg"])
     ap.add_argument("--top", type=float, default=NOMINAL["top_kg"])
     ap.add_argument("--yaws", type=float, nargs="+", default=SWEEP["yaw_deg"])
+    ap.add_argument("--bodies", type=float, nargs="+", default=SWEEP["main_body_kg"])
+    ap.add_argument("--tops", type=float, nargs="+", default=SWEEP["top_kg"])
+    ap.add_argument("--stacks", type=float, nargs="+", default=SWEEP["stack_mm"])
+    ap.add_argument("--name", default="side_pantograph_grid.json")
     a = ap.parse_args()
     out = Path(__file__).resolve().parent / "results"
     out.mkdir(exist_ok=True)
@@ -171,9 +175,9 @@ def main():
         name = "side_pantograph_stages.json" if (a.body, a.top) == (NOMINAL["main_body_kg"], NOMINAL["top_kg"]) \
             else f"side_pantograph_stages_b{a.body}_t{a.top}.json"
     else:
-        jobs = [(a.stages, b, tp, s, alt, yaw) for alt in SWEEP["alt_km"] for b in SWEEP["main_body_kg"]
-                for tp in SWEEP["top_kg"] for s in SWEEP["stack_mm"] for yaw in a.yaws]
-        name = "side_pantograph_grid.json"
+        jobs = [(a.stages, b, tp, s, alt, yaw) for alt in SWEEP["alt_km"] for b in a.bodies
+                for tp in a.tops for s in a.stacks for yaw in a.yaws]
+        name = a.name
     t0 = time.time(); res = []
     with Pool(a.workers) as p:
         for i, r in enumerate(p.imap_unordered(one, jobs, chunksize=2)):

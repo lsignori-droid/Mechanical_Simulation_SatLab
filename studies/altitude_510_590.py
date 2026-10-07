@@ -39,12 +39,15 @@ DIPOLE = {"0.01 (requirement)": (0.01, 0.0), "0.05": (0.05, 0.0), "0.1 (flight-l
 SEEDS = [0, 1, 2, 3]
 YAWS = [0.0, 90.0]
 OUT = HERE / "results" / "alt_510_590.json"
+# --req: what residual dipole the design needs (follow-up, 510 and 590 km only)
+REQ = {"0 (none)": (0.0, 0.0), "0.005": (0.005, 0.0), "0.01 (requirement)": (0.01, 0.0), "0.02": (0.02, 0.0)}
+OUT_REQ = HERE / "results" / "alt_510_590_dipole_req.json"
 
 
 def one(job):
     alt, dens, dkey, seed, yaw = job
     cfg, _, _ = SP.build(DESIGN["N"], DESIGN["body"], DESIGN["top"], DESIGN["stack"], alt, yaw)
-    res, comp = DIPOLE[dkey]
+    res, comp = {**DIPOLE, **REQ}[dkey]
     cfg["environment"]["density_case"] = dens
     cfg["environment"]["residual_dipole_Am2"] = [res, 0.0, 0.0]
     cfg["control"]["dipole_comp_Am2"] = [comp, 0.0, 0.0]
@@ -65,7 +68,7 @@ def summary(rows):
     for r in rows:
         g[(r["alt"], r["density"], r["dipole"])].append(r)
     out = []
-    for (alt, dens, dk), rs in sorted(g.items(), key=lambda kv: (kv[0][0], kv[0][1], list(DIPOLE).index(kv[0][2]))):
+    for (alt, dens, dk), rs in sorted(g.items(), key=lambda kv: (kv[0][0], kv[0][1], list({**REQ, **DIPOLE}).index(kv[0][2]))):
         rms = np.array([r["tilt_rms"] for r in rs]); fr = np.array([r["frac10"] for r in rs])
         out.append({"alt": alt, "density": dens, "dipole": dk, "runs": len(rs),
                     "rms_median": float(np.median(rms)), "rms_min": float(rms.min()), "rms_max": float(rms.max()),
@@ -78,23 +81,29 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--req", action="store_true", help="residual-dipole requirement sweep at 510 and 590 km")
     a = ap.parse_args()
+    out = OUT_REQ if a.req else OUT
     if a.summary:
-        d = json.load(open(OUT))
+        d = json.load(open(out))
         for s in d["summary"]:
             print(f"{s['alt']:.0f} km {s['density']:8s} {s['dipole']:20s} RMS median {s['rms_median']:5.2f} "
                   f"(range {s['rms_min']:.2f}-{s['rms_max']:.2f}) deg, worst time within 10 deg {s['frac10_min']:.0%}, "
                   f"compliant {s['compliant']}/{s['runs']}, duty {s['duty_mean']:.0%}")
         return
-    jobs = [(alt, dens, dk, seed, yaw) for alt in ALTS for dens in DENSITY for dk in DIPOLE for seed in SEEDS for yaw in YAWS]
+    if a.req:
+        jobs = [(alt, dens, dk, seed, yaw) for alt in (510.0, 590.0) for dens in DENSITY for dk in REQ if dk != "0.01 (requirement)"
+                for seed in SEEDS for yaw in YAWS]
+    else:
+        jobs = [(alt, dens, dk, seed, yaw) for alt in ALTS for dens in DENSITY for dk in DIPOLE for seed in SEEDS for yaw in YAWS]
     rows, t0 = [], time.time()
     with Pool(a.workers) as p:
         for i, r in enumerate(p.imap_unordered(one, jobs, chunksize=1)):
             rows.append(r)
             if (i + 1) % 16 == 0:
                 print(f"{i+1}/{len(jobs)} {time.time()-t0:.0f}s", flush=True)
-                json.dump({"design": DESIGN, "dipole_cases": DIPOLE, "rows": rows, "summary": summary(rows)}, open(OUT, "w"))
-    json.dump({"design": DESIGN, "dipole_cases": DIPOLE, "rows": rows, "summary": summary(rows)}, open(OUT, "w"), indent=1)
+                json.dump({"design": DESIGN, "dipole_cases": DIPOLE, "rows": rows, "summary": summary(rows)}, open(out, "w"))
+    json.dump({"design": DESIGN, "dipole_cases": DIPOLE, "rows": rows, "summary": summary(rows)}, open(out, "w"), indent=1)
     print("done", len(rows), f"{time.time()-t0:.0f}s")
 
 

@@ -312,7 +312,7 @@ def group_B():
     for case, (f, ap) in {"low": (70, 4), "nominal": (150, 15), "high": (250, 50)}.items():
         for i, alt in enumerate(ALT_KM):
             worst = max(worst, rel(RHO[case][i], band(alt, f, ap, 2.1)))
-    rec("B01", G, "Density table reproduced from NRLMSIS 2.1 (pymsis 0.13), all 24 entries", f"max rel diff {worst:.1e}", "table in screening.py", "1e-3",
+    rec("B01", G, f"Density table reproduced from NRLMSIS 2.1 (pymsis 0.13), all {3 * len(ALT_KM)} entries", f"max rel diff {worst:.1e}", "table in screening.py", "1e-3",
         pf(worst < 1e-3), "self", "stored to 4 significant figures")
     # B02 vs ECSS NRLMSISE-00 tables
     ecss = {"low": (65, 0, {400: 5.75e-13, 500: 6.79e-14, 600: 1.23e-14}), "mean": (140, 15, {400: 3.96e-12, 500: 7.85e-13, 600: 1.80e-13}),
@@ -325,7 +325,7 @@ def group_B():
     rec("B02", G, "Same method with NRLMSISE-00 at the ECSS conditions vs ECSS-E-ST-10-04C tables G-1 to G-3", f"max rel diff {worst:.0%}", "ECSS tables", "25%",
         pf(worst < 0.25, flag=True), "ecss", "; ".join(rows))
     # B03 ggsim nominal vs ECSS mean and USSA-76
-    ours = {400: RHO["nominal"][1], 500: RHO["nominal"][3], 600: RHO["nominal"][5]}
+    ours = {h: RHO["nominal"][list(ALT_KM).index(h)] for h in (400, 500, 600)}     # by altitude, not position (table grew in v0.4)
     r_e = {k: ours[k] / v for k, v in ecss["mean"][2].items()}
     ussa = {400: 2.8028e-12, 500: 5.2148e-13, 600: 1.1367e-13}
     r_u = {k: ours[k] / v for k, v in ussa.items()}
@@ -382,7 +382,17 @@ def group_B():
     for alt in (510, 590):
         o_ = CircularOrbit(alt, 51.6); f_ = env.make_field(dflt, o_.r)
         mm_ += [np.linalg.norm(f_(o_.state(t)[0], t)) * 1e6 for t in np.linspace(0, 86400, 400)]
-    rec("B06", G, "Field magnitude range at 510-590 km (default field)", f"{min(mm_):.0f}-{max(mm_):.0f} uT", "20-60 uT in LEO", "inside", pf(min(mm_) > 18 and max(mm_) < 62), "zhu")
+    # bounds: |B| from IGRF-14 directly over every latitude the 51.6 deg orbit reaches, at 510 and 590 km
+    TH, PH = np.meshgrid(np.arange(38.4, 141.7, 1.0), np.arange(-180, 180, 1.0), indexing="ij")
+    bnd = []
+    for alt in (510, 590):
+        Br_, Bt_, Bp_ = ppigrf.igrf_gc(CircularOrbit(alt, 51.6).r / 1e3, TH.ravel(), PH.ravel(), _dt.datetime.fromisoformat(dflt["field_epoch"]))
+        bnd.append(np.sqrt(np.square(Br_) + np.square(Bt_) + np.square(Bp_)) * 1e-3)
+    lo_, hi_ = min(float(np.min(x)) for x in bnd), max(float(np.max(x)) for x in bnd)
+    rec("B06", G, "Field magnitude along 510 and 590 km orbits (default field, one day each)", f"{min(mm_):.1f}-{max(mm_):.1f} uT",
+        f"inside the IGRF-14 extremes over the reachable latitudes, {lo_:.1f}-{hi_:.1f} uT", "0.1%",
+        pf(min(mm_) >= lo_ * 0.999 and max(mm_) <= hi_ * 1.001), "igrf",
+        "Zhu 2021 quotes ~20 to ~60 uT for LEO; the 17.7 uT minimum is the South Atlantic Anomaly, which the v0.3 dipole could not show")
     # B07 relative wind
     o = CircularOrbit(400, 51.6); rI, vI = o.state(0.0)
     w = env.wind_I(rI, vI); vr, _, _ = screening.rel_wind(400e3, 51.6)

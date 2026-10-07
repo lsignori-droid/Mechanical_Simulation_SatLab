@@ -41,9 +41,9 @@ def frequencies(I, n, axes="principal"):
     c = 4 * s1 * s3 * n**4
     roots = np.roots([1.0, b, c])            # in s^2; stable oscillation needs both real and negative
     scale = max(abs(b), abs(c) ** 0.5, 1e-300)
-    if np.any(np.abs(roots.imag) > 1e-9 * scale) or np.any(roots.real >= 0):
+    if np.any(np.abs(roots.imag) > 1e-9 * scale) or np.any(roots.real > 1e-12 * scale):
         return w_pitch, np.array([float("nan"), float("nan")])
-    w_ry = np.sort(np.sqrt(-roots.real))
+    w_ry = np.sort(np.sqrt(np.clip(-roots.real, 0.0, None)))    # a zero root = neutral (thin rod yaw)
     return w_pitch, w_ry
 
 

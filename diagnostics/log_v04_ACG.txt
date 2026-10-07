@@ -1,0 +1,42 @@
+[PASS] A01 Circular orbit: period, radius, speed, r perpendicular to v (400/500/600 km): max rel err 2.4e-16; T(500 km) = 94.62 min  (ref Kepler: 94.62 min at 500 km)  
+[PASS] A02 Quaternion to DCM and back, orthonormality (5000 random): round trip 4.4e-16, orthonormality 1.6e-15  (ref 0)  
+[PASS] A03 Euler 3-2-1 to DCM and back (5000 random, |pitch| < 86 deg): 6.7e-16 rad  (ref 0)  
+[PASS] A04 Gravity-gradient torque vs SMAD T = 3 mu/(2 r^3) (Imax - Imin) sin 2 theta: max rel err 9.8e-16  (ref SMAD formula)  
+[PASS] A05 Small pitch libration period, nonlinear sim vs linear theory: 58.00 min  (ref 58.00 min (n sqrt(3 sigma2)))  
+[PASS] A06 Small roll/yaw libration period vs Kaplan quartic: 48.33 min  (ref 48.32 min (roots 150.3, 48.3 min))  
+[FAIL] A07 Thin rod: pitch sqrt(3) n, roll 2 n: pitch 1.732051 n, roll nan n  (ref 1.732051 n, 2.000000 n)  
+[PASS] A08 Large pitch swing period (30/60/80 deg) vs exact pendulum elliptic integral: 30 deg: 62.25 min; 60 deg: 79.66 min; 80 deg: 116.42 min  (ref 62.24; 79.63; 116.43)  planar pitch obeys theta'' = -(3/2) n^2 sigma2 sin 2theta
+[PASS] A09 Capture threshold: start upright with pitch rate 0.97x / 1.03x the separatrix rate sqrt(3 sigma2) n: max pitch 76 deg / 996 deg  (ref captured below, tumbles above)  
+[FAIL] A10 Stability regions: linear prediction vs nonlinear growth over 20 orbits (0.5 deg start): Lagrange Iy>Ix>Iz: theory stable, sim max 0.5 deg; pitch unstable Ix<Iz: theory stable, sim max 180.0 deg; roll/yaw unstable (DeBra-Delp fails): theory stable, sim max 179.7 deg  (ref stable stays < 5 deg, unstable grows)  
+[PASS] A11 Jacobi integral drift, GG only, 5 days: 7.0e-12  (ref conserved)  
+[PASS] A12 Torque-free deployment: angular momentum kept, spin rate falls by I_stowed / I_deployed: H drift 1.9e-12; rate ratio 0.0447  (ref 0; 0.0447)  spin about body x; small products of inertia make the ratio approximate
+[PASS] A13 Torque-free axisymmetric body: precession period of the transverse rate, energy, |H|: 171.436 s; E drift 8.1e-16; |H| drift 1.1e-15  (ref 171.429 s (2 pi I1 / |(I3-I1) w3|))  
+[PASS] A14 Pantograph squeeze force = N tan(alpha) x tip load (virtual work): max rel err 2.1e-16  (ref N tan alpha)  
+[PASS] A15 Mass, CM and inertia of the deployed side-pocket boom vs an independent box-by-box assembly: mass 1.4e-16, CM 2.8e-17 m, inertia 4.2e-07 rel  (ref 0)  ggsim treats links as slender rods; the difference is the links' own cross-section inertia
+[PASS] A16 Polar BEAR (flight): pitch libration period from its published inertias: linear 61.8 min, sim 61.8 min  (ref 62 min (flight))  
+[PASS] C01 Beam element: cantilever bending, first 3 modes (20 elements): 1.6450, 10.3093, 28.8668 Hz  (ref 1.6450, 10.3093, 28.8664 Hz)  
+[PASS] C02 Cantilever with tip mass vs exact frequency equation: M/m=0.5: 0.9434 vs 0.9434 Hz; M/m=1.0: 0.7286 vs 0.7286 Hz; M/m=5.0: 0.3541 vs 0.3541 Hz  (ref exact)  
+[PASS] C03 Beam element: free-free first bending mode: 10.4678 Hz  (ref 10.4678 Hz)  
+[PASS] C04 Torsion constant of a rectangle vs Roark table (b/t 1 to 10): max rel diff 0.2%  (ref Roark beta)  
+[PASS] C05 Beam element: cantilever torsion first mode: 286.218 Hz  (ref 286.200 Hz (1/4L sqrt(GJ/rho Ip)))  
+[PASS] C06 Scissor axial stiffness with rigid links: FE vs k_act / (N tan alpha)^2: 2.227e+05 N/m  (ref 2.234e+05 N/m)  
+[PASS] C07 Coupled first mode with the inertia rhs_flex integrates: 0.8533 Hz (FE inertia)  (ref 0.8533 Hz free-free)  with the rigid inertia (v0.3) it was 0.8600 Hz, 0.8% off
+[PASS] C08 VER-08 to VER-12 (flex pytest): 5 passed in 9.38s  (ref all pass)  
+[PASS] C09 Mesh convergence, 1 vs 4 elements per half link (first 6 free-free modes): max rel change 1.2e-06  (ref converged)  
+[FLAG] C10 Modal damping 0.5%: 0.5%  (ref STEM booms 0.14-0.29% (TN D-5997); ROSA bending 2.5%, torsion 6.1%; SAFE 2-4% (jointed arrays))  inside the published span; jointed structures like a pinned pantograph sit at 2-6%, so 0.5% overstates ringing time (conservative)
+[FLAG] C11 Pin rocking and translation stiffness (first-order formulas): first mode 0.85 Hz at fit 1, 0.50 Hz at fit 0.1  (ref no published value for this joint)  largest unvalidated input of the vibration model; needs a bench test of one pin joint
+[PASS] C12 Free-play estimate scales linearly with clearance; RSS below worst case: linearity 0.0e+00; RSS/worst 0.13  (ref exact; < 1)  linear superposition: beyond a few degrees of top tilt the estimate is qualitative
+[PASS] C13 Latch field (1 cm/s deployment): root fixed pin velocity; top section vs top fixed pin: 0.0e+00 mm/s; 0.0e+00 mm/s  (ref 0 (fixed pin); 0 (pinned))  v0.3 field moved the fixed root pin at 2.36 mm/s; the latch study is now free-floating (body counter-rotates during deployment)
+[PASS] C14 Deployed base-link axial load includes the vertical root reaction P/2: 7.589 N  (ref 7.589 N (Fs sin a + P/2 cos a))  v0.3 used Fs sin a only (3.243 N)
+[PASS] C15 Screening drag/magnetic tilt equilibrium formula: T/k=0.1: code 5.8 deg vs 5.8 deg; T/k=0.3: code 18.4 deg vs 18.4 deg; T/k=0.45: code 32.1 deg vs 32.1 deg; T/k=0.73: code nan deg vs no equilibrium  (ref pitch equilibrium (k/2) sin 2 theta = T)  boom-sizing static results regenerated: 0 of 4800 drag cells disagree with 'no equilibrium above T/k = 0.5'; v0.3 used asin(T/k) and showed 457 tilts where no equilibrium exists
+[PASS] G01 Boom vibration numbers in MODEL.md 9.5 and Addendum A (11 checked): 11 of 11 match  (ref all match)  
+[PASS] G02 Side-pocket start angle as stated in the study and figure footnotes: stated 21 deg; actual start tilt 21.1 deg  (ref stated = actual)  v0.3 footnotes and earlier replies said 15 deg; the slides and earlier answers to the team still need the correction
+[PASS] G03 README statements made stale by later work: 0 found  (ref 0)  
+[PASS] G04 Magnetorquer saturation as documented: docs say the vector is scaled by its largest axis  (ref code scales the whole vector by its largest axis (keeps direction))  control.py docstring and MODEL.md section 6
+[PASS] G05 STR-05: the deployment time behind the required first mode is stated: default deploy.duration_s 60 s; screen output states it: True  (ref stated wherever the margin is reported)  Addendum A quotes the 40x margin for a 2-orbit deployment
+[PASS] G06 Stable magnetorquer gains quoted: README and MODEL.md: kp 2n, kd 4n  (ref one value)  
+[PASS] G07 Quasi-static modal response described as an approximation: documented as first order, n^2 terms left out  (ref documented approximation)  the n^2 terms change micrometer-level steady deflections by about 25-33% (review estimate); conclusions unchanged
+[PASS] G08 attitude.png title names the torques actually on: built from the run's config  (ref matches the run)  
+[PASS] G09 Deployment rate metrics say whether they include the orbit rate: inertial and LVLH-relative both reported  (ref labeled)  v0.3 'bus_rate_*' was the inertial rate
+[PASS] G10 'settled' label with a controller on: says not defined for controlled runs  (ref accurate)  
+Counter({'PASS': 37, 'FAIL': 2, 'FLAG': 2}) 54 s

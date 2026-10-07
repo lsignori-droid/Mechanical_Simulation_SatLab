@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 RES, FIG = HERE / "results", HERE / "figures"
 FIG.mkdir(exist_ok=True)
 CAT = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"]
-ALT_C = {400: CAT[1], 500: CAT[0], 600: CAT[2]}
+ALT_C = {400: CAT[1], 500: CAT[0], 600: CAT[2], 510: CAT[1], 550: CAT[0], 590: CAT[2]}
 INK, MUTED, GRID, LIMIT = "#1f2328", "#6b6f76", "#dde1e5", "#9a5a00"
 SRC_C = {"team": "#1baf7a", "spec": "#2a78d6", "prior": "#6b6f76", "assumed": "#eb6834"}
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9.5, "axes.titlesize": 10.5,
@@ -64,7 +64,8 @@ def st(N, body, top, stack):
     raise KeyError((N, body, top, stack))
 
 
-NOTE_SIM = ("Pointing: gravity gradient + drag (NRLMSIS 2.1 nominal, Cd 2.2, flat boxes, open-lattice pantograph) + residual dipole 1e-3 A·m² + "
+NOTE_SIM = ("Pointing: gravity gradient + drag (NRLMSIS 2.1 nominal, Cd 2.2, flat boxes, open-lattice pantograph) + residual dipole "
+            f"{PARAMS['residual_dipole_Am2'][0]:g} A·m² in the IGRF-14 field + "
             "magnetorquer PD (0.2 A·m², kp 2n, kd 4n).\nStarts deployed, 21° off vertical (Euler 10°, 15°, 195°), 0.05 °/s; scored over orbits 3 to 8; "
             "each point is one deterministic run per yaw orientation (scissor plane face-on and edge-on to the flow), averaged.")
 

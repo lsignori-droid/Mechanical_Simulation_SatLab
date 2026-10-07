@@ -205,7 +205,7 @@ def group_A():
              ("roll/yaw unstable (DeBra-Delp fails)", [1.0, 0.5, 0.6])]
     out, allok = [], True
     for name, Ic in cases:
-        st = linear.stability(np.diag(Ic))
+        st = linear.stability(np.diag(Ic), axes="body")      # this orientation, as started
         stable = st["pitch_stable"] and st["roll_yaw_stable"]
         _, t, Y, h = run_fixed(Ic, 20 * 2 * np.pi / n, dt=60.0, euler=(0.5, 0.5, 0.5))
         amp = np.degrees(max(np.max(np.abs(h["pitch"])), np.max(np.abs(h["roll"]))))

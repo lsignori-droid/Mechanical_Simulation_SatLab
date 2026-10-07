@@ -126,5 +126,6 @@ def summary(model) -> dict:
         "orbit_period_min": model.orbit.period / 60,
         "linear_pitch_period_min": 2 * np.pi / wp / 60,
         "linear_roll_yaw_periods_min": [float(2 * np.pi / w / 60) if w > 0 else float("inf") for w in wry],
-        "stability": st,
+        "stability": st,                                   # principal axes: the equilibrium it settles into
+        "stability_as_mounted": stability(Pf.I, axes="body"),   # body y on the orbit normal, as designed
     }

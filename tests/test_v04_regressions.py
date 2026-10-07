@@ -124,3 +124,11 @@ def test_E16_compliance_requires_commanded_end():
     assert r["metrics"]["equilibrium"] == "tip_nadir" and r["metrics"]["pointing_compliant"]
     c2 = copy.deepcopy(cfg); c2["control"]["type"] = "magnetorquer_pd"
     assert not metrics(r["model"], r["t"], r["Y"], r["hist"], c2)["pointing_compliant"]
+
+
+def test_A07_A10_rerun_regressions():
+    """The v0.4 rerun caught two regressions from the linear.py change; these guard them."""
+    wp, wry = linear.frequencies(np.diag([1.0, 1.0, 1e-9]), 1.0)          # thin rod: pitch sqrt(3) n, roll 2 n, yaw neutral
+    assert wp == pytest.approx(np.sqrt(3)) and wry[1] == pytest.approx(2.0, rel=1e-6) and wry[0] == pytest.approx(0.0, abs=1e-3)
+    st = linear.stability(np.diag([1.0, 0.8, 1.2]), axes="body")           # pitch unstable as mounted
+    assert not st["pitch_stable"] and linear.stability(np.diag([1.0, 0.8, 1.2]))["region"] == "Lagrange"

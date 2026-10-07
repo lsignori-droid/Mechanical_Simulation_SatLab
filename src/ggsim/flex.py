@@ -367,12 +367,9 @@ class PantographFE:
         return out
 
 
-def latch_state(H, fe, v_tip, n_keep=None):
-    """Body-rate kick and modal rates right after a latch stops a deployment whose top section
-    was still moving out at v_tip (m/s). The extension velocity field is projected onto the locked
-    structure (rigid rotation + modes) with the mass matrix, which keeps the angular momentum.
-    Pass H with many modes (e.g. 60) so the projection converges; n_keep then returns the modal rates of
-    the first n_keep modes and the body rate that keeps the total angular momentum with only those."""
+def latch_field(fe, v_tip):
+    """Nodal velocity field (B frame, relative to the main body) of the boom still extending at v_tip
+    (m/s of top-section rise) at the moment the latch engages."""
     a, da = fe.a, 1e-6
     p1, _ = fe.node_layout(a + da); p0, _ = fe.node_layout(a - da)
     dpos = (np.array(p1) - np.array(p0)) / (2 * da)
@@ -396,6 +393,16 @@ def latch_state(H, fe, v_tip, n_keep=None):
         sgn = 1.0 if layer == 0 else -1.0
         for j in ids:
             v[6 * j + 3:6 * j + 6] += sgn * adot * fe.n_pin
+    return v
+
+
+def latch_state(H, fe, v_tip, n_keep=None, free_floating=True):
+    """Body-rate kick and modal rates right after a latch stops a deployment whose top section
+    was still moving out at v_tip (m/s). The extension velocity field is projected onto the locked
+    structure (rigid rotation + modes) with the mass matrix, which keeps the angular momentum.
+    Pass H with many modes (e.g. 60) so the projection converges; n_keep then returns the modal rates of
+    the first n_keep modes and the body rate that keeps the total angular momentum with only those."""
+    v = latch_field(fe, v_tip)
     M, G, Phi = fe.M, fe.Gr, H["Phi"]
     m = Phi.shape[1]
     Mh = np.block([[H["I"], H["delta"].T], [H["delta"], np.eye(m)]])
@@ -403,7 +410,14 @@ def latch_state(H, fe, v_tip, n_keep=None):
     x = np.linalg.solve(Mh, rhs)
     etad = x[3:] if n_keep is None else x[3:3 + n_keep]
     w = np.linalg.solve(H["I"], rhs[:3] - H["delta"][:len(etad)].T @ etad)
-    return w, etad, rhs[:3]          # body-rate kick, modal rates, angular momentum of the field
+    if free_floating:
+        # Nothing holds the main body during deployment, so it already counter-rotates with
+        # -I^-1 h_v while the boom moves (total angular momentum is conserved). The latch then removes
+        # h_v and that counter-rotation together; what is left is the reaction to the modal rates.
+        # (v0.3 started from a body held still, which only mattered little because its symmetric field
+        # carried almost no angular momentum; diagnostic C13 follow-up.)
+        w = w - np.linalg.solve(H["I"], rhs[:3])
+    return w, etad, rhs[:3]          # body-rate change at the latch, modal rates, angular momentum of the field
 
 
 def frf(H, freqs_hz, torque_axis):

@@ -4,25 +4,51 @@ Attitude simulator for a 2U CubeSat that deploys a tip mass on a pantograph boom
 boom team). It implements the requirements in `GG_Boom_Sim_Requirements_RevC.pdf`.
 **How the model works, its equations, verification and limits: [`docs/MODEL.md`](docs/MODEL.md).**
 
-## Status (v0.3, 6 Oct 2026)
+## Status (v0.4, 7 Oct 2026)
 
 | Phase | What works | Verification |
 |---|---|---|
 | P0 screening | drag/magnetic table, capture estimate, packaging + link interference, stowed CG, first-order structures (STR-01 to STR-07) | `tests/test_screening_and_config.py` |
-| P1 | bus-fixed frame, LVLH, full inertia tensor, nonlinear gravity-gradient torque, quaternion propagation, pitch/roll/yaw, boom tilt, captured / pointing-compliant / settled outcomes, Jacobi integral | VER-01, VER-02 |
-| P2 (prescribed only) | pantograph kinematics in link angle α, prescribed α(t), eq. 8-10 with h_s, ideal actuator force from eq. 16 | VER-03, VER-07, energy check |
-| P3 (partial) | drag (NRLMSIS tables, flat boxes), tilted-dipole field, residual dipole, magnetorquer PD | dashboard cross-check |
+| P1 | bus-fixed frame, LVLH, full inertia tensor, nonlinear gravity-gradient torque, quaternion propagation, pitch/roll/yaw, boom tilt, captured / pointing-compliant outcomes, Jacobi integral | VER-01, VER-02 |
+| P2 (prescribed only) | pantograph kinematics in link angle alpha, prescribed alpha(t), eq. 8-10 with h_s, ideal actuator force from eq. 16 | VER-03, VER-07, energy check |
+| P3 (partial) | drag (NRLMSIS tables, flat boxes), IGRF-14 field (or tilted dipole), residual dipole, magnetorquer PD with residual-dipole compensation | diagnostics groups B, E |
 | Flex | boom vibration: FE linkage model, modes, hybrid-coordinate coupling to attitude, latch shock, frequency response, pin free-play, 1 g sag, FE-based STR-05/06 | VER-08 to VER-12 |
 
-Not built yet, on purpose (the "Drag, magnetic" item below was built on 6 Oct 2026, see the sections that follow):
+Not built yet, on purpose:
 
-- Actuator-driven deployment (motor or spring law as input, α(t) as output). Rev C eq. 15 defines
+- Actuator-driven deployment (motor or spring law as input, alpha(t) as output). Rev C eq. 15 defines
   the equation; it gets implemented only after the prescribed mode is trusted. `deploy.mode` other
   than `prescribed` raises an error.
-- Drag, magnetic, SRP, J2, dampers (P3). Turning them on in the config raises an error rather than
-  silently doing nothing. **Every result today is gravity gradient only, so it is optimistic at
-  400 km** (see Rev C Section 5).
-- Counter-boom base mass, sweeps, Monte Carlo (P4).
+- SRP, J2, eccentric orbits, eclipses, passive dampers, sensor noise in the controller, thermal boom
+  bending. Turning SRP on raises an error rather than silently doing nothing.
+- Counter-boom base mass (P4).
+
+## Changed 7 Oct 2026: fixes from the diagnostic campaign, orbit 510 to 590 km
+
+The diagnostic campaign (`diagnostics/run_diagnostics.py`, report in the project) found 24 issues; this
+version fixes the ones software can fix. What changed for a user:
+
+- **Orbit:** the team now expects 510 to 590 km. Defaults and `config/base.yaml` use 550 km; the
+  side-pocket study runs 510 and 590 km; `studies/altitude_510_590.py` scores the recommended design
+  at 510 / 550 / 590 km with spreads of 8 runs per case. v0.3 results (400 / 500 / 600 km) are kept
+  in `studies/results/v03_400-600km/` and `studies/figures/v03_400-600km/`.
+- **Residual dipole default 0.01 A m^2** (was 0.001): the proposed requirement. Flight CubeSats without
+  a requirement measured 0.07 to 0.31. `control.dipole_comp_Am2` lets the controller cancel a known dipole.
+- **Magnetic field:** IGRF-14 by default (`environment.field_model: igrf`); the dipole option now uses
+  the IGRF-14 2025.0 tilt (9.21 deg, was 11) and pole longitude.
+- **Density table:** 250 to 950 km (was 350 to 700, clamped silently); outside it is an error.
+- **Screening tilt** uses the pitch equilibrium (1/2) asin(2T/k) and reports no equilibrium above T = k/2
+  (v0.3 used asin(T/k)). Boom-sizing figures 4 and 6 were regenerated.
+- **Metrics:** `energy_guarantees_capture` is null unless gravity gradient is the only torque;
+  `pointing_compliant` also requires capture with the required end up (`outcomes.required_end`);
+  deployment rates are reported both inertial and relative to LVLH.
+- **Linear summaries** work in principal axes and return NaN for unstable motion.
+- **Flex:** latch-shock field matches the FE's fixed root pin; the hybrid equations use the FE inertia;
+  `joint_k_* = 0` is honored.
+- **Structures:** STR-01 to STR-03 include the vertical root reaction; `ggsim screen` prints the
+  deployment time STR-05 assumes; the packaging check uses the top section's footprint.
+- **Inputs:** control target and law, field model, required end and deployment time are validated;
+  bad inputs give a one-line error instead of a traceback; `flex.init_eta` may be shorter than n_modes.
 
 ## Added 6 Oct 2026: side-plate boom, drag, magnetic field, magnetorquer
 
@@ -30,9 +56,11 @@ Not built yet, on purpose (the "Drag, magnetic" item below was built on 6 Oct 20
   is pushed up `slide.stroke_m` by a plate (`slide.plate_dims_m` = thickness, width, length) on the +X side.
 - `torques.aero: true` adds drag on flat boxes (no shadowing) with NRLMSIS low / nominal / high density
   (`environment.density_case`) and a co-rotating atmosphere.
-- `torques.magnetic: true` adds the residual dipole (`environment.residual_dipole_Am2`) in a tilted dipole field.
+- `torques.magnetic: true` adds the residual dipole (`environment.residual_dipole_Am2`) in the IGRF-14 field
+  (a tilted dipole before 7 Oct 2026).
 - `control.type: magnetorquer_pd` adds a cross-product magnetorquer controller (`m_max_Am2`, gains as
-  multiples of orbit rate, `target: boom_up | boom_down`). Only low gains (about 1 to 2 x orbit rate) are stable.
+  multiples of orbit rate, `target: boom_up | boom_down`). The studies use kp = 2n and kd = 4n, the
+  highest gains that stayed stable in testing.
 - Study: `studies/side_boom_study.py`, `studies/side_boom_width.py`, plots in `studies/plot_side_boom.py`.
 
 ## Added 6 Oct 2026 (later): side-pocket pantograph study
@@ -83,6 +111,8 @@ ggsim screen config/base.yaml                                    # P0 screening 
 ggsim modes config/base.yaml -n 6                                # boom vibration modes, free-play, 1 g sag
 python -m pytest                     # fast suite (~25 s)
 python -m pytest -m slow             # 30-day Jacobi run (~30 s)
+python diagnostics/run_diagnostics.py                            # full diagnostic campaign (~25 min)
+python studies/altitude_510_590.py --workers 2                   # recommended design at 510-590 km
 ```
 
 Each `run` writes `timeseries.csv`, `metrics.json`, `config_used.json`, `attitude.png` and, with
@@ -91,7 +121,8 @@ deployment, `deployment.png`.
 ## Conventions
 
 - Frame B is fixed to the bus: origin at the bus geometric center, axes along the bus edges, +Z out
-  of the face the boom deploys from. The pantograph moves in the B x-z plane.
+  of the face the boom deploys from. The pantograph moves in the B x-z plane by default;
+  `pantograph.plane_yaw_deg: 90` puts it in the y-z plane (a side face).
 - LVLH: x along velocity, z to nadir, y = z × x (negative orbit normal).
 - Euler 3-2-1 (yaw, pitch, roll) of B relative to LVLH. Because a square 2U has almost no stiffness
   about the boom, the bus can spin about the boom (yaw), which mixes body pitch and roll. For that
@@ -102,9 +133,11 @@ deployment, `deployment.png`.
 ## Outcome metrics (Rev B Section 4.3)
 
 - `captured`: the tip stays in one hemisphere (nadir or zenith) for the whole evaluation window.
-  `energy_guarantees_capture` is the stronger Jacobi-integral test (eq. 11).
-- `pointing_compliant`: boom tilt ≤ `theta_req_deg` for at least `p_req` of the window.
-- `settled`: reported as N/A until a damper or controller exists.
+  `energy_guarantees_capture` is the stronger Jacobi-integral test (eq. 11), valid for gravity gradient
+  alone; it is null when drag, magnetics or control are on.
+- `pointing_compliant`: boom tilt ≤ `theta_req_deg` for at least `p_req` of the window, captured, with
+  the required end up (`outcomes.required_end`).
+- `settled`: not defined yet (N/A).
 
 ## Layout
 
@@ -126,6 +159,7 @@ src/ggsim/
   sim.py, cli.py, plots.py
 tests/           VER-01, VER-02 (fast + slow), VER-03, VER-07, VER-08..12 (flex), energy, screening, frames
 docs/MODEL.md    how the model works
+diagnostics/     run_diagnostics.py: the diagnostic test campaign (results.json, results_v0.3_baseline.json)
 ```
 
 ## Verification results (6 Oct 2026)

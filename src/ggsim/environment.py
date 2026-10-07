@@ -33,9 +33,9 @@ def dipole_axis_I(t, tilt_deg=DIPOLE_TILT_DEG, lon0_deg=DIPOLE_LON_DEG):
     return np.array([np.sin(tilt) * np.cos(lon), np.sin(tilt) * np.sin(lon), np.cos(tilt)])
 
 
-def b_field_I(r_I, t, tilt_deg=DIPOLE_TILT_DEG, lon0_deg=DIPOLE_LON_DEG):
+def b_field_I(r_I, t, tilt_deg=DIPOLE_TILT_DEG, lon0_deg=DIPOLE_LON_DEG, moment=M_EARTH):
     """Tilted-dipole field (T) at inertial position r_I. Earth's dipole moment points to geographic south."""
-    m = -M_EARTH * dipole_axis_I(t, tilt_deg, lon0_deg)
+    m = -moment * dipole_axis_I(t, tilt_deg, lon0_deg)
     r = np.linalg.norm(r_I)
     rh = r_I / r
     return MU0_4PI * (3.0 * (m @ rh) * rh - m) / r**3
@@ -93,8 +93,8 @@ def make_field(env_cfg: dict, orbit_radius_m: float):
     """Return a callable B(r_I, t) -> field in T (inertial) for the configured field model."""
     model = env_cfg.get("field_model", "igrf")
     if model == "dipole":
-        tilt, lon = env_cfg["dipole_tilt_deg"], env_cfg["dipole_lon_deg"]
-        return lambda r_I, t: b_field_I(r_I, t, tilt, lon)
+        tilt, lon, mom = env_cfg["dipole_tilt_deg"], env_cfg["dipole_lon_deg"], env_cfg["dipole_moment_Am2"]
+        return lambda r_I, t: b_field_I(r_I, t, tilt, lon, mom)
     if model == "igrf":
         key = (round(float(orbit_radius_m)), str(env_cfg["field_epoch"]))
         if key not in _SHELLS:

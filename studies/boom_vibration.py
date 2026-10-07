@@ -176,7 +176,9 @@ def step_latch(v_tip=0.01, alt=500.0, T=900.0, n_modes=6):
         H60 = fe.hybrid(n_modes=60)
         assert np.allclose(H60["f_hz"][:n_modes], H["f_hz"]) and np.allclose(H60["Phi"][:, :n_modes], H["Phi"], atol=1e-6)
         dw, etad, h_v = flex.latch_state(H60, fe, v_tip, n_keep=n_modes)
-        dw_rigid = np.linalg.solve(H["I"], h_v)      # rigid comparison: the same angular momentum, all in body rate
+        # rigid comparison: a rigid boom that latches has no modes, so in a free-floating deployment the
+        # body's counter-rotation and the field's angular momentum cancel exactly at the latch
+        dw_rigid = np.zeros(3)
         common = {"initial.euler321_deg": [0.0, 0.0, 180.0], "initial.rates_rel_lvlh_degps": np.degrees(dw).tolist()}
         P = CircularOrbit(alt, 51.6).period
         for c in (cfg,):

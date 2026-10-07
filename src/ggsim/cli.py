@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import csv
 import json
 from pathlib import Path
@@ -106,7 +107,12 @@ def main(argv=None):
     m.add_argument("-n", type=int, default=8, help="modes to list per boundary condition")
     m.set_defaults(func=cmd_modes)
     a = p.parse_args(argv)
-    a.func(a)
+    try:
+        a.func(a)
+    except (KeyError, ValueError, NotImplementedError) as ex:      # bad config: say what, no traceback
+        msg = ex.args[0] if ex.args else str(ex)
+        print(f"ggsim {a.cmd}: error: {msg}", file=sys.stderr)
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":

@@ -54,8 +54,15 @@ afterwards):
 - `generalized_force` gives the actuator load on alpha from Rev C eq. 16 (inertia, Coriolis-type terms
   and the gravity-gradient potential), and `squeeze_force` turns it into the root-pin force.
 - The Jacobi integral (Rev C eq. 11) is the energy check for a fixed shape in a circular orbit, and the
-  separatrix test says whether the energy alone guarantees capture.
-- Integration: SciPy DOP853, tolerances in `run`.
+  separatrix test says whether the energy alone guarantees capture. Both hold only for gravity gradient
+  alone: with drag, magnetics or control on, `energy_guarantees_capture` is reported as null.
+- `linear.py` gives the small-angle libration frequencies and the stability region. By default it works
+  in principal axes, with the largest moment on the orbit normal and the smallest on the vertical (the
+  equilibrium a passive satellite settles into), so products of inertia and side-mounted booms are
+  handled; `axes="body"` uses the body diagonal as given. Unstable motion is returned as NaN.
+- Integration: SciPy DOP853, tolerances in `run`. At 400 to 600 km the controlled motion is chaotic: a
+  1e-6 deg change in the start moves a single run's RMS tilt by up to a few degrees near the limit, so
+  studies report spreads over several starts (`studies/altitude_510_590.py`).
 
 ## 5. Environment and torques (`torques.py`, `environment.py`)
 
@@ -63,23 +70,29 @@ afterwards):
 |---|---|---|
 | Gravity gradient | T = 3 mu / r^3 rhat x (I rhat) | `torques.gravity_gradient` |
 | Drag | Flat boxes (main body, pantograph strip, top section), Cd 2.2, co-rotating atmosphere, no shadowing. Pantograph seen as an open lattice (`pantograph.drag_area: links`) or a solid strip (`box`) | `torques.aero` |
-| Density | NRLMSIS 2.1 band means, low / nominal / high solar activity, 350 to 700 km | `environment.density_case` |
-| Magnetic | Tilted dipole (7.7e22 A m^2, 11 deg) rotating with Earth; residual dipole m x B | `torques.magnetic` |
+| Density | NRLMSIS 2.1 band means, low / nominal / high solar activity, 250 to 950 km (an error outside) | `environment.density_case` |
+| Magnetic field | IGRF-14 at `environment.field_epoch` (default), tabulated on the orbit's sphere; or a tilted dipole with the IGRF-14 2025.0 moment (7.69e22 A m^2), tilt 9.21 deg and pole longitude -72.76 deg (`field_model: dipole`, used by the dashboard) | `environment.field_model` |
+| Residual dipole | m x B with `environment.residual_dipole_Am2`, default 0.01 A m^2 = the proposed requirement (flight values without a requirement: 0.07 to 0.31) | `torques.magnetic` |
 | Solar pressure | not built; turning it on raises an error | `torques.srp` |
 
 ## 6. Magnetorquer control (`control.py`)
 
 Cross-product PD law: desired torque tau = -Kp e - Kd w_rel toward the target frame (bottom of the main
-body toward Earth), commanded dipole m = (B x tau) / |B|^2, clipped to `m_max_Am2` per axis. Gains are
-multiples of orbit rate n. Only low gains (about kp = 2n, kd = 4n) stayed stable in testing, so the
-magnetorquers mostly damp; gravity gradient supplies the stiffness.
+body toward Earth), commanded dipole m = (B x tau) / |B|^2 minus the residual-dipole estimate
+`control.dipole_comp_Am2`. If any axis exceeds `m_max_Am2`, the whole vector is scaled so the largest
+axis equals it (direction kept). Gains are multiples of orbit rate n; the studies use kp = 2n and
+kd = 4n, the highest that stayed stable in testing, so the magnetorquers mostly damp and gravity
+gradient supplies the stiffness.
 
 ## 7. Outcomes (`outcomes.py`, `sim.py`)
 
 Scored after `outcomes.eval_delay_orbits`:
 
 - **captured:** the boom stays in one hemisphere (tip up or tip down) for the whole window.
-- **pointing:** fraction of time with tilt <= `theta_req_deg` (10 deg), compliant if >= `p_req` (95%).
+- **pointing:** fraction of time with tilt <= `theta_req_deg` (10 deg), compliant if >= `p_req` (95%),
+  the boom is captured, and the required end is up (`outcomes.required_end`; `auto` = the controller's
+  target, or either end without a controller).
+- **settled:** not defined yet (reported as N/A).
 - RMS and maximum tilt, libration angles about the captured equilibrium, dominant periods, Jacobi drift,
   mean torque by source and magnetorquer duty.
 
@@ -91,7 +104,10 @@ Scored after `outcomes.eval_delay_orbits`:
 - **STR-05 (first mode) and STR-06 (1 g sag) now come from the finite-element linkage model** in
   section 9 (`structures.fe_modes: true`, the default). STR-05 requires the clamped first mode to be at
   least 10 x the faster of the pitch libration frequency and 1 / deployment time.
+- STR-01 to STR-03 include the vertical root reaction (half the tip load) as well as the squeeze force.
 - STR-07: launch lock load.
+- `ggsim screen` prints the deployment time STR-05 assumed (`deploy.duration_s`, default 60 s, which
+  needs a 0.167 Hz first mode; the side-pocket margin of 40x is quoted for a 2-orbit deployment).
 
 ## 9. Boom vibration (`flex.py`, added 6 Oct 2026)
 
@@ -101,7 +117,7 @@ Scored after `outcomes.eval_delay_orbits`:
 |---|---|
 | Link | 3D Euler-Bernoulli frame member: axial, bending in the scissor plane (width w), bending out of the plane (thickness t, the weak axis), Saint-Venant torsion. 2 elements per half link (mesh converged: 1 to 4 elements change the first six frequencies by < 1e-4). Consistent mass. |
 | Pin joint | Spring between the two link nodes it joins, acting at the pin. Free to turn about the pin axis. Translation: pin bending across one layer in series with two hole bearings, about 2.5e7 N/m for a 2 mm steel pin in 1.5 mm aluminium links. Rocking about the two axes perpendicular to the pin: bearing of the pin over the hole length, two holes in series, k = E t^3 / 48 per joint (4.8 N m/rad for 1.5 mm links). `flex.joint_fit_factor` scales the rocking stiffness (below 1 = looser fit). |
-| Root | One pin fixed to the main body, the other on a slider locked by the actuator (`flex.actuator_k_Npm`, along the slide). |
+| Root | One pin fixed to the main body, the other on a slider locked by the actuator (`flex.actuator_k_Npm`, along the slide). With one fixed root pin the top section also moves sideways while the boom extends; the latch-shock field (`latch_state`) follows this, the rigid deployment model assumes a symmetric linkage. |
 | Top section | Rigid body joined by one fixed pin and one slider pin (the mirror of the root). |
 | Main body | Rigid body with its mass and inertia. |
 
@@ -133,8 +149,12 @@ default 0.5%):
 - Torques on the main body (magnetorquer, residual dipole) enter the first equation only; the
   controller measures the main body, so it sees the boom only through the body's motion.
 - `flex.mode: dynamic` integrates the modal coordinates (use short windows, the modes are fast).
-  `flex.mode: quasi_static` uses eta = Omega^-2 (Q - delta w'), which is exact when every mode is far
-  faster than the forcing; that is the case in orbit (section 9.5) and VER-12 checks it.
+  `flex.mode: quasi_static` uses eta = Omega^-2 (Q - delta w'). It is a first-order approximation:
+  valid when every mode is far faster than the forcing, which holds in orbit (section 9.5, VER-12),
+  but it and the dynamic equations leave out the modal centrifugal and Coriolis terms of order n^2.
+  The review estimates those change the micrometer-level steady deflections by 25 to 33%; no
+  conclusion depends on them.
+- The hybrid equations use the FE model's inertia (the one the modes were built with).
 - Fixed shape only: modes are for the deployed boom, and flex cannot run during deployment.
 
 ### 9.4 Other outputs

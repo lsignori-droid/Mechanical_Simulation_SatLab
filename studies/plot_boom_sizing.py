@@ -171,7 +171,7 @@ for ax, alt in zip(axs, (500, 600)):
 axs[0].set_ylabel("steady tilt from drag (deg)")
 axs[1].legend(frameon=False, fontsize=8.5, loc="upper right")
 fig.suptitle("Drag pushes the boom off vertical; a heavier tip helps more than a longer boom", x=0.01, ha="left", fontsize=10.5)
-save(fig, "fig4_drag_tilt.png", "Screening estimate: fixed projected areas, NRLMSIS 2.1 nominal density (F10.7 150), Cd 2.2, co-rotating atmosphere. Low solar activity is ~10x better, high ~4x worse. 90° = drag beats gravity.")
+save(fig, "fig4_drag_tilt.png", "Screening estimate: fixed projected areas, NRLMSIS 2.1 nominal density (F10.7 150), Cd 2.2, co-rotating atmosphere. Low solar activity is ~10x better, high ~4x worse. Pitch equilibrium (1/2) asin(2T/k), at most 45°; a line leaving the top means drag beats gravity gradient (no equilibrium). Corrected 7 Oct 2026.")
 
 # ---------------------------------------------------------------- static: packaging + capture limit
 fig, axs = plt.subplots(1, 2, figsize=(9.2, 3.9))

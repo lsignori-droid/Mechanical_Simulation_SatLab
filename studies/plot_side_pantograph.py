@@ -65,7 +65,7 @@ def st(N, body, top, stack):
 
 
 NOTE_SIM = ("Pointing: gravity gradient + drag (NRLMSIS 2.1 nominal, Cd 2.2, flat boxes, open-lattice pantograph) + residual dipole 1e-3 A·m² + "
-            "magnetorquer PD (0.2 A·m², kp 2n, kd 4n).\nStarts deployed, 15° off vertical, 0.05 °/s; scored over orbits 3 to 8; "
+            "magnetorquer PD (0.2 A·m², kp 2n, kd 4n).\nStarts deployed, 21° off vertical (Euler 10°, 15°, 195°), 0.05 °/s; scored over orbits 3 to 8; "
             "each point is one deterministic run per yaw orientation (scissor plane face-on and edge-on to the flow), averaged.")
 
 # ---------------------------------------------------------------- fig 1: parameter table

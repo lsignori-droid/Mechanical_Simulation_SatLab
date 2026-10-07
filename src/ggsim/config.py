@@ -13,6 +13,7 @@ MATERIAL_YIELD = {"Al6061": 276e6, "Ti6Al4V": 880e6, "steel": 350e6, "CFRP": 600
 
 DEFAULTS: dict = {
     "orbit": {"alt_km": 550.0, "inc_deg": 51.6, "raan_deg": 0.0, "u0_deg": 0.0},
+    # cm_offset_m: center of the bus box (= its CM, uniform box) in frame B
     "bus": {"mass_kg": 2.4, "dims_m": [0.10, 0.10, 0.227], "cm_offset_m": [0.0, 0.0, 0.0]},
     "pantograph": {
         "stages": 12,

@@ -48,7 +48,17 @@ class Model:
         e = cfg["environment"]
         self.env = e
         self.rho = env.density(o["alt_km"], e["density_case"]) if tq["aero"] else None
-        self.field = env.make_field(e, self.orbit.r) if (tq["magnetic"] or cfg["control"]["type"] != "none") else None
+        self.field = None
+        if tq["magnetic"] or cfg["control"]["type"] != "none":
+            # The orbit is circular and fixed, so the inertial field along it depends on time only:
+            # tabulate it every 10 s over the run and interpolate linearly (relative error ~1e-5).
+            fld = env.make_field(e, self.orbit.r)
+            T = float(cfg["run"]["orbits"]) * self.orbit.period + 60.0
+            self._Bdt = 10.0
+            tg = np.arange(0.0, T + self._Bdt, self._Bdt)
+            self._Btab = np.array([fld(self.orbit.state(ti)[0], ti) for ti in tg])
+            self._Bfun = fld
+            self.field = self._field_tab
         self.m_res = np.array(e["residual_dipole_Am2"], float)
         c = cfg["control"]
         self.ctrl = MagnetorquerPD(c, self.mm.props(self.mm.a_final).I, self.orbit.n) if c["type"] == "magnetorquer_pd" else None
@@ -73,6 +83,14 @@ class Model:
         else:
             self.t_dep0 = self.t_dep1 = None
             self.profile = FixedProfile(self.mm.a_final)
+
+    def _field_tab(self, r_I, t):
+        u = t / self._Bdt
+        i = int(u)
+        if i < 0 or i >= len(self._Btab) - 1:
+            return self._Bfun(r_I, t)
+        f = u - i
+        return self._Btab[i] * (1.0 - f) + self._Btab[i + 1] * f
 
     # ---- shape ----
     def shape(self, t: float) -> ShapeState:

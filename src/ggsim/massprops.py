@@ -65,10 +65,13 @@ class MassModel:
         Rz = np.array([[np.cos(yaw), -np.sin(yaw), 0.0], [np.sin(yaw), np.cos(yaw), 0.0], [0.0, 0.0, 1.0]])
         self.R = (rot(1, ty) @ rot(0, tx)).T @ Rz
         c = self.dims[2]
+        # bus.cm_offset_m is the center of the bus box (and its CM) in B; drag boxes already used it, so
+        # flush and face mounts now measure from that box's top face too (v0.3 used z = c/2 regardless).
+        zc = float(self.bus_c[2])
         if p["mount"] == "flush":
-            z_root = c / 2 - self.pg.length(self.a_stow) - self.tip_a
+            z_root = zc + c / 2 - self.pg.length(self.a_stow) - self.tip_a
         elif p["mount"] == "face":
-            z_root = c / 2
+            z_root = zc + c / 2
         elif p["mount"] == "custom":
             z_root = float(p["mount_z_m"])
         else:
@@ -142,15 +145,13 @@ class MassModel:
     def drag_boxes(self, a):
         """(center, dims) of exposed boxes in B: bus, pantograph beyond the +Z face, tip cube."""
         P = self.props(a)
-        # bus.cm_offset_m moves the bus MASS only; the box (drag area, top face) stays at the geometric
-        # center (v0.3 shifted the box too; diagnostic review item)
-        z0 = self.dims[2] / 2                               # top of the main body
+        z0 = self.bus_c[2] + self.dims[2] / 2               # top of the main body
         z1 = P.tip_pos[2] - self.tip_a / 2
         wf = self.pg.l * np.sin(a) + self.pg.w * np.cos(a)
         if self.drag_area == "links":
             # an open scissor: seen face-on, each height dz is crossed by two slanted links of width w
             wf = min(wf, 2.0 * self.pg.w / np.cos(a))
-        out = [(np.zeros(3), self.dims), (P.tip_pos, self.tip_dims)]
+        out = [(self.bus_c, self.dims), (P.tip_pos, self.tip_dims)]
         if z1 > z0:
             dims_B = np.abs(self.R) @ np.array([wf, 2 * self.pg.t, z1 - z0])
             out.append((np.array([self.root[0], self.root[1], 0.5 * (z0 + z1)]), dims_B))
@@ -158,7 +159,7 @@ class MassModel:
 
     # convenience
     def boom_length_beyond_face(self, a):
-        return float(self.props(a).tip_pos[2] + self.tip_a / 2 - self.dims[2] / 2)
+        return float(self.props(a).tip_pos[2] + self.tip_a / 2 - (self.bus_c[2] + self.dims[2] / 2))
 
     def rise(self):
         """How far the tip (top section) moves up between stowed and deployed."""

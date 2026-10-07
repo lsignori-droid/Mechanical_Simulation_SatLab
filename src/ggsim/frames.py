@@ -94,9 +94,9 @@ def C_BL_to_euler321(C):
 def lvlh_dcm(r_I, v_I):
     """C_IL: columns are the LVLH unit vectors expressed in the inertial frame."""
     z = -r_I / np.linalg.norm(r_I)
-    h = np.cross(r_I, v_I)
+    h = cross3(r_I, v_I)
     y = -h / np.linalg.norm(h)
-    x = np.cross(y, z)
+    x = cross3(y, z)
     return np.column_stack([x, y, z])
 
 

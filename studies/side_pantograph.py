@@ -5,9 +5,9 @@ Every number used is in PARAMS below with its source:
   "prior" = carried over from the requirements / earlier studies,  "assumed" = my placeholder, to be replaced.
 
 Step 1 (--step stages): sweep the stage count N at nominal masses to pick the boom length.
-Step 2 (--step grid):   sweep main-body mass x top-section mass x stack thickness at 400/500/600 km.
+Step 2 (--step grid):   sweep main-body mass x top-section mass x stack thickness at the SWEEP altitudes (510 and 590 km since 7 Oct 2026).
 Pointing is scored with gravity gradient + drag + residual dipole + magnetorquer PD, boom already deployed,
-start 15 deg off vertical, averaged over two yaw orientations (scissor plane face-on and edge-on to the flow).
+start 21 deg off vertical (Euler 10, 15, 195 deg), averaged over two yaw orientations (scissor plane face-on and edge-on to the flow).
 """
 from __future__ import annotations
 
@@ -49,11 +49,12 @@ PARAMS = {
     "inclination_deg": (51.6, "prior", ""),
     "density": ("NRLMSIS 2.1 nominal (F10.7 150, Ap 15)", "prior", ""),
     "drag_cd": (2.2, "prior", "flat boxes, no shadowing"),
-    "residual_dipole_Am2": (1e-3, "prior", "along body X"),
+    "residual_dipole_Am2": (0.01, "requirement", "proposed residual-dipole requirement, along body X (v0.3 studies used 1e-3)"),
+    "magnetic_field": ("IGRF-14, epoch 2027-01-01", "model", "v0.3 studies used an 11 deg tilted dipole"),
     "magnetorquer_max_Am2": (0.2, "assumed", "per axis, typical CubeSat rod"),
     "magnetorquer_gains": ("kp = 2n, kd = 4n", "assumed", "highest gains that stayed stable in testing"),
     "target": ("bottom of main body toward Earth", "team", ""),
-    "start": ("deployed, 15 deg off vertical, 0.05 deg/s", "assumed", ""),
+    "start": ("deployed, 21 deg off vertical (Euler 10, 15, 195 deg), 0.05 deg/s", "assumed", ""),
     "score_window": ("orbits 3 to 8", "assumed", ""),
 }
 
@@ -62,13 +63,13 @@ SWEEP = {
     "main_body_kg": [1.5, 2.0, 2.5, 3.0, 3.5],
     "top_kg": [0.2, 0.4, 0.6, 0.8],
     "stack_mm": [2, 4, 6, 8, 10],
-    "alt_km": [400, 500, 600],
+    "alt_km": [510, 590],              # team's expected altitude range (7 Oct 2026); v0.3 used 400/500/600
     "yaw_deg": [0.0, 90.0],
 }
 NOMINAL = {"main_body_kg": 2.5, "top_kg": 0.4, "stack_mm": 6}
 
 
-def build(N, body_kg, top_kg, stack_mm, alt=500.0, yaw=0.0, deployed=True):
+def build(N, body_kg, top_kg, stack_mm, alt=550.0, yaw=0.0, deployed=True):
     l, w = PARAMS["link_len_mm"][0] / 1e3, PARAMS["link_width_mm"][0] / 1e3
     t = (stack_mm - PARAMS["stack_minus_links_mm"][0]) / 2 / 1e3
     a_stow = float(np.degrees(np.arccos(min(0.200 / (N * l), 1.0))))
@@ -83,6 +84,8 @@ def build(N, body_kg, top_kg, stack_mm, alt=500.0, yaw=0.0, deployed=True):
         "pantograph.plane_yaw_deg": 90.0, "pantograph.drag_area": "links",
         "masses.tip_kg": top_kg, "masses.tip_dims_m": [0.10, 0.10, 0.020], "masses.tip_offset_m": [-0.045, 0.0, 0.0],
         "torques.aero": True, "torques.magnetic": True, "environment.density_case": "nominal",
+        "environment.residual_dipole_Am2": [PARAMS["residual_dipole_Am2"][0], 0.0, 0.0],
+        "environment.field_model": "igrf",
         "control.type": "magnetorquer_pd", "control.target": "boom_up", "control.target_yaw_deg": yaw,
         "control.kp_orbit_mult": 2.0, "control.kd_orbit_mult": 4.0, "control.m_max_Am2": 0.2,
         "deploy.enabled": False,
@@ -100,7 +103,7 @@ def static(N, body_kg, top_kg, stack_mm):
     cfg, a_stow, t = build(N, body_kg, top_kg, stack_mm)
     mm = MassModel(cfg)
     Pf, Ps = mm.props(mm.a_final), mm.props(mm.a_stow)
-    n = CircularOrbit(500, 51.6).n
+    n = CircularOrbit(550, 51.6).n
     wp, _ = frequencies(Pf.I, n)
     st = structures.screen(cfg, mm, wp / (2 * np.pi), 3600.0)
     lam, vec = np.linalg.eigh(Pf.I)
@@ -113,7 +116,7 @@ def static(N, body_kg, top_kg, stack_mm):
             "interference_ok": bool(mm.pg.min_stow_gap(mm.a_stow) >= 0.0005)}
 
 
-def drag_balance(N, body_kg, top_kg, stack_mm, alt=400.0):
+def drag_balance(N, body_kg, top_kg, stack_mm, alt=510.0):
     """Height of the deployed CM above the side-view center of pressure (m), averaged over flow along
     body X and Y, and the steady tilt drag alone would cause against gravity gradient (deg, linear)."""
     from ggsim import environment as env

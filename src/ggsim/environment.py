@@ -86,6 +86,9 @@ class IGRFShell:
         return np.array([c * BE[0] - s * BE[1], s * BE[0] + c * BE[1], BE[2]])          # back to inertial
 
 
+_SHELLS: dict = {}       # tabulated IGRF shells, reused across runs at the same radius and epoch
+
+
 def make_field(env_cfg: dict, orbit_radius_m: float):
     """Return a callable B(r_I, t) -> field in T (inertial) for the configured field model."""
     model = env_cfg.get("field_model", "igrf")
@@ -93,7 +96,10 @@ def make_field(env_cfg: dict, orbit_radius_m: float):
         tilt, lon = env_cfg["dipole_tilt_deg"], env_cfg["dipole_lon_deg"]
         return lambda r_I, t: b_field_I(r_I, t, tilt, lon)
     if model == "igrf":
-        return IGRFShell(orbit_radius_m, env_cfg["field_epoch"]).b_field_I
+        key = (round(float(orbit_radius_m)), str(env_cfg["field_epoch"]))
+        if key not in _SHELLS:
+            _SHELLS[key] = IGRFShell(orbit_radius_m, env_cfg["field_epoch"])
+        return _SHELLS[key].b_field_I
     raise KeyError("environment.field_model must be 'igrf' or 'dipole'")
 
 
@@ -105,4 +111,4 @@ def wind_I(r_I, v_I, corotation=True):
     """Velocity of the spacecraft relative to the atmosphere (inertial components)."""
     if not corotation:
         return v_I
-    return v_I - np.cross(np.array([0.0, 0.0, WE]), r_I)
+    return np.array([v_I[0] + WE * r_I[1], v_I[1] - WE * r_I[0], v_I[2]])       # v - (WE z) x r

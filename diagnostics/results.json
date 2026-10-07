@@ -1,6 +1,6 @@
 {
- "run_utc": "2026-10-07 21:42:41",
- "secs": 260,
+ "run_utc": "2026-10-07 22:05:08",
+ "secs": 424,
  "results": [
   {
    "id": "A01",
@@ -534,12 +534,12 @@
    "id": "D03",
    "group": "D",
    "name": "Regression: 5 stored v0.3 side-pocket runs recomputed with today's code and the v0.3 environment",
-   "value": "max |RMS change| 1.98e+00 deg",
+   "value": "max |RMS change| 0.00e+00 deg",
    "reference": "0",
-   "tolerance": "1e-3 deg",
-   "status": "FLAG",
+   "tolerance": "1e-6 deg",
+   "status": "PASS",
    "source": "ggsim results files (studies/results/*.json)",
-   "note": "the code changes that touch these runs (cross products, wind formula) are exact algebra; differences are rounding amplified by the chaotic motion"
+   "note": "with the default 10 s field table instead of direct evaluation the same runs move by up to 2 deg: a 2e-4 field perturbation, amplified by the chaotic motion (E02)"
   },
   {
    "id": "D04",
@@ -710,7 +710,7 @@
    "id": "E14",
    "group": "E",
    "name": "Full pytest suite including the 30-day Jacobi test",
-   "value": "51 passed in 51.69s",
+   "value": "52 passed in 57.38s",
    "reference": "all pass",
    "tolerance": "-",
    "status": "PASS",
@@ -721,7 +721,7 @@
    "id": "E15",
    "group": "E",
    "name": "Dashboard JavaScript engine vs Python, 600 side-pocket runs",
-   "value": "400 km |RMS diff| median 0.39 p90 1.38 max 6.74 | 500 km |RMS diff| median 0.15 p90 0.64 max 1.55 | 600 km |RMS diff| median 0.00 p90 0.05 max 0.80 | pass/fail agreement 595 / 600 time 35.022 s",
+   "value": "400 km |RMS diff| median 0.39 p90 1.38 max 6.74 | 500 km |RMS diff| median 0.15 p90 0.64 max 1.55 | 600 km |RMS diff| median 0.00 p90 0.05 max 0.80 | pass/fail agreement 595 / 600 time 32.992 s",
    "reference": "pass/fail agreement",
    "tolerance": ">= 99%",
    "status": "PASS",

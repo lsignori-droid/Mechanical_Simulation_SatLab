@@ -129,7 +129,7 @@ a2.set_xlabel("pantograph stages N"); a2.set_ylabel("weight the stowed linkage c
 a2.set_title("Ground deployment in 1 g:\nmore stages = weaker start of stroke", loc="left")
 style(a2); a2.legend(frameon=False, fontsize=8, loc="lower left")
 save(fig, "sidepg_fig1_stage_count.png",
-     NOTE_SIM + "\nLeft: main body 2.5 kg, 6 mm stack; dashed top 0.4 kg, solid top 0.6 kg (CM level with the drag center at 12 stages; longer booms move it 3 to 18 cm below, so the solid curves rise again). Right (top 0.4 kg): first-order link stress, pin shear, bearing and buckling with FOS 2 "
+     NOTE_SIM + "\nLeft: main body 2.5 kg, 6 mm stack; dashed top 0.4 kg, solid top 0.6 kg (CM level with the drag center at 12 stages). At 510 to 590 km drag is weak, so longer booms keep improving pointing (at 400 km, v0.3, the curves rose again past 12 stages). Right (top 0.4 kg): first-order link stress, pin shear, bearing and buckling with FOS 2 "
      "at the stowed angle, which fills the 200 mm pocket;\nin orbit the linkage only carries the small inertial load, so this limit is about ground testing without an offload rig.", y=-0.17)
 
 # ---------------------------------------------------------------- fig 3+: grid
@@ -228,9 +228,10 @@ if grid is not None:
     ax.set_yscale("log"); ax.set_ylim(0.2, 100); ax.set_yticks([0.5, 1, 2, 5, 10, 20, 50], ["0.5", "1", "2", "5", "10", "20", "50"])
     ax.set_xlabel("deployed CM height above the drag center of pressure (cm)")
     ax.set_ylabel("RMS boom tilt (deg, log)")
-    ax.set_title("What actually sets pointing: where the CM sits relative to the drag center", loc="left")
+    ax.set_title(f"Pointing vs where the CM sits relative to the drag center ({' and '.join(str(a) for a in alts)} km)", loc="left")
     style(ax); ax.legend(frameon=False, fontsize=8.5, loc="upper right")
-    save(fig, "sidepg_fig5_drag_balance.png", NOTE_SIM + f"\nAll {len(ga)} grid points ({Ng} stages; every body mass, top mass and stack thickness). "
+    save(fig, "sidepg_fig5_drag_balance.png", NOTE_SIM + f"\nAll {len(ga)} grid points ({Ng} stages; {grid.get('note', 'every body mass, top mass and stack thickness')}). "
          "Center of pressure = area-weighted height of the main body, open pantograph and top section seen from the side.\n"
-         "Below zero the drag pushes the top downwind and the top section's flat face then catches more flow, which probably makes the tilt run away; slightly above zero it self-corrects.", y=-0.03)
+         "At 510 to 590 km drag is weak: a CM from about -5 to +10 cm stays under 10 deg, and the residual dipole sets the floor (3 to 5 deg at 0.01 A·m²). "
+         "At 400 km (v0.3) the 0 to +4 cm band mattered much more.", y=-0.03)
 print("ok")

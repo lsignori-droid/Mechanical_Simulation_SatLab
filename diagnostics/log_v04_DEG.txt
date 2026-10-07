@@ -1,0 +1,33 @@
+[INFO] D01 Bender (Cal Poly 3U, 500 km, gravity gradient only): small rates only: max pitch 0.4 deg, max tilt 0.5 deg, dominant pitch period 1.0 h; plus spin n about the boom: max pitch 5.1 deg, max tilt 5.2 deg, dominant pitch period 1.7 h  (ref yaw and pitch at most 6 deg; slow oscillation about 8 h)  inconclusive: the frame of the published initial rates is not stated; the spin reading gives 5.1 deg pitch (inside 6 deg) but no 8 h oscillation; senior project, not peer reviewed
+[INFO] D02 GEOS-A (flight) and Foiani 2025 (peer-reviewed sim): not reproduced  (ref GEOS-A: eccentric orbit + eddy-current damper; Foiani: inertias not verifiable)  ggsim has circular orbits only and no passive damper
+[PASS] D03 Regression: 5 stored v0.3 side-pocket runs recomputed with today's code and the v0.3 environment: max |RMS change| 0.00e+00 deg  (ref 0)  with the default 10 s field table instead of direct evaluation the same runs move by up to 2 deg: a 2e-4 field perturbation, amplified by the chaotic motion (E02)
+[FLAG] D04 Claim on the grid at 510 / 590 km: CM 0 to +4 cm above the drag center passes: 4 of 20 in-band cases fail; 0 below -5 cm pass at 510 km  (ref 0 in-band failures)  510 km b1.5 t0.4 s6.0 dz +2.2; 510 km b1.5 t0.4 s4.0 dz +3.2; 590 km b1.5 t0.4 s4.0 dz +3.2; 590 km b1.5 t0.4 s6.0 dz +2.2; 208 runs, worst of the two yaw orientations
+[FLAG] D05 Recommended design at 510 / 550 / 590 km, nominal and high density, 8 starts each: dipole 0.01: 44/48 compliant, RMS 3.6-7.4 deg | 0.1: 0/48 compliant, RMS 30.8-58.3 deg | 0.1 with 80% cancelled: 4/48 compliant, RMS 6.5-14.3 deg  (ref all compliant at the requirement)  studies/altitude_510_590.py
+[PASS] E01 Integrator tolerance (recommended design, 550 km): first-orbit trajectory and scored RMS at rtol 1e-6 / 1e-7 / 1e-9: first orbit, 1e-7 vs 1e-9: 7.0e-05 deg; RMS 4.633 / 4.631 / 4.631 deg  (ref trajectory converged; RMS spread from chaos)  the trajectory is converged; the scored RMS moves between tolerances because the motion is chaotic (see E02), so studies now report spreads (D05)
+[FLAG] E02 Sensitivity at 510 km: start changed by 1e-6 deg: recommended: RMS 4.89 vs 4.77 deg, 1 deg apart after 11.7 h; marginal: RMS 7.03 vs 7.07 deg, 1 deg apart after 12.1 h  (ref -)  a property of the physics, not a code defect: single runs carry this uncertainty, so studies and the dashboard report spreads
+[PASS] E03 Output step 30 / 60 / 120 s (RMS tilt, recommended 550 km): 4.630 / 4.631 / 4.633 deg  (ref independent)  
+[PASS] E04 Same case run twice: max state difference 0.0e+00  (ref 0)  
+[PASS] E05 Gravity-gradient-only result does not depend on RAAN: 6.1e-14 deg  (ref 0)  
+[PASS] E06 Config validation rejects bad keys and values (10 cases): 10 of 10 rejected  (ref 10 of 10)  
+[PASS] E07 Density table range 250-950 km; requests outside it: inside: values; outside: 2 of 2 raise an error  (ref values inside, error outside)  v0.3 covered 350-700 km and clamped silently
+[PASS] E08 Edge cases that should give a clear message: 0 of 3 crash  (ref 0 crashes)  eval window shorter than 4 samples (CLI run, 0.5 orbit): ['no outcome metrics: evaluation window too short (evaluation starts 1 orbit(s) after deployment; raise run.orbits or lower outcomes.eval_delay_orbits)'] | deploy.duration_s = 0: ['ggsim run: error: deploy.duration_s must be > 0 when deployment is enabled'] | link width too large for any stow angle (screen): ['  stow angle 85.00 deg; links a
+[PASS] E09 Command line: run, screen, modes on the base case: all exit 0  (ref exit 0)  
+[PASS] E10 Stability summary when Ixx is slightly larger than Iyy (base case with scissor plane yawed 90 deg): code: Lagrange; principal axes sorted: Lagrange  (ref stable (Lagrange))  v0.3 assumed body y is the orbit normal; now principal axes are used
+[PASS] E11 Roll/yaw frequencies reported for an unstable inertia (complex roots): returns [nan nan] n  (ref NaN or 'unstable')  v0.3 returned 0.626 n
+[PASS] E12 Energy-capture guarantee reported when drag, magnetics and control are on: energy_guarantees_capture = None, jacobi drift 2.0e-01  (ref not applicable (None))  v0.3 reported True
+[PASS] E13 Stowed packaging check with a 100 x 100 x 20 mm top section: tip_fits_xy checks 100 mm against 100 mm  (ref 100 mm footprint against the bus footprint)  v0.3 checked the 20 mm height
+[PASS] E16 Pointing compliance with the wrong end down: tip_nadir: compliant True with no controller (either end); False when boom_up is commanded  (ref True; False)  captured with the tip nadir, but zenith is required
+[PASS] E17 Inputs accepted but ignored or crashing (review items): 0 found  (ref 0)  
+[PASS] E14 Full pytest suite including the 30-day Jacobi test: 52 passed in 57.38s  (ref all pass)  
+[PASS] E15 Dashboard JavaScript engine vs Python, 600 side-pocket runs: 400 km |RMS diff| median 0.39 p90 1.38 max 6.74 | 500 km |RMS diff| median 0.15 p90 0.64 max 1.55 | 600 km |RMS diff| median 0.00 p90 0.05 max 0.80 | pass/fail agreement 595 / 600 time 32.992 s  (ref pass/fail agreement)  
+[PASS] G01 Boom vibration numbers in MODEL.md 9.5 and Addendum A (11 checked): 11 of 11 match  (ref all match)  
+[PASS] G02 Side-pocket start angle as stated in the study and figure footnotes: stated 21 deg; actual start tilt 21.1 deg  (ref stated = actual)  v0.3 footnotes and earlier replies said 15 deg; the slides and earlier answers to the team still need the correction
+[PASS] G03 README statements made stale by later work: 0 found  (ref 0)  
+[PASS] G04 Magnetorquer saturation as documented: docs say the vector is scaled by its largest axis  (ref code scales the whole vector by its largest axis (keeps direction))  control.py docstring and MODEL.md section 6
+[PASS] G05 STR-05: the deployment time behind the required first mode is stated: default deploy.duration_s 60 s; screen output states it: True  (ref stated wherever the margin is reported)  Addendum A quotes the 40x margin for a 2-orbit deployment
+[PASS] G06 Stable magnetorquer gains quoted: README and MODEL.md: kp 2n, kd 4n  (ref one value)  
+[PASS] G07 Quasi-static modal response described as an approximation: documented as first order, n^2 terms left out  (ref documented approximation)  the n^2 terms change micrometer-level steady deflections by about 25-33% (review estimate); conclusions unchanged
+[PASS] G08 attitude.png title names the torques actually on: built from the run's config  (ref matches the run)  
+[PASS] G09 Deployment rate metrics say whether they include the orbit rate: inertial and LVLH-relative both reported  (ref labeled)  v0.3 'bus_rate_*' was the inertial rate
+[PASS] G10 'settled' label with a controller on: says not defined for controlled runs  (ref accurate)  
+Counter({'PASS': 66, 'FLAG': 10, 'INFO': 2}) 424 s

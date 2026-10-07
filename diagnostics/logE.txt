@@ -1,0 +1,16 @@
+[FAIL] E01 Integrator tolerance 1e-6 / 1e-7 / 1e-9, recommended design at 500 km (RMS tilt): 0.8648 / 0.9635 / 0.9343 deg  (ref converged)  
+[FLAG] E02 Sensitivity at 400 km: start changed by 1e-6 deg: recommended: RMS 2.66 vs 2.10 deg, 1 deg apart after 2.3 h; marginal: RMS 14.94 vs 17.67 deg, 1 deg apart after 3.1 h  (ref -)  near-marginal designs are chaotic at 400 km: single runs carry several degrees of uncertainty (the dashboard's spread runs address this)
+[PASS] E03 Output step 30 / 60 / 120 s (RMS tilt, recommended 500 km): 0.963 / 0.963 / 0.963 deg  (ref independent)  
+[PASS] E04 Same case run twice: max state difference 0.0e+00  (ref 0)  
+[PASS] E05 Gravity-gradient-only result does not depend on RAAN: 7.2e-14 deg  (ref 0)  
+[FAIL] E06 Config validation rejects bad keys and values (7 cases): 5 of 7 rejected  (ref 7 of 7)  accepted silently: {'control.target': 'boom-up'}, {'control.law': 'fullx'}
+[FAIL] E07 Density requested outside the 350-700 km table: 250 km -> 1.10e-11 (= 350 km value); 900 km -> 6.45e-14 (= 700 km value)  (ref error or extrapolation)  silent clamp: a 300 km case would use 350 km air, about 2x too thin
+[FAIL] E08 Edge cases that should give a clear message: 3 of 3 crash  (ref 0 crashes)  eval window shorter than 4 samples (CLI run, 0.5 orbit): KeyError: 'captured' | deploy.duration_s = 0: ZeroDivisionError: float division by zero | link width too large for any stow angle (screen): TypeError: unsupported operand type(s) for *: 'NoneType' and 'int'
+[PASS] E09 Command line: run, screen, modes on the base case: all exit 0  (ref exit 0)  
+[FAIL] E10 Stability summary when Ixx is slightly larger than Iyy (base case with scissor plane yawed 90 deg): code: not strictly stable; principal axes sorted: Lagrange  (ref stable (Lagrange))  the summary assumes body y is the orbit normal; the satellite simply settles with x on the normal
+[FAIL] E11 Roll/yaw frequencies reported for an unstable inertia (complex roots): returns [0.626 0.626] n  (ref NaN or 'unstable')  
+[FAIL] E12 Energy-capture guarantee reported when drag, magnetics and control are on: energy_guarantees_capture = True, jacobi drift 2.2e-01  (ref not applicable (only valid for gravity gradient alone))  misleading field in metrics.json
+[FAIL] E13 Stowed packaging check with a 100 x 100 x 20 mm top section: tip_fits_xy checks 20 mm against the XY box  (ref should check 100 mm footprint)  check is not used by the side-pocket studies
+[PASS] E14 Full pytest suite including the 30-day Jacobi test: 30 passed in 37.83s  (ref all pass)  
+[PASS] E15 Dashboard JavaScript engine vs Python, 600 side-pocket runs: 400 km |RMS diff| median 0.39 p90 1.38 max 6.74 | 500 km |RMS diff| median 0.15 p90 0.64 max 1.55 | 600 km |RMS diff| median 0.00 p90 0.05 max 0.80 | pass/fail agreement 595 / 600 time 28.064 s  (ref pass/fail agreement)  
+Counter({'PASS': 40, 'FLAG': 13, 'FAIL': 13}) 174 s

@@ -1,0 +1,32 @@
+400 0.0 False False {} rms 64.6 max 89.6 in10 0.01 duty None none 5.2
+400 0.0 False True {} rms 72.6 max 90.0 in10 0.0 duty 0.005 none 7.1
+400 0.0 True False {} rms 61.9 max 89.8 in10 0.0 duty None none 8.8
+400 0.0 True True {} rms 78.3 max 90.0 in10 0.0 duty 0.017 none 14.1
+400 90.0 False False {} rms 62.0 max 90.0 in10 0.02 duty None none 7.3
+400 90.0 False True {} rms 79.4 max 89.9 in10 0.0 duty 0.004 none 6.9
+400 90.0 True False {} rms 71.0 max 90.0 in10 0.0 duty None none 8.6
+400 90.0 True True {} rms 78.1 max 89.9 in10 0.0 duty 0.019 none 12.0
+500 0.0 False False {} rms 52.0 max 89.8 in10 0.02 duty None none 4.7
+500 0.0 False True {} rms 13.7 max 18.9 in10 0.27 duty 0.003 tip_zenith 4.6
+500 0.0 True False {} rms 54.9 max 89.9 in10 0.02 duty None none 8.4
+500 0.0 True True {} rms 27.2 max 41.5 in10 0.06 duty 0.007 tip_zenith 10.6
+500 90.0 False False {} rms 55.0 max 90.0 in10 0.03 duty None none 4.7
+500 90.0 False True {} rms 59.8 max 90.0 in10 0.04 duty 0.002 none 5.2
+500 90.0 True False {} rms 54.4 max 89.9 in10 0.03 duty None none 8.2
+500 90.0 True True {} rms 31.7 max 53.4 in10 0.16 duty 0.007 tip_zenith 11.5
+600 0.0 False False {} rms 57.7 max 90.0 in10 0.02 duty None none 4.1
+600 0.0 False True {} rms 17.0 max 28.9 in10 0.21 duty 0.003 tip_zenith 4.5
+600 0.0 True False {} rms 49.1 max 89.2 in10 0.04 duty None none 6.5
+600 0.0 True True {} rms 8.7 max 20.4 in10 0.79 duty 0.004 tip_zenith 8.3
+600 90.0 False False {} rms 57.5 max 89.8 in10 0.03 duty None none 4.2
+600 90.0 False True {} rms 40.2 max 89.8 in10 0.09 duty 0.003 none 5.1
+600 90.0 True False {} rms 48.4 max 89.9 in10 0.04 duty None none 6.7
+600 90.0 True True {} rms 12.9 max 21.9 in10 0.41 duty 0.003 tip_zenith 7.9
+500 90.0 False True {'case': 'low'} rms 61.2 max 90.0 in10 0.05 duty 0.003 none 4.7
+500 90.0 True True {'case': 'low'} rms 5.2 max 7.4 in10 1.0 duty 0.003 tip_zenith 7.4
+500 90.0 False True {'case': 'high'} rms 78.9 max 90.0 in10 0.0 duty 0.004 none 6.7
+500 90.0 True True {'case': 'high'} rms 76.9 max 89.9 in10 0.0 duty 0.018 none 12.4
+400 0.0 True True {'plate_w': 0.02} rms 72.5 max 89.5 in10 0.0 duty 0.017 none 14.3
+500 0.0 True True {'plate_w': 0.02} rms 6.9 max 13.3 in10 0.81 duty 0.004 tip_zenith 8.4
+400 0.0 True True {'plate_w': 0.05} rms 75.0 max 90.0 in10 0.0 duty 0.018 none 14.6
+500 0.0 True True {'plate_w': 0.05} rms 11.7 max 30.4 in10 0.66 duty 0.004 tip_zenith 9.8

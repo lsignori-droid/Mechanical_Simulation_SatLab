@@ -1,0 +1,4 @@
+# Deploy from a slow tumble one orbit after release, then watch 20 orbits (gravity gradient only).
+deploy:  {enabled: true, mode: prescribed, t_start_s: 5554, duration_s: 60}
+initial: {euler321_deg: [20, 30, -15], rates_rel_lvlh_degps: [0.10, -0.08, 0.12]}
+run:     {orbits: 20}

@@ -1,0 +1,144 @@
+# ggsim: gravity-gradient boom simulator
+
+Attitude simulator for a 2U CubeSat that deploys a tip mass on a pantograph boom (CMU 18-873,
+boom team). It implements the requirements in `GG_Boom_Sim_Requirements_RevC.pdf`.
+**How the model works, its equations, verification and limits: [`docs/MODEL.md`](docs/MODEL.md).**
+
+## Status (v0.3, 6 Oct 2026)
+
+| Phase | What works | Verification |
+|---|---|---|
+| P0 screening | drag/magnetic table, capture estimate, packaging + link interference, stowed CG, first-order structures (STR-01 to STR-07) | `tests/test_screening_and_config.py` |
+| P1 | bus-fixed frame, LVLH, full inertia tensor, nonlinear gravity-gradient torque, quaternion propagation, pitch/roll/yaw, boom tilt, captured / pointing-compliant / settled outcomes, Jacobi integral | VER-01, VER-02 |
+| P2 (prescribed only) | pantograph kinematics in link angle α, prescribed α(t), eq. 8-10 with h_s, ideal actuator force from eq. 16 | VER-03, VER-07, energy check |
+| P3 (partial) | drag (NRLMSIS tables, flat boxes), tilted-dipole field, residual dipole, magnetorquer PD | dashboard cross-check |
+| Flex | boom vibration: FE linkage model, modes, hybrid-coordinate coupling to attitude, latch shock, frequency response, pin free-play, 1 g sag, FE-based STR-05/06 | VER-08 to VER-12 |
+
+Not built yet, on purpose (the "Drag, magnetic" item below was built on 6 Oct 2026, see the sections that follow):
+
+- Actuator-driven deployment (motor or spring law as input, α(t) as output). Rev C eq. 15 defines
+  the equation; it gets implemented only after the prescribed mode is trusted. `deploy.mode` other
+  than `prescribed` raises an error.
+- Drag, magnetic, SRP, J2, dampers (P3). Turning them on in the config raises an error rather than
+  silently doing nothing. **Every result today is gravity gradient only, so it is optimistic at
+  400 km** (see Rev C Section 5).
+- Counter-boom base mass, sweeps, Monte Carlo (P4).
+
+## Added 6 Oct 2026: side-plate boom, drag, magnetic field, magnetorquer
+
+- `geometry.type: slide` models the team's side-plate design: the top section (`slide.cap_kg`, `cap_h_m`)
+  is pushed up `slide.stroke_m` by a plate (`slide.plate_dims_m` = thickness, width, length) on the +X side.
+- `torques.aero: true` adds drag on flat boxes (no shadowing) with NRLMSIS low / nominal / high density
+  (`environment.density_case`) and a co-rotating atmosphere.
+- `torques.magnetic: true` adds the residual dipole (`environment.residual_dipole_Am2`) in a tilted dipole field.
+- `control.type: magnetorquer_pd` adds a cross-product magnetorquer controller (`m_max_Am2`, gains as
+  multiples of orbit rate, `target: boom_up | boom_down`). Only low gains (about 1 to 2 x orbit rate) are stable.
+- Study: `studies/side_boom_study.py`, `studies/side_boom_width.py`, plots in `studies/plot_side_boom.py`.
+
+## Added 6 Oct 2026 (later): side-pocket pantograph study
+
+- New config keys: `pantograph.mount: custom` with `mount_z_m` (root height), `pantograph.plane_yaw_deg`
+  (90 puts the scissor plane in a side face), `pantograph.drag_area: links` (open-lattice drag area
+  instead of a solid strip), `masses.tip_dims_m` (box top section) and `masses.tip_offset_m`.
+- `studies/side_pantograph.py`: every input is in `PARAMS` with its source (team / spec / prior / assumed).
+  `--step stages` sweeps the stage count, `--step grid --stages 12` sweeps main-body mass x top mass x
+  stack thickness at 400/500/600 km, `--step static` writes mass, CG, force ratio and 1 g linkage capacity.
+  Plots: `studies/plot_side_pantograph.py` -> `studies/figures/sidepg_fig*.png`.
+- Main finding: once the boom is long enough (8 to 12 stages), pointing is set by where the deployed CM
+  sits relative to the drag center of pressure (`drag_balance()` in the study). 0 to +4 cm above it passes
+  at 400, 500 and 600 km; 5 cm or more below it fails at 400 km.
+
+## Added 6 Oct 2026 (latest): boom vibration
+
+- `src/ggsim/flex.py`: every link a 3D beam, every pin a joint spring that turns freely about the pin
+  axis, root slider locked by the actuator, rigid main body and top section. Gives clamped, free-free
+  and coupling-basis modes, latch-shock initial conditions, frequency response, pin free-play and 1 g sag.
+- `flex.enabled: true` couples the modes into the attitude equations (hybrid coordinates). Use
+  `flex.mode: quasi_static` for orbit-length runs and `dynamic` for short transients.
+- `structures.fe_modes: true` (default) makes `ggsim screen` report STR-05 and STR-06 from the FE model.
+- `ggsim modes CONFIG` prints the modes, free-play and sag.
+- Study: `studies/boom_vibration.py --step all`, plots `studies/plot_boom_vibration.py` (vib_fig1 to 7).
+- Result in one line: vibration does not hurt pointing in orbit (modes about 3 decades above the attitude
+  motion), but the deployed boom cannot hold itself up in 1 g and loose pins let it wander; see
+  docs/MODEL.md section 9.5.
+
+## Install
+
+Python 3.11 or newer.
+
+```bash
+cd ggsim
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements-lock.txt   # exact versions the tests passed with
+python -m pip install -e .
+```
+
+## Run
+
+```bash
+ggsim run config/base.yaml --out runs/base                       # already-deployed boom, small offset
+ggsim run config/deploy_prescribed.yaml --out runs/deploy        # tumble, deploy, 20 orbits
+ggsim run config/base.yaml --set orbit.alt_km=550 --set masses.tip_kg=0.5 --out runs/test
+ggsim screen config/base.yaml                                    # P0 screening report
+ggsim modes config/base.yaml -n 6                                # boom vibration modes, free-play, 1 g sag
+python -m pytest                     # fast suite (~25 s)
+python -m pytest -m slow             # 30-day Jacobi run (~30 s)
+```
+
+Each `run` writes `timeseries.csv`, `metrics.json`, `config_used.json`, `attitude.png` and, with
+deployment, `deployment.png`.
+
+## Conventions
+
+- Frame B is fixed to the bus: origin at the bus geometric center, axes along the bus edges, +Z out
+  of the face the boom deploys from. The pantograph moves in the B x-z plane.
+- LVLH: x along velocity, z to nadir, y = z × x (negative orbit normal).
+- Euler 3-2-1 (yaw, pitch, roll) of B relative to LVLH. Because a square 2U has almost no stiffness
+  about the boom, the bus can spin about the boom (yaw), which mixes body pitch and roll. For that
+  reason the plots and metrics also give the **boom tilt split into in-orbit-plane and cross-track
+  parts**, which does not depend on that spin. Those two are the "pitch and yaw of the boom".
+- Quaternions are scalar first. SI units inside; degrees only in outputs.
+
+## Outcome metrics (Rev B Section 4.3)
+
+- `captured`: the tip stays in one hemisphere (nadir or zenith) for the whole evaluation window.
+  `energy_guarantees_capture` is the stronger Jacobi-integral test (eq. 11).
+- `pointing_compliant`: boom tilt ≤ `theta_req_deg` for at least `p_req` of the window.
+- `settled`: reported as N/A until a damper or controller exists.
+
+## Layout
+
+```
+src/ggsim/
+  config.py      defaults, YAML loading, --set overrides, guards for unbuilt features
+  frames.py      quaternions, DCMs, LVLH, Euler 3-2-1, boom tilt
+  orbit.py       circular two-body orbit
+  pantograph.py  link geometry vs alpha, ideal force (eq. 12), quintic deployment profile
+  massprops.py   I(alpha), CM, h_s = A(alpha) alpha_dot over every component, derivatives
+  torques.py     gravity gradient (eq. 1) and its shape derivative
+  dynamics.py    eq. 8-10 right-hand side, eq. 16 generalized force, Jacobi integral
+  linear.py      sigma values, eq. 6-7 frequencies, stability region
+  outcomes.py    angles, tilt, libration about the captured equilibrium, metrics
+  packaging.py   stowed envelope, link interference, CG
+  structures.py  STR-01..07 screening (STR-05/06 from the FE model)
+  flex.py        boom vibration: FE linkage model, modes, hybrid-coordinate coupling, free-play, sag
+  screening.py   P0 report
+  sim.py, cli.py, plots.py
+tests/           VER-01, VER-02 (fast + slow), VER-03, VER-07, VER-08..12 (flex), energy, screening, frames
+docs/MODEL.md    how the model works
+```
+
+## Verification results (6 Oct 2026)
+
+| Test | Requirement | Result |
+|---|---|---|
+| VER-01 | linear frequencies within 1% | error ≤ 5e-10 (asymmetric body), ≤ 1e-9 (baseline boom) |
+| VER-02 | Jacobi drift < 1e-6 over 30 days | 6.5e-11 |
+| VER-03 | H drift < 1e-9 during deployment, off-center and misaligned mount | 2.0e-12; control run without h_s fails as it should |
+| Energy | actuator work = kinetic energy change | agrees to 5e-7 |
+| VER-07 | full-geometry virtual work = eq. 12 | agrees to 1e-6 |
+| VER-08 | frame element vs Euler-Bernoulli cantilever | < 0.1% |
+| VER-09 | FE mass, CM, inertia vs rigid mass model | CM 1e-6 m, inertia 0.2% |
+| VER-10 | hybrid-coordinate equations vs free-free modes | 1e-6 |
+| VER-11 | modal linear momentum zero; angular momentum conserved | 1e-9 |
+| VER-12 | quasi-static vs dynamic modal response | 2.4e-5 |

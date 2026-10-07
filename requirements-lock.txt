@@ -1,0 +1,7 @@
+# Versions the test suite was run against (5-6 Oct 2026). Install with:
+#   python -m pip install -r requirements-lock.txt && python -m pip install -e .
+numpy==2.5.3
+scipy==1.18.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+pytest==9.1.1

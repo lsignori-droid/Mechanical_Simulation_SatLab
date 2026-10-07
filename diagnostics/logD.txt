@@ -1,0 +1,5 @@
+[FLAG] D01 Bender (Cal Poly 3U, 500 km, GG only): max pitch/yaw and slow period: max 0.4 deg; slow period 0.8 h  (ref at most 6 deg; about 8 h)  senior project, not peer reviewed; their initial rates are ambiguous in frame, so this reproduces the setup loosely
+[INFO] D02 GEOS-A (flight) and Foiani 2025 (peer-reviewed sim): not reproduced  (ref GEOS-A: eccentric orbit + eddy-current damper; Foiani: inertias not verifiable)  ggsim has circular orbits only and no passive damper
+[PASS] D03 Regression: 5 stored side-pocket runs recomputed with today's code: max |RMS change| 0.00e+00 deg  (ref 0)  
+[PASS] D04 Claim: CM 0 to +4 cm above the drag center passes at all altitudes; 5 cm or more below fails at 400 km: 0 in-band cases fail; 0 below -5 cm pass at 400 km  (ref 0 and 0)  
+Counter({'PASS': 36, 'FLAG': 13, 'FAIL': 5, 'INFO': 1}) 50 s

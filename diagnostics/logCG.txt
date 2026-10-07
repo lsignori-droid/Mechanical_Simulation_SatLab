@@ -1,0 +1,21 @@
+[PASS] C01 Beam element: cantilever bending, first 3 modes (20 elements): 1.6450, 10.3093, 28.8668 Hz  (ref 1.6450, 10.3093, 28.8664 Hz)  
+[PASS] C02 Cantilever with tip mass vs exact frequency equation: M/m=0.5: 0.9434 vs 0.9434 Hz; M/m=1.0: 0.7286 vs 0.7286 Hz; M/m=5.0: 0.3541 vs 0.3541 Hz  (ref exact)  
+[PASS] C03 Beam element: free-free first bending mode: 10.4678 Hz  (ref 10.4678 Hz)  
+[PASS] C04 Torsion constant of a rectangle vs Roark table (b/t 1 to 10): max rel diff 0.2%  (ref Roark beta)  
+[PASS] C05 Beam element: cantilever torsion first mode: 286.218 Hz  (ref 286.200 Hz (1/4L sqrt(GJ/rho Ip)))  
+[PASS] C06 Scissor axial stiffness with rigid links: FE vs k_act / (N tan alpha)^2: 2.227e+05 N/m  (ref 2.234e+05 N/m)  
+[FLAG] C07 Coupled first mode: FE inertia (exact) vs the rigid inertia that rhs_flex integrates: 0.8533 Hz (FE I) / 0.8600 Hz (rigid I)  (ref 0.8533 Hz free-free)  rigid inertia shifts the coupled frequency by 0.8%; the hub-only inertia S = I - d'd is small, so a 0.04% inertia mismatch matters
+[PASS] C08 VER-08 to VER-12 (flex pytest): 5 passed in 6.14s  (ref all pass)  
+[PASS] C09 Mesh convergence, 1 vs 4 elements per half link (first 6 free-free modes): max rel change 1.2e-06  (ref converged)  
+[FLAG] C10 Modal damping 0.5%: 0.5%  (ref STEM booms 0.14-0.29% (TN D-5997); ROSA bending 2.5%, torsion 6.1%; SAFE 2-4% (jointed arrays))  inside the published span; jointed structures like a pinned pantograph sit at 2-6%, so 0.5% overstates ringing time (conservative)
+[FLAG] C11 Pin rocking and translation stiffness (first-order formulas): first mode 0.85 Hz at fit 1, 0.50 Hz at fit 0.1  (ref no published value for this joint)  largest unvalidated input of the vibration model; needs a bench test of one pin joint
+[PASS] C12 Free-play estimate scales linearly with clearance; RSS below worst case: linearity 0.0e+00; RSS/worst 0.13  (ref exact; < 1)  linear superposition: beyond a few degrees of top tilt the estimate is qualitative
+[FAIL] C13 Latch field: velocity of the root pin that the FE fixes to the main body (1 cm/s deployment): 2.36 mm/s  (ref 0 (fixed pin))  kinematics are symmetric about the boom axis while the FE has one fixed and one sliding pin
+[FLAG] C14 Link load in the structures screen: uses the actuator squeeze force only  (ref free-body: vertical root reaction about P/2 adds axial load)  deployed axial load under-estimated about 2x; stowed case governs, so pass/fail unchanged
+[FAIL] C15 Screening drag/magnetic tilt equilibrium formula: T/k=0.1: code 5.7 deg vs 5.8 deg; T/k=0.3: code 17.5 deg vs 18.4 deg; T/k=0.45: code 26.7 deg vs 32.1 deg; T/k=0.73: code 46.9 deg vs no equilibrium  (ref pitch equilibrium (k/2) sin 2 theta = T)  boom-sizing static study: 457 drag or magnetic cells reported a finite tilt where no equilibrium exists; 11 of 4800 drag cells flip across 10 deg; small tilts (< 10 deg) are unaffected to first order; used by boom-sizing fig4/fig6 and the ggsim screen drag table
+[PASS] G01 Boom vibration numbers in MODEL.md 9.5 and Addendum A (11 checked): 11 of 11 match  (ref all match)  
+[FAIL] G02 Side-pocket figures and replies describe the start as '15 deg off vertical': actual start tilt 21.1 deg  (ref 15 deg as stated)  figure footnotes sidepg_fig1-5 and earlier answers; the dashboard shows both angles correctly
+[FAIL] G03 README statements made stale by later work: 3 found  (ref 0)  Turning them on in the config raises an error; Every result today is gravity gradient only; The pantograph moves in the B x-z plane
+[FAIL] G04 Docs say the magnetorquer dipole is 'clipped per axis': code scales the whole vector by its largest axis (keeps direction)  (ref docs match code)  control.py docstring and MODEL.md section 6
+[FLAG] G05 STR-05 margin quoted for a 2-orbit deployment; default deploy.duration_s: default 60 s -> needs 0.167 Hz  (ref documented)  Addendum A states this; `ggsim screen` on the side-pocket design with the default would fail STR-05
+Counter({'PASS': 10, 'FLAG': 5, 'FAIL': 5}) 8 s

@@ -1,0 +1,76 @@
+[PASS] A01 Circular orbit: period, radius, speed, r perpendicular to v (400/500/600 km): max rel err 2.4e-16; T(500 km) = 94.62 min  (ref Kepler: 94.62 min at 500 km)  
+[PASS] A02 Quaternion to DCM and back, orthonormality (5000 random): round trip 4.4e-16, orthonormality 1.6e-15  (ref 0)  
+[PASS] A03 Euler 3-2-1 to DCM and back (5000 random, |pitch| < 86 deg): 6.7e-16 rad  (ref 0)  
+[PASS] A04 Gravity-gradient torque vs SMAD T = 3 mu/(2 r^3) (Imax - Imin) sin 2 theta: max rel err 9.8e-16  (ref SMAD formula)  
+[PASS] A05 Small pitch libration period, nonlinear sim vs linear theory: 58.00 min  (ref 58.00 min (n sqrt(3 sigma2)))  
+[PASS] A06 Small roll/yaw libration period vs Kaplan quartic: 48.33 min  (ref 48.32 min (roots 150.3, 48.3 min))  
+[PASS] A07 Thin rod: pitch sqrt(3) n, roll 2 n: pitch 1.732051 n, roll 2.000000 n  (ref 1.732051 n, 2.000000 n)  
+[PASS] A08 Large pitch swing period (30/60/80 deg) vs exact pendulum elliptic integral: 30 deg: 62.25 min; 60 deg: 79.66 min; 80 deg: 116.42 min  (ref 62.24; 79.63; 116.43)  planar pitch obeys theta'' = -(3/2) n^2 sigma2 sin 2theta
+[PASS] A09 Capture threshold: start upright with pitch rate 0.97x / 1.03x the separatrix rate sqrt(3 sigma2) n: max pitch 76 deg / 996 deg  (ref captured below, tumbles above)  
+[PASS] A10 Stability regions: linear prediction vs nonlinear growth over 20 orbits (0.5 deg start): Lagrange Iy>Ix>Iz: theory stable, sim max 0.5 deg; pitch unstable Ix<Iz: theory unstable, sim max 180.0 deg; roll/yaw unstable (DeBra-Delp fails): theory unstable, sim max 179.7 deg  (ref stable stays < 5 deg, unstable grows)  
+[PASS] A11 Jacobi integral drift, GG only, 5 days: 9.0e-12  (ref conserved)  
+[PASS] A12 Torque-free deployment: angular momentum kept, spin rate falls by I_stowed / I_deployed: H drift 1.9e-12; rate ratio 0.0447  (ref 0; 0.0447)  spin about body x; small products of inertia make the ratio approximate
+[PASS] A13 Torque-free axisymmetric body: precession period of the transverse rate, energy, |H|: 171.436 s; E drift 8.1e-16; |H| drift 1.1e-15  (ref 171.429 s (2 pi I1 / |(I3-I1) w3|))  
+[PASS] A14 Pantograph squeeze force = N tan(alpha) x tip load (virtual work): max rel err 2.1e-16  (ref N tan alpha)  
+[PASS] A15 Mass, CM and inertia of the deployed side-pocket boom vs an independent box-by-box assembly: mass 1.4e-16, CM 2.8e-17 m, inertia 4.2e-07 rel  (ref 0)  ggsim treats links as slender rods; the difference is the links' own cross-section inertia
+[PASS] A16 Polar BEAR (flight): pitch libration period from its published inertias: linear 61.8 min, sim 61.8 min  (ref 62 min (flight))  
+[PASS] B01 Density table reproduced from NRLMSIS 2.1 (pymsis 0.13), all 24 entries: max rel diff 3.2e-04  (ref table in screening.py)  stored to 4 significant figures
+[PASS] B02 Same method with NRLMSISE-00 at the ECSS conditions vs ECSS-E-ST-10-04C tables G-1 to G-3: max rel diff 12%  (ref ECSS tables)  low 400: 6.06e-13 vs 5.75e-13; low 500: 7.11e-14 vs 6.79e-14; low 600: 1.38e-14 vs 1.23e-14; mean 400: 4.28e-12 vs 3.96e-12; mean 500: 8.49e-13 vs 7.85e-13; mean 600: 1.95e-13 vs 1.80e-13; high 400: 1.48e-11 vs 1.40e-11; high 500: 3.99e-12 vs 3.76e-12; high 600: 1.21e-12 vs 1.14e-12
+[FLAG] B03 ggsim 'nominal' density (F10.7 150, Ap 15, MSIS 2.1) vs ECSS mean (F10.7 140, MSISE-00) and USSA-76: x1.19, x1.25, x1.30 ECSS; x1.68, x1.89, x2.07 USSA-76  (ref within the low-high band)  nominal is 19-30% denser than the ECSS mean: slightly conservative for drag; USSA-76 is a lower-activity atmosphere
+[FLAG] B04 Dipole moment, tilt and pole longitude vs IGRF-14 (2025): M 7.70e+22 A m^2, tilt 11.0 deg, pole lon -72.0 deg  (ref M 7.690e+22, tilt 9.21 deg, pole lon -72.8 deg)  moment 0.1% off (pass); tilt 1.8 deg too large (old value)
+[FLAG] B05 Tilted-dipole field vs full IGRF-14 along one day of a 500 km, 51.6 deg orbit: magnitude RMS 23% (max 71%); direction RMS 11 deg (max 37 deg)  (ref IGRF magnitude 18-51 uT)  a dipole misses the South Atlantic Anomaly and higher harmonics; matters for residual-dipole torque and magnetorquer authority
+[PASS] B06 Field magnitude range at 400-600 km: 23-38 uT  (ref 20-60 uT in LEO)  
+[PASS] B07 Co-rotating atmosphere: relative wind at the ascending node, 400 km: 7371.7 m/s  (ref 7371.7 m/s (independent formula))  
+[FLAG] B08 Drag coefficient Cd = 2.2: 2.2  (ref 2.2 typical (Oltrogge 2011); 1.24-1.60 for a 1U at 400 km with accommodation 0.9 (Sturrock 2025))  standard practice, but peer-reviewed gas-surface models give 25-45% lower values; see B09 for the effect
+[PASS] B09 Recommended design at 400 km: RMS tilt with Cd 1.6 / 2.2 / 2.8: 1.8 deg (100%) / 2.7 deg (100%) / 3.0 deg (100%)  (ref passes 10 deg for 95%)  
+[FLAG] B10 Residual magnetic dipole default 1e-3 A m^2: 1e-3 A m^2  (ref flight: SNAP-1 0.13, RAX-1 / O/OREOS transverse 0.07-0.31; XY-1 requirement <= 0.01; NCTR-M002 rod residual < 0.005)  the default is 10 to 100 times below measured small-satellite values; see B11
+[FLAG] B11 Recommended design: RMS tilt with residual dipole 0.001 / 0.01 / 0.1 A m^2 (400 km | 500 km): 2.7 deg / 5.8 deg / 39.5 deg | 1.0 deg / 4.2 deg / 39.8 deg  (ref passes 10 deg for 95%)  duty at 0.1 A m^2: 400 km 24%, 500 km 20%
+[PASS] B12 Magnetorquer maximum dipole 0.2 A m^2: 0.2 A m^2  (ref iMTQ 0.2; NCTR-M002 0.2; CubeSpace 0.2-2.0; GomSpace GST-600 0.23-0.50)  
+[PASS] B13 Magnetorquer law: dipole perpendicular to B, delivered torque = desired torque projected off B: 1.4e-16; 2.1e-15  (ref 0; 0)  
+[PASS] B14 Drag torque = sum over boxes of 1/2 rho Cd A V^2 x (cp - cm) (SMAD form): 3.878e-07 N m  (ref 3.878e-07 N m)  
+[FLAG] B15 Orbital lifetime from 400 km with ggsim density (MSIS 2.1 below 350 km), mean tumbling area: SkyCube 1U 1.3 kg, 2014 (near solar max): 126 d vs 254 d observed; IceCube 3U 4 kg, 2017-18 (declining): 702 d vs 505 d observed; UNITE 3U 4 kg, 2019-21 (solar min): 670 d vs 994 d observed  (ref observed lifetimes)  checks density x area together; no solar-cycle variation in the model
+[PASS] C01 Beam element: cantilever bending, first 3 modes (20 elements): 1.6450, 10.3093, 28.8668 Hz  (ref 1.6450, 10.3093, 28.8664 Hz)  
+[PASS] C02 Cantilever with tip mass vs exact frequency equation: M/m=0.5: 0.9434 vs 0.9434 Hz; M/m=1.0: 0.7286 vs 0.7286 Hz; M/m=5.0: 0.3541 vs 0.3541 Hz  (ref exact)  
+[PASS] C03 Beam element: free-free first bending mode: 10.4678 Hz  (ref 10.4678 Hz)  
+[PASS] C04 Torsion constant of a rectangle vs Roark table (b/t 1 to 10): max rel diff 0.2%  (ref Roark beta)  
+[PASS] C05 Beam element: cantilever torsion first mode: 286.218 Hz  (ref 286.200 Hz (1/4L sqrt(GJ/rho Ip)))  
+[PASS] C06 Scissor axial stiffness with rigid links: FE vs k_act / (N tan alpha)^2: 2.227e+05 N/m  (ref 2.234e+05 N/m)  
+[FLAG] C07 Coupled first mode: FE inertia (exact) vs the rigid inertia that rhs_flex integrates: 0.8533 Hz (FE I) / 0.8600 Hz (rigid I)  (ref 0.8533 Hz free-free)  rigid inertia shifts the coupled frequency by 0.8%; the hub-only inertia S = I - d'd is small, so a 0.04% inertia mismatch matters
+[PASS] C08 VER-08 to VER-12 (flex pytest): 5 passed in 5.84s  (ref all pass)  
+[PASS] C09 Mesh convergence, 1 vs 4 elements per half link (first 6 free-free modes): max rel change 1.2e-06  (ref converged)  
+[FLAG] C10 Modal damping 0.5%: 0.5%  (ref STEM booms 0.14-0.29% (TN D-5997); ROSA bending 2.5%, torsion 6.1%; SAFE 2-4% (jointed arrays))  inside the published span; jointed structures like a pinned pantograph sit at 2-6%, so 0.5% overstates ringing time (conservative)
+[FLAG] C11 Pin rocking and translation stiffness (first-order formulas): first mode 0.85 Hz at fit 1, 0.50 Hz at fit 0.1  (ref no published value for this joint)  largest unvalidated input of the vibration model; needs a bench test of one pin joint
+[PASS] C12 Free-play estimate scales linearly with clearance; RSS below worst case: linearity 0.0e+00; RSS/worst 0.13  (ref exact; < 1)  linear superposition: beyond a few degrees of top tilt the estimate is qualitative
+[FAIL] C13 Latch field: velocity of the root pin that the FE fixes to the main body (1 cm/s deployment): 2.36 mm/s  (ref 0 (fixed pin))  kinematics are symmetric about the boom axis while the FE has one fixed and one sliding pin
+[FLAG] C14 Link load in the structures screen: uses the actuator squeeze force only  (ref free-body: vertical root reaction about P/2 adds axial load)  deployed axial load under-estimated about 2x; stowed case governs, so pass/fail unchanged
+[FAIL] C15 Screening drag/magnetic tilt equilibrium formula: T/k=0.1: code 5.7 deg vs 5.8 deg; T/k=0.3: code 17.5 deg vs 18.4 deg; T/k=0.45: code 26.7 deg vs 32.1 deg; T/k=0.73: code 46.9 deg vs no equilibrium  (ref pitch equilibrium (k/2) sin 2 theta = T)  boom-sizing static study: 457 drag or magnetic cells reported a finite tilt where no equilibrium exists; 11 of 4800 drag cells flip across 10 deg; small tilts (< 10 deg) are unaffected to first order; used by boom-sizing fig4/fig6 and the ggsim screen drag table
+[INFO] D01 Bender (Cal Poly 3U, 500 km, gravity gradient only): small rates only: max pitch 0.4 deg, max tilt 0.5 deg, dominant pitch period 1.0 h; plus spin n about the boom: max pitch 5.1 deg, max tilt 5.2 deg, dominant pitch period 1.7 h  (ref yaw and pitch at most 6 deg; slow oscillation about 8 h)  inconclusive: the frame of the published initial rates is not stated; the spin reading gives 5.1 deg pitch (inside 6 deg) but no 8 h oscillation; senior project, not peer reviewed
+[INFO] D02 GEOS-A (flight) and Foiani 2025 (peer-reviewed sim): not reproduced  (ref GEOS-A: eccentric orbit + eddy-current damper; Foiani: inertias not verifiable)  ggsim has circular orbits only and no passive damper
+[PASS] D03 Regression: 5 stored side-pocket runs recomputed with today's code: max |RMS change| 0.00e+00 deg  (ref 0)  
+[PASS] D04 Claim: CM 0 to +4 cm above the drag center passes at all altitudes; 5 cm or more below fails at 400 km: 0 in-band cases fail; 0 below -5 cm pass at 400 km  (ref 0 and 0)  
+[FLAG] E01 Integrator tolerance (recommended design, 500 km): first-orbit trajectory and scored RMS at rtol 1e-6 / 1e-7 / 1e-9: first orbit, 1e-7 vs 1e-9: 1.3e-03 deg; RMS 0.865 / 0.963 / 0.934 deg  (ref trajectory converged; RMS spread from chaos)  the trajectory is converged, but the scored RMS moves by up to 0.1 deg between tolerances because the motion is chaotic (see E02): study numbers carry about +-0.1 deg at 500 km
+[FLAG] E02 Sensitivity at 400 km: start changed by 1e-6 deg: recommended: RMS 2.66 vs 2.10 deg, 1 deg apart after 2.3 h; marginal: RMS 14.94 vs 17.67 deg, 1 deg apart after 3.1 h  (ref -)  near-marginal designs are chaotic at 400 km: single runs carry several degrees of uncertainty (the dashboard's spread runs address this)
+[PASS] E03 Output step 30 / 60 / 120 s (RMS tilt, recommended 500 km): 0.963 / 0.963 / 0.963 deg  (ref independent)  
+[PASS] E04 Same case run twice: max state difference 0.0e+00  (ref 0)  
+[PASS] E05 Gravity-gradient-only result does not depend on RAAN: 7.2e-14 deg  (ref 0)  
+[FAIL] E06 Config validation rejects bad keys and values (7 cases): 5 of 7 rejected  (ref 7 of 7)  accepted silently: {'control.target': 'boom-up'}, {'control.law': 'fullx'}
+[FAIL] E07 Density requested outside the 350-700 km table: 250 km -> 1.10e-11 (= 350 km value); 900 km -> 6.45e-14 (= 700 km value)  (ref error or extrapolation)  silent clamp: a 300 km case would use 350 km air, about 2x too thin
+[FAIL] E08 Edge cases that should give a clear message: 3 of 3 crash  (ref 0 crashes)  eval window shorter than 4 samples (CLI run, 0.5 orbit): KeyError: 'captured' | deploy.duration_s = 0: ZeroDivisionError: float division by zero | link width too large for any stow angle (screen): TypeError: unsupported operand type(s) for *: 'NoneType' and 'int'
+[PASS] E09 Command line: run, screen, modes on the base case: all exit 0  (ref exit 0)  
+[FAIL] E10 Stability summary when Ixx is slightly larger than Iyy (base case with scissor plane yawed 90 deg): code: not strictly stable; principal axes sorted: Lagrange  (ref stable (Lagrange))  the summary assumes body y is the orbit normal; the satellite simply settles with x on the normal
+[FAIL] E11 Roll/yaw frequencies reported for an unstable inertia (complex roots): returns [0.626 0.626] n  (ref NaN or 'unstable')  
+[FAIL] E12 Energy-capture guarantee reported when drag, magnetics and control are on: energy_guarantees_capture = True, jacobi drift 2.2e-01  (ref not applicable (only valid for gravity gradient alone))  misleading field in metrics.json
+[FAIL] E13 Stowed packaging check with a 100 x 100 x 20 mm top section: tip_fits_xy checks 20 mm against the XY box  (ref should check 100 mm footprint)  check is not used by the side-pocket studies
+[FLAG] E16 Pointing compliance counts a capture with the wrong end down: equilibrium tip_nadir, compliant True (target not checked)  (ref compliance only for the commanded end)  no side-pocket run flipped (556 tip-zenith, 44 not captured, 0 tip-nadir), so no study result is affected
+[FAIL] E17 Inputs accepted but ignored or crashing (review items): 3 found  (ref 0)  flex.joint_k_rock_Nmprad = 0 falls back to the formula; slide model ignores bus.mass_kg (total 2.55 kg with bus 9 kg); flex.init_eta shorter than n_modes crashes (ValueError)
+[PASS] E14 Full pytest suite including the 30-day Jacobi test: 30 passed in 40.80s  (ref all pass)  
+[PASS] E15 Dashboard JavaScript engine vs Python, 600 side-pocket runs: 400 km |RMS diff| median 0.39 p90 1.38 max 6.74 | 500 km |RMS diff| median 0.15 p90 0.64 max 1.55 | 600 km |RMS diff| median 0.00 p90 0.05 max 0.80 | pass/fail agreement 595 / 600 time 27.04 s  (ref pass/fail agreement)  
+[PASS] G01 Boom vibration numbers in MODEL.md 9.5 and Addendum A (11 checked): 11 of 11 match  (ref all match)  
+[FAIL] G02 Side-pocket figures and replies describe the start as '15 deg off vertical': actual start tilt 21.1 deg  (ref 15 deg as stated)  figure footnotes sidepg_fig1-5 and earlier answers; the dashboard shows both angles correctly
+[FAIL] G03 README statements made stale by later work: 3 found  (ref 0)  Turning them on in the config raises an error; Every result today is gravity gradient only; The pantograph moves in the B x-z plane
+[FAIL] G04 Docs say the magnetorquer dipole is 'clipped per axis': code scales the whole vector by its largest axis (keeps direction)  (ref docs match code)  control.py docstring and MODEL.md section 6
+[FLAG] G05 STR-05 margin quoted for a 2-orbit deployment; default deploy.duration_s: default 60 s -> needs 0.167 Hz  (ref documented)  Addendum A states this; `ggsim screen` on the side-pocket design with the default would fail STR-05
+[FAIL] G06 Stable magnetorquer gains quoted: README: 'about 1 to 2 x orbit rate'; MODEL.md and studies: kp 2n, kd 4n  (ref one value)  
+[FLAG] G07 MODEL.md calls the quasi-static modal response 'exact' when modes are fast: first-order: centrifugal and Coriolis terms of order n^2 are left out  (ref documented approximation)  steady orbit deflections (micrometers) are off by about 25-33%; conclusions unchanged
+[FAIL] G08 attitude.png title says 'gravity gradient only' even with drag, magnetics and control on: hard-coded  (ref matches the run)  
+Counter({'PASS': 42, 'FLAG': 16, 'FAIL': 15, 'INFO': 2}) 326 s

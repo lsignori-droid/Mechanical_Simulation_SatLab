@@ -1,0 +1,130 @@
+"""Case configuration: defaults, YAML loading and dotted-key overrides.
+
+Units are SI except where the key name says otherwise (_deg, _km, _degps).
+"""
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+MATERIAL_DENSITY = {"Al6061": 2700.0, "Ti6Al4V": 4430.0, "steel": 7850.0, "CFRP": 1550.0}
+MATERIAL_E = {"Al6061": 68.9e9, "Ti6Al4V": 113.8e9, "steel": 200e9, "CFRP": 70e9}
+MATERIAL_YIELD = {"Al6061": 276e6, "Ti6Al4V": 880e6, "steel": 350e6, "CFRP": 600e6}
+
+DEFAULTS: dict = {
+    "orbit": {"alt_km": 400.0, "inc_deg": 51.6, "raan_deg": 0.0, "u0_deg": 0.0},
+    "bus": {"mass_kg": 2.4, "dims_m": [0.10, 0.10, 0.227], "cm_offset_m": [0.0, 0.0, 0.0]},
+    "pantograph": {
+        "stages": 12,
+        "link_len_m": 0.09,
+        "link_w_m": 0.006,          # in-plane width
+        "link_t_m": 0.0015,         # out-of-plane thickness
+        "material": "Al6061",
+        "pin_mass_kg": 0.0005,      # lumped into the links
+        "pin_d_m": 0.002,
+        "alpha_stow_deg": 85.0,     # link angle from the extension axis when stowed
+        "alpha_final_deg": 10.0,
+        "mount_offset_m": [0.0, 0.0],   # x, y offset of the pantograph axis from bus center
+        "mount_tilt_deg": [0.0, 0.0],   # misalignment about bus x, y
+        "mount": "flush",           # flush: stowed top is level with the +Z face; custom: root at mount_z_m
+        "mount_z_m": 0.0,
+        "plane_yaw_deg": 0.0,       # 0: scissor plane is bus x-z; 90: bus y-z (a side face)
+        "drag_area": "box",         # box: solid bounding box; links: face-on width = 2 link widths / cos(alpha)
+    },
+    "geometry": {"type": "pantograph"},          # pantograph | slide
+    "slide": {"lower_kg": 2.0, "cap_kg": 0.40, "cap_h_m": 0.03, "plate_kg": 0.15,
+              "plate_dims_m": [0.01, 0.10, 0.20], "plate_inside_envelope": True,
+              "stroke_m": 0.18, "plate_moves": True},
+    "masses": {"tip_kg": 0.30, "tip_size_m": 0.04, "tip_dims_m": None, "tip_offset_m": [0.0, 0.0, 0.0],
+               "base_kg": 0.0, "base_position": "root"},
+    "deploy": {"enabled": False, "mode": "prescribed", "t_start_s": 0.0, "duration_s": 60.0},
+    "initial": {"euler321_deg": [0.0, 0.0, 0.0], "rates_rel_lvlh_degps": [0.0, 0.0, 0.0]},
+    "torques": {"gravity_gradient": True, "aero": False, "magnetic": False, "srp": False},
+    "environment": {"density_case": "nominal", "cd": 2.2, "corotation": True,
+                    "residual_dipole_Am2": [0.001, 0.0, 0.0], "dipole_tilt_deg": 11.0},
+    "control": {"type": "none", "m_max_Am2": 0.2, "kp_orbit_mult": 2.0, "kd_orbit_mult": 4.0,
+                "target": "boom_up", "target_yaw_deg": 0.0, "law": "full", "t_on_s": 0.0},
+    "outcomes": {"theta_req_deg": 10.0, "p_req": 0.95, "eval_delay_orbits": 1.0},
+    "run": {"orbits": 20.0, "rtol": 1e-10, "atol": 1e-12, "max_step_s": 60.0, "output_step_s": 30.0, "method": "DOP853"},
+    "flex": {"enabled": False, "mode": "dynamic", "n_modes": 12, "f_max_hz": None, "damping_ratio": 0.005,
+             "elements_per_half_link": 2, "pin_E_Pa": 200e9, "joint_k_trans_Npm": None, "joint_k_rock_Nmprad": None,
+             "joint_fit_factor": 1.0, "actuator_k_Npm": 1.0e6, "pin_clearance_m": 50e-6,
+             "init_eta": None, "init_eta_dot": None},
+    "packaging": {"allocated_box_m": [0.098, 0.098, 0.10], "clearance_m": 0.0005,
+                  "cg_limits_m": [0.02, 0.02, 0.045], "max_mass_kg": 4.0},
+    "structures": {"design_tip_load_N": None, "ground_factor": 1.5, "fos": 2.0, "buckling_K": 1.0,
+                   "buckling_margin": 2.0, "EI_eq_Nm2": None, "launch_g": 20.0,
+                   "min_link_t_m": 0.0008, "min_pin_d_m": 0.0015, "fe_modes": True},
+}
+
+
+def _merge(base: dict, new: dict) -> dict:
+    out = copy.deepcopy(base)
+    for k, v in (new or {}).items():
+        if k not in out:
+            raise KeyError(f"unknown config key: {k}")
+        if isinstance(out[k], dict) and isinstance(v, dict):
+            out[k] = _merge(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+
+def set_dotted(cfg: dict, key: str, value) -> None:
+    parts = key.split(".")
+    d = cfg
+    for p in parts[:-1]:
+        if p not in d:
+            raise KeyError(f"unknown config key: {key}")
+        d = d[p]
+    if parts[-1] not in d:
+        raise KeyError(f"unknown config key: {key}")
+    d[parts[-1]] = value
+
+
+def load(path: str | Path | None = None, overrides: dict | None = None) -> dict:
+    cfg = copy.deepcopy(DEFAULTS)
+    if path is not None:
+        import yaml
+        with open(path) as fh:
+            cfg = _merge(cfg, yaml.safe_load(fh) or {})
+    for k, v in (overrides or {}).items():
+        set_dotted(cfg, k, v)
+    _validate(cfg)
+    return cfg
+
+
+def parse_set(items: list[str]) -> dict:
+    """Parse ["a.b=1", "c.d=[1,2]"] into a dict, YAML-typing the values."""
+    import yaml
+    out = {}
+    for it in items or []:
+        k, v = it.split("=", 1)
+        out[k] = yaml.safe_load(v)
+    return out
+
+
+def _validate(cfg: dict) -> None:
+    t = cfg["torques"]
+    if t["srp"]:
+        raise NotImplementedError("torques.srp is phase P3 and not implemented yet")
+    if cfg["geometry"]["type"] not in ("pantograph", "slide"):
+        raise KeyError("geometry.type must be 'pantograph' or 'slide'")
+    if cfg["control"]["type"] not in ("none", "magnetorquer_pd"):
+        raise KeyError("control.type must be 'none' or 'magnetorquer_pd'")
+    if cfg["environment"]["density_case"] not in ("low", "nominal", "high"):
+        raise KeyError("environment.density_case must be low, nominal or high")
+    if cfg["deploy"]["enabled"] and cfg["deploy"]["mode"] != "prescribed":
+        raise NotImplementedError(
+            "deploy.mode must be 'prescribed'. Actuator-driven deployment needs the s-equation "
+            "(Rev C eq. 15) and is deferred until prescribed deployment is verified.")
+    if cfg["flex"]["mode"] not in ("dynamic", "quasi_static"):
+        raise KeyError("flex.mode must be 'dynamic' or 'quasi_static'")
+    if cfg["flex"]["enabled"] and cfg["deploy"]["enabled"]:
+        raise NotImplementedError("flex: modes are computed for the deployed boom; run deployment with flex.enabled false")
+    if cfg["flex"]["enabled"] and cfg["geometry"]["type"] != "pantograph":
+        raise NotImplementedError("flex: only the pantograph geometry has a structural model")
+    if cfg["masses"]["base_position"] not in ("root", "opposite_face"):
+        raise NotImplementedError("masses.base_position: counter_boom is not implemented yet")
+    if cfg["pantograph"]["material"] not in MATERIAL_DENSITY:
+        raise KeyError(f"unknown material {cfg['pantograph']['material']}")

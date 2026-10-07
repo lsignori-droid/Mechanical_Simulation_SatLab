@@ -70,11 +70,18 @@ version fixes the ones software can fix. What changed for a user:
   instead of a solid strip), `masses.tip_dims_m` (box top section) and `masses.tip_offset_m`.
 - `studies/side_pantograph.py`: every input is in `PARAMS` with its source (team / spec / prior / assumed).
   `--step stages` sweeps the stage count, `--step grid --stages 12` sweeps main-body mass x top mass x
-  stack thickness at 400/500/600 km, `--step static` writes mass, CG, force ratio and 1 g linkage capacity.
+  stack thickness at the SWEEP altitudes (510 and 590 km since v0.4; `--bodies`, `--tops`, `--stacks` and `--name` select a subset), `--step static` writes mass, CG, force ratio and 1 g linkage capacity.
   Plots: `studies/plot_side_pantograph.py` -> `studies/figures/sidepg_fig*.png`.
-- Main finding: once the boom is long enough (8 to 12 stages), pointing is set by where the deployed CM
-  sits relative to the drag center of pressure (`drag_balance()` in the study). 0 to +4 cm above it passes
-  at 400, 500 and 600 km; 5 cm or more below it fails at 400 km.
+- v0.3 finding (400 / 500 / 600 km, residual dipole 1e-3): once the boom is long enough (8 to 12 stages),
+  pointing is set by where the deployed CM sits relative to the drag center of pressure
+  (`drag_balance()` in the study). 0 to +4 cm above it passed at all three; 5 cm or more below failed at 400 km.
+- v0.4 finding (510 / 590 km, residual dipole 0.01, IGRF-14): drag matters less up there and the residual
+  dipole sets the pointing. With 12 stages and a 4 mm stack (two runs per case, both yaw orientations), a
+  0.6 kg top on a 2.0 to 3.5 kg main body, or 0.8 kg on 2.5 to 3.5 kg, passes at both altitudes
+  (RMS 3 to 5 deg); 2.0 kg with 0.8 kg is marginal at 510 km; a 1.5 kg body or a top of 0.4 kg or less
+  fails at 510 km whatever the CM position. Thickness barely matters (4.3 to 4.6 deg RMS at 510 km across 2 to 10 mm).
+  `studies/altitude_510_590.py` (8 starts per case) gives the recommended design 44 of 48 compliant
+  runs at 0.01 A m^2 (all 24 at nominal solar activity; 20 of 24 at high), 0 of 48 at 0.1 A m^2.
 
 ## Added 6 Oct 2026 (latest): boom vibration
 

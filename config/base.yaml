@@ -1,6 +1,6 @@
 # Baseline case. SI units unless the key says _deg, _km, _degps.
 # Any key left out uses the default in src/ggsim/config.py.
-orbit:      {alt_km: 400, inc_deg: 51.6, raan_deg: 0, u0_deg: 0}
+orbit:      {alt_km: 550, inc_deg: 51.6, raan_deg: 0, u0_deg: 0}
 bus:        {mass_kg: 2.4, dims_m: [0.10, 0.10, 0.227], cm_offset_m: [0, 0, 0]}
 pantograph:
   stages: 12

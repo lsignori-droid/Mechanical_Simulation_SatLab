@@ -18,17 +18,24 @@ from . import packaging, structures
 
 WE = 7.2921159e-5
 G0 = 9.80665
-ALT_KM = np.array([350, 400, 450, 500, 550, 600, 650, 700])
+# Band means over lat -50..50 deg, all longitudes, 2027-03-20 12 UT (pymsis 0.13, NRLMSIS 2.1).
+# v0.3 covered 350-700 km and silently clamped outside it (diagnostic E07); now 250-950 km, error outside.
+ALT_KM = np.array([250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950])
 RHO = {
-    "low":     np.array([2.300e-12, 7.322e-13, 2.506e-13, 9.278e-14, 3.812e-14, 1.794e-14, 9.843e-15, 6.196e-15]),
-    "nominal": np.array([1.104e-11, 4.710e-12, 2.112e-12, 9.837e-13, 4.732e-13, 2.349e-13, 1.207e-13, 6.454e-14]),
-    "high":    np.array([3.075e-11, 1.524e-11, 7.875e-12, 4.202e-12, 2.300e-12, 1.286e-12, 7.334e-13, 4.261e-13]),
+    "low":     np.array([3.154e-11, 7.911e-12, 2.300e-12, 7.322e-13, 2.506e-13, 9.278e-14, 3.812e-14, 1.794e-14, 9.843e-15, 6.196e-15, 4.315e-15, 3.204e-15, 2.473e-15, 1.954e-15, 1.569e-15]),
+    "nominal": np.array([7.916e-11, 2.785e-11, 1.104e-11, 4.710e-12, 2.112e-12, 9.837e-13, 4.732e-13, 2.349e-13, 1.207e-13, 6.454e-14, 3.620e-14, 2.147e-14, 1.354e-14, 9.098e-15, 6.483e-15]),
+    "high":    np.array([1.560e-10, 6.598e-11, 3.075e-11, 1.524e-11, 7.875e-12, 4.202e-12, 2.300e-12, 1.286e-12, 7.334e-13, 4.261e-13, 2.522e-13, 1.523e-13, 9.395e-14, 5.935e-14, 3.850e-14]),
 }
 SPACE_WEATHER = {"low": "F10.7 70, Ap 4", "nominal": "F10.7 150, Ap 15", "high": "F10.7 250, Ap 50"}
 
 
 def rho(h_m, case):
-    return float(np.exp(np.interp(h_m / 1e3, ALT_KM, np.log(RHO[case]))))
+    h_km = h_m / 1e3
+    if not (ALT_KM[0] <= h_km <= ALT_KM[-1]):
+        raise ValueError(f"density table covers {ALT_KM[0]}-{ALT_KM[-1]} km; {h_km:.0f} km requested")
+    if case not in RHO:
+        raise KeyError(f"density case must be one of {sorted(RHO)}")
+    return float(np.exp(np.interp(h_km, ALT_KM, np.log(RHO[case]))))
 
 
 def rel_wind(h, inc_deg):
@@ -63,8 +70,14 @@ def simple_aero_torque(L, h, zcm, case, inc_deg=51.6, Cd=2.2, a=0.10, c=0.227, w
 
 
 def tilt_deg(T, k):
-    x = T / k
-    return float("nan") if x >= 1 else float(np.degrees(np.arcsin(x)))
+    """Static pitch tilt where a constant disturbance torque T balances gravity gradient.
+
+    k = 3 n^2 (Ix - Iz). The pitch restoring torque is (k/2) sin(2 theta), so theta = (1/2) asin(2T/k).
+    It peaks at k/2 (theta = 45 deg): above that no equilibrium exists and NaN is returned.
+    (v0.3 solved T = k sin(theta), which understated large tilts and invented equilibria for
+    k/2 < T < k; diagnostic C15.)"""
+    x = 2.0 * T / k
+    return float("nan") if x >= 1 else float(np.degrees(0.5 * np.arcsin(x)))
 
 
 def drag_table(inc_deg=51.6):
@@ -143,8 +156,12 @@ def format_report(rep):
             continue
         L.append(f"  {'PASS' if v['pass'] else 'FAIL'}  {k}: {v['value']:.4g} (limit {v['limit']:.4g})")
     i = rep["packaging"]["_info"]
-    L.append(f"  stow angle {i['alpha_stow_deg']:.2f} deg; interference limit {i['alpha_stow_max_deg']:.2f} deg; "
-             f"stowed length {i['pantograph_stowed_length_m']*100:.1f} cm (min {i['min_stowed_length_at_alpha_max_m']*100:.1f} cm)")
+    if i["min_stowed_length_at_alpha_max_m"] is None:
+        L.append(f"  stow angle {i['alpha_stow_deg']:.2f} deg; links are too wide for their length to stow at any angle "
+                 f"(need 2 (link width + clearance) < link length)")
+    else:
+        L.append(f"  stow angle {i['alpha_stow_deg']:.2f} deg; interference limit {i['alpha_stow_max_deg']:.2f} deg; "
+                 f"stowed length {i['pantograph_stowed_length_m']*100:.1f} cm (min {i['min_stowed_length_at_alpha_max_m']*100:.1f} cm)")
     st = rep["structures"]
     L.append(f"== Structures (STR), load case: {st['load_case']}, P = {st['design_tip_load_N']:.2f} N ==")
     for k, v in st["checks"].items():
@@ -153,7 +170,8 @@ def format_report(rep):
              f"largest equivalent tip load the linkage tolerates: {st['max_equivalent_tip_load_N']:.2f} N")
     f1 = st["checks"]["STR-05_first_mode_Hz"]["value"] if "STR-05_first_mode_Hz" in st.get("checks", {}) else st.get("STR-05_first_mode_Hz")
     f1s = f"{f1:.3f} Hz" if isinstance(f1, float) else str(f1)
-    L.append(f"  STR-05 first mode: {f1s} {st.get('STR-05_first_mode_source', '')} (needs >= {st['STR-05_required_first_mode_Hz']:.3f} Hz"
+    L.append(f"  STR-05 first mode: {f1s} {st.get('STR-05_first_mode_source', '')} (needs >= {st['STR-05_required_first_mode_Hz']:.3f} Hz "
+             f"for a {st['STR-05_assumed_deploy_time_s']:.0f} s deployment, set by {st['STR-05_required_set_by']}; deploy.duration_s"
              + (f", i.e. EI_eq >= {st['STR-05_min_EI_eq_Nm2']:.3f} N m^2)" if 'STR-05_min_EI_eq_Nm2' in st else ")"))
     sag = st["STR-06_ground_sag_horizontal_m"]
     sags = ", ".join(f"{k.replace('_', ' ')} {v:.3g} m" for k, v in sag.items()) if isinstance(sag, dict) else str(sag)

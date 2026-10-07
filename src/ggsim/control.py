@@ -5,7 +5,13 @@ low: gravity gradient supplies the stiffness and the magnetorquers mostly damp t
 
 Target frame T: LVLH with +Z_B toward zenith ("boom_up": the bottom of the bus faces Earth) or
 toward nadir ("boom_down"). Desired torque tau = -Kp e - Kd w_rel; the magnetorquers can only make
-torque perpendicular to B, so the commanded dipole is m = (B x tau) / |B|^2, clipped to m_max per axis.
+torque perpendicular to B, so the commanded dipole is m = (B x tau) / |B|^2. If any axis exceeds m_max
+the whole vector is scaled down so the largest axis equals m_max (this keeps its direction; v0.3 docs
+said "clipped per axis", diagnostic G04).
+
+Residual-dipole compensation: `control.dipole_comp_Am2` is the controller's estimate of the
+spacecraft's residual dipole (from a ground measurement or in-flight estimation). It is subtracted
+from every command before saturation, so a perfect estimate cancels the residual-dipole torque.
 """
 from __future__ import annotations
 
@@ -26,6 +32,7 @@ class MagnetorquerPD:
         self.n = n
         self.law = ccfg["law"]
         self.up = ccfg["target"] == "boom_up"
+        self.m_comp = np.asarray(ccfg.get("dipole_comp_Am2", [0.0, 0.0, 0.0]), float)
 
     def dipole(self, C_BL, w, B_B):
         w_rel = w - C_BL @ np.array([0.0, -self.n, 0.0])
@@ -45,7 +52,7 @@ class MagnetorquerPD:
         b2 = B_B @ B_B
         if b2 <= 0:
             return np.zeros(3)
-        m = F.cross3(B_B, tau) / b2
+        m = F.cross3(B_B, tau) / b2 - self.m_comp
         peak = np.max(np.abs(m))
         if peak > self.m_max:
             m *= self.m_max / peak

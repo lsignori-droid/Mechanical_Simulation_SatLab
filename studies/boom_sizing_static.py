@@ -44,14 +44,13 @@ def drag_tilt(mm, alt_km, case, cd=Cd):
     zcp = sum(p[0] * p[1] for p in parts) / A
     T = q * cd * A * (zcp - P.cm[2])
     x = T / k          # sign: + tip pushed aft, - bus pushed aft (CP on the bus side of the CM)
-    return float(np.degrees(np.arcsin(abs(x)))) if abs(x) < 1 else float("nan"), float(x)
+    return screening.tilt_deg(abs(T), k), float(x)       # (1/2) asin(2T/k); NaN = no equilibrium
 
 
 def mag_tilt(mm, alt_km, dipole):
     P = mm.props(mm.a_final)
     n = np.sqrt(MU / (RE + alt_km * 1e3) ** 3)
-    x = dipole * B_FIELD / (3 * n * n * (P.I[0, 0] - P.I[2, 2]))
-    return float(np.degrees(np.arcsin(x))) if x < 1 else float("nan")
+    return screening.tilt_deg(dipole * B_FIELD, 3 * n * n * (P.I[0, 0] - P.I[2, 2]))
 
 
 def main():

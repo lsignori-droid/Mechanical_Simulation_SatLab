@@ -47,7 +47,8 @@ class Model:
         self.mag_on = bool(tq["magnetic"])
         e = cfg["environment"]
         self.env = e
-        self.rho = env.density(o["alt_km"], e["density_case"])
+        self.rho = env.density(o["alt_km"], e["density_case"]) if tq["aero"] else None
+        self.field = env.make_field(e, self.orbit.r) if (tq["magnetic"] or cfg["control"]["type"] != "none") else None
         self.m_res = np.array(e["residual_dipole_Am2"], float)
         c = cfg["control"]
         self.ctrl = MagnetorquerPD(c, self.mm.props(self.mm.a_final).I, self.orbit.n) if c["type"] == "magnetorquer_pd" else None
@@ -99,7 +100,7 @@ class Model:
             out["aero"] = Ta
         m_cmd = np.zeros(3)
         if self.mag_on or self.ctrl is not None:
-            B_B = C_IB.T @ env.b_field_I(r_I, t, self.env["dipole_tilt_deg"])
+            B_B = C_IB.T @ self.field(r_I, t)
             if self.mag_on:
                 out["residual_dipole"] = F.cross3(self.m_res, B_B)
             if self.ctrl is not None and t >= self.ctrl_t_on:
@@ -164,7 +165,9 @@ class Model:
         q, w, eta, etad = y[:4], y[4:7], y[7:7 + m], y[7 + m:]
         C_IB = F.q_to_dcm(q)
         s = self.shape(t)
-        I, dl = s.I, H["delta"]
+        # mass matrix from the FE model the modes were built with (v0.3 used the rigid mass model's
+        # inertia here, 0.04% different, which shifted the coupled first mode 0.8%: diagnostic C07)
+        I, dl = H["I"], H["delta"]
         T = self.ext_torque(t, C_IB, I, w, s)
         h = I @ w + dl.T @ etad
         rhs1 = T - F.cross3(w, h)
@@ -218,8 +221,13 @@ class Model:
         y = np.concatenate([F.dcm_to_q(C_IB), w])
         if self.flex is not None and self.flex["dynamic"]:
             fc, m = self.cfg["flex"], self.flex["m"]
-            e0 = np.zeros(m) if fc["init_eta"] is None else np.asarray(fc["init_eta"], float)[:m]
-            e1 = np.zeros(m) if fc["init_eta_dot"] is None else np.asarray(fc["init_eta_dot"], float)[:m]
+            def _pad(v):       # entries beyond the retained modes are dropped, missing ones are zero
+                out = np.zeros(m)
+                if v is not None:
+                    v = np.asarray(v, float)[:m]
+                    out[:len(v)] = v
+                return out
+            e0, e1 = _pad(fc["init_eta"]), _pad(fc["init_eta_dot"])
             y = np.concatenate([y, e0, e1])
         return y
 

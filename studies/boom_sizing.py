@@ -75,7 +75,7 @@ def one(args):
     mt = r["metrics"]
     return {"N": N, "m": m, "k": k, "captured": mt["captured"], "equilibrium": mt["equilibrium"],
             "tilt_max": mt["tilt_max_deg"], "tilt_rms": mt["tilt_rms_deg"], "frac10": mt["pointing_fraction"],
-            "rate_before": mt["bus_rate_before_deploy_degps"], "rate_after": mt["bus_rate_after_deploy_degps"],
+            "rate_before": mt["bus_rate_inertial_before_deploy_degps"], "rate_after": mt["bus_rate_inertial_after_deploy_degps"],
             "boom_m": mt["boom_beyond_face_m"], "mass": mt["total_mass_kg"]}
 
 

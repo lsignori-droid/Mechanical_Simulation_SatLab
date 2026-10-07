@@ -12,7 +12,7 @@ MATERIAL_E = {"Al6061": 68.9e9, "Ti6Al4V": 113.8e9, "steel": 200e9, "CFRP": 70e9
 MATERIAL_YIELD = {"Al6061": 276e6, "Ti6Al4V": 880e6, "steel": 350e6, "CFRP": 600e6}
 
 DEFAULTS: dict = {
-    "orbit": {"alt_km": 400.0, "inc_deg": 51.6, "raan_deg": 0.0, "u0_deg": 0.0},
+    "orbit": {"alt_km": 550.0, "inc_deg": 51.6, "raan_deg": 0.0, "u0_deg": 0.0},
     "bus": {"mass_kg": 2.4, "dims_m": [0.10, 0.10, 0.227], "cm_offset_m": [0.0, 0.0, 0.0]},
     "pantograph": {
         "stages": 12,
@@ -41,10 +41,17 @@ DEFAULTS: dict = {
     "initial": {"euler321_deg": [0.0, 0.0, 0.0], "rates_rel_lvlh_degps": [0.0, 0.0, 0.0]},
     "torques": {"gravity_gradient": True, "aero": False, "magnetic": False, "srp": False},
     "environment": {"density_case": "nominal", "cd": 2.2, "corotation": True,
-                    "residual_dipole_Am2": [0.001, 0.0, 0.0], "dipole_tilt_deg": 11.0},
+                    # 0.01 A m^2 = the proposed residual-dipole requirement (XY-1 used the same). Flight
+                    # values without a requirement were 0.07-0.31 (SNAP-1, RAX-1, O/OREOS): diagnostic B10.
+                    "residual_dipole_Am2": [0.01, 0.0, 0.0],
+                    "field_model": "igrf", "field_epoch": "2027-01-01",
+                    "dipole_tilt_deg": 9.21, "dipole_lon_deg": -72.76},
     "control": {"type": "none", "m_max_Am2": 0.2, "kp_orbit_mult": 2.0, "kd_orbit_mult": 4.0,
-                "target": "boom_up", "target_yaw_deg": 0.0, "law": "full", "t_on_s": 0.0},
-    "outcomes": {"theta_req_deg": 10.0, "p_req": 0.95, "eval_delay_orbits": 1.0},
+                "target": "boom_up", "target_yaw_deg": 0.0, "law": "full", "t_on_s": 0.0,
+                "dipole_comp_Am2": [0.0, 0.0, 0.0]},   # residual-dipole estimate the controller cancels
+    # required_end: which end must point up for pointing compliance. auto = the controller's target
+    # (boom_up -> tip zenith, boom_down -> tip nadir), or either end when there is no controller.
+    "outcomes": {"theta_req_deg": 10.0, "p_req": 0.95, "eval_delay_orbits": 1.0, "required_end": "auto"},
     "run": {"orbits": 20.0, "rtol": 1e-10, "atol": 1e-12, "max_step_s": 60.0, "output_step_s": 30.0, "method": "DOP853"},
     "flex": {"enabled": False, "mode": "dynamic", "n_modes": 12, "f_max_hz": None, "damping_ratio": 0.005,
              "elements_per_half_link": 2, "pin_E_Pa": 200e9, "joint_k_trans_Npm": None, "joint_k_rock_Nmprad": None,
@@ -110,10 +117,32 @@ def _validate(cfg: dict) -> None:
         raise NotImplementedError("torques.srp is phase P3 and not implemented yet")
     if cfg["geometry"]["type"] not in ("pantograph", "slide"):
         raise KeyError("geometry.type must be 'pantograph' or 'slide'")
+    if cfg["geometry"]["type"] == "slide" and cfg["bus"]["mass_kg"] != DEFAULTS["bus"]["mass_kg"]:
+        raise ValueError("geometry.type 'slide' takes its masses from slide.lower_kg, slide.cap_kg and "
+                         "slide.plate_kg; bus.mass_kg is not used, so set slide.lower_kg instead")
     if cfg["control"]["type"] not in ("none", "magnetorquer_pd"):
         raise KeyError("control.type must be 'none' or 'magnetorquer_pd'")
     if cfg["environment"]["density_case"] not in ("low", "nominal", "high"):
         raise KeyError("environment.density_case must be low, nominal or high")
+    if cfg["environment"]["field_model"] not in ("igrf", "dipole"):
+        raise KeyError("environment.field_model must be 'igrf' or 'dipole'")
+    c = cfg["control"]
+    if c["target"] not in ("boom_up", "boom_down"):
+        raise KeyError("control.target must be 'boom_up' or 'boom_down'")
+    if c["law"] not in ("full", "boom_axis"):
+        raise KeyError("control.law must be 'full' or 'boom_axis'")
+    if len(c["dipole_comp_Am2"]) != 3 or len(cfg["environment"]["residual_dipole_Am2"]) != 3:
+        raise ValueError("dipole vectors need 3 components (A m^2)")
+    if cfg["outcomes"]["required_end"] not in ("auto", "zenith", "nadir", "either"):
+        raise KeyError("outcomes.required_end must be auto, zenith, nadir or either")
+    if cfg["deploy"]["enabled"] and not float(cfg["deploy"]["duration_s"]) > 0:
+        raise ValueError("deploy.duration_s must be > 0 when deployment is enabled")
+    if cfg["run"]["orbits"] <= 0 or cfg["run"]["output_step_s"] <= 0:
+        raise ValueError("run.orbits and run.output_step_s must be > 0")
+    fc = cfg["flex"]
+    for k in ("init_eta", "init_eta_dot"):
+        if fc[k] is not None and len(fc[k]) > int(fc["n_modes"]):
+            raise ValueError(f"flex.{k} has {len(fc[k])} entries but flex.n_modes is {fc['n_modes']}")
     if cfg["deploy"]["enabled"] and cfg["deploy"]["mode"] != "prescribed":
         raise NotImplementedError(
             "deploy.mode must be 'prescribed'. Actuator-driven deployment needs the s-equation "

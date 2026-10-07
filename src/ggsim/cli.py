@@ -43,6 +43,11 @@ def cmd_run(args):
     if "deploy" in res:
         plots.deployment(res, out / "deployment.png")
     m = res["metrics"]
+    if "error" in m:
+        print(f"no outcome metrics: {m['error']} (evaluation starts {cfg['outcomes']['eval_delay_orbits']} orbit(s) "
+              f"after deployment; raise run.orbits or lower outcomes.eval_delay_orbits)")
+        print(f"wrote {out}/")
+        return
     print(f"captured={m['captured']} ({m['equilibrium']})  pointing_compliant={m['pointing_compliant']} "
           f"({m['pointing_fraction']:.1%} within {cfg['outcomes']['theta_req_deg']} deg)  "
           f"tilt_max={m['tilt_max_deg']:.2f} deg  settled={m['settled']}")

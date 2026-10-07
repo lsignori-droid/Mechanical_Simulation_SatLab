@@ -33,7 +33,7 @@ def run(cfg: dict) -> dict:
         ts.append(t); Ys.append(Y)
     t = np.concatenate(ts); Y = np.vstack(Ys)
     hist = attitude_history(model, t, Y)
-    res = {"model": model, "t": t, "Y": Y, "hist": hist}
+    res = {"model": model, "t": t, "Y": Y, "hist": hist, "config": cfg}
     res["metrics"] = metrics(model, t, Y, hist, cfg)
     res["metrics"].update(summary(model))
     if model.ctrl is not None or model.aero_on or model.mag_on:
@@ -50,8 +50,13 @@ def run(cfg: dict) -> dict:
         i0 = np.searchsorted(t, model.t_dep0); i1 = np.searchsorted(t, model.t_dep1)
         res["metrics"].update({
             "deploy_peak_squeeze_N_ideal": float(np.max(np.abs(F))),
-            "bus_rate_before_deploy_degps": float(np.degrees(w[i0])),
-            "bus_rate_after_deploy_degps": float(np.degrees(w[min(i1, len(w) - 1)])),
+            # inertial body rate magnitude (includes the orbit rate n); the _rel_lvlh values remove it
+            "bus_rate_inertial_before_deploy_degps": float(np.degrees(w[i0])),
+            "bus_rate_inertial_after_deploy_degps": float(np.degrees(w[min(i1, len(w) - 1)])),
+            "bus_rate_rel_lvlh_before_deploy_degps": float(np.degrees(np.linalg.norm(
+                [hist["wx"][i0], hist["wy"][i0], hist["wz"][i0]]))),
+            "bus_rate_rel_lvlh_after_deploy_degps": float(np.degrees(np.linalg.norm(
+                [hist["wx"][min(i1, len(w) - 1)], hist["wy"][min(i1, len(w) - 1)], hist["wz"][min(i1, len(w) - 1)]]))),
         })
     return res
 

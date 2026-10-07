@@ -74,7 +74,7 @@ def test_ver11_momentum():
     res = sim.run(cfg)
     H = res["model"].flex
     assert np.max(np.abs(H["lin_mom"])) < 1e-6
-    I, m = res["model"].mm.props(res["model"].mm.a_final).I, H["m"]
+    I, m = H["I"], H["m"]          # the inertia the hybrid equations use (FE model)
     h = np.array([F.q_to_dcm(y[:4]) @ (I @ y[4:7] + H["delta"].T @ y[7 + m:]) for y in res["Y"]])
     assert np.max(np.linalg.norm(h - h[0], axis=1)) / np.linalg.norm(h[0]) < 1e-9
 

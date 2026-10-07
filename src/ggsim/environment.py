@@ -1,28 +1,100 @@
-"""Environment models used by the P3 torques: Earth magnetic field (tilted dipole rotating with the
-Earth), atmospheric density (NRLMSIS 2.1 band-mean tables) and the co-rotating relative wind."""
+"""Environment models used by the P3 torques: Earth magnetic field, atmospheric density
+(NRLMSIS 2.1 band-mean tables) and the co-rotating relative wind.
+
+Magnetic field, `environment.field_model`:
+- "igrf" (default): full IGRF-14 (degree 13, via ppigrf) at the epoch `environment.field_epoch`,
+  tabulated once per run on a 1 deg grid over the orbit's sphere (the orbit is circular, so the
+  radius is fixed) and interpolated bilinearly. Earth-fixed frame = inertial frame rotated by
+  WE * t about z (Greenwich on inertial +x at t = 0).
+- "dipole": tilted centered dipole with the IGRF-14 2025.0 moment, tilt and pole longitude
+  (v0.3 used an older 11 deg tilt; diagnostic B04). Kept for speed and for the dashboard port,
+  which uses the same dipole. A dipole misses up to ~70% of the local field near the South
+  Atlantic Anomaly (diagnostic B05).
+"""
 from __future__ import annotations
+
+import datetime as _dt
 
 import numpy as np
 
 from .screening import rho as _rho
 
 WE = 7.2921159e-5            # rad/s
-M_EARTH = 7.7e22             # A m^2, dipole moment (~2025)
+# IGRF-14, 2025.0: g10 = -29350.0, g11 = -1410.3, h11 = 4545.5 nT (Beggan et al. 2026, Table 2)
+M_EARTH = 7.690e22           # A m^2, M = 4 pi a^3 B0 / mu0, a = 6371.2 km
+DIPOLE_TILT_DEG = 9.21       # colatitude of the geomagnetic north pole
+DIPOLE_LON_DEG = -72.76      # longitude of the geomagnetic north pole
 MU0_4PI = 1e-7
 
 
-def dipole_axis_I(t, tilt_deg=11.0, lon0_deg=-72.0):
+def dipole_axis_I(t, tilt_deg=DIPOLE_TILT_DEG, lon0_deg=DIPOLE_LON_DEG):
     """Unit vector of the geomagnetic north-pole direction in the inertial frame (rotates with Earth)."""
     tilt, lon = np.radians(tilt_deg), np.radians(lon0_deg) + WE * t
     return np.array([np.sin(tilt) * np.cos(lon), np.sin(tilt) * np.sin(lon), np.cos(tilt)])
 
 
-def b_field_I(r_I, t, tilt_deg=11.0):
+def b_field_I(r_I, t, tilt_deg=DIPOLE_TILT_DEG, lon0_deg=DIPOLE_LON_DEG):
     """Tilted-dipole field (T) at inertial position r_I. Earth's dipole moment points to geographic south."""
-    m = -M_EARTH * dipole_axis_I(t, tilt_deg)
+    m = -M_EARTH * dipole_axis_I(t, tilt_deg, lon0_deg)
     r = np.linalg.norm(r_I)
     rh = r_I / r
     return MU0_4PI * (3.0 * (m @ rh) * rh - m) / r**3
+
+
+class IGRFShell:
+    """IGRF-14 field on a sphere of radius r_m, tabulated on a regular colatitude/longitude grid."""
+
+    def __init__(self, r_m: float, epoch: str = "2027-01-01", step_deg: float = 1.0):
+        import ppigrf
+        self.r = float(r_m)
+        self.step = float(step_deg)
+        self.th = np.arange(0.0, 180.0 + 1e-9, step_deg)
+        self.ph = np.arange(-180.0, 180.0 + 1e-9, step_deg)
+        TH, PH = np.meshgrid(self.th, self.ph, indexing="ij")
+        date = _dt.datetime.fromisoformat(str(epoch))
+        # ppigrf divides by sin(theta): evaluate the pole rows a hair off the pole
+        Br, Bt, Bp = ppigrf.igrf_gc(self.r / 1e3, np.clip(TH, 1e-3, 180.0 - 1e-3).ravel(), PH.ravel(), date)
+        shp = TH.shape
+        self.Br = np.asarray(Br).reshape(shp) * 1e-9
+        self.Bt = np.asarray(Bt).reshape(shp) * 1e-9
+        self.Bp = np.asarray(Bp).reshape(shp) * 1e-9
+
+    def _interp(self, A, i, j, fi, fj):
+        return ((1 - fi) * (1 - fj) * A[i, j] + fi * (1 - fj) * A[i + 1, j]
+                + (1 - fi) * fj * A[i, j + 1] + fi * fj * A[i + 1, j + 1])
+
+    def b_field_I(self, r_I, t):
+        th_e = WE * t
+        c, s = np.cos(th_e), np.sin(th_e)
+        x, y, z = c * r_I[0] + s * r_I[1], -s * r_I[0] + c * r_I[1], r_I[2]      # inertial -> Earth-fixed
+        r = np.sqrt(x * x + y * y + z * z)
+        theta = np.degrees(np.arccos(np.clip(z / r, -1.0, 1.0)))
+        phi = np.degrees(np.arctan2(y, x))
+        ui, uj = theta / self.step, (phi + 180.0) / self.step
+        i = min(int(ui), len(self.th) - 2); j = min(int(uj), len(self.ph) - 2)
+        fi, fj = ui - i, uj - j
+        br = self._interp(self.Br, i, j, fi, fj)
+        bt = self._interp(self.Bt, i, j, fi, fj)
+        bp = self._interp(self.Bp, i, j, fi, fj)
+        st, ct = np.sin(np.radians(theta)), np.cos(np.radians(theta))
+        sp, cp = np.sin(np.radians(phi)), np.cos(np.radians(phi))
+        # spherical unit vectors in the Earth-fixed frame
+        BE = (br * np.array([st * cp, st * sp, ct]) + bt * np.array([ct * cp, ct * sp, -st])
+              + bp * np.array([-sp, cp, 0.0]))
+        if r > 0 and abs(r - self.r) > 1.0:
+            BE = BE * (self.r / r) ** 3          # off the tabulated shell: dipole-like radial scaling
+        return np.array([c * BE[0] - s * BE[1], s * BE[0] + c * BE[1], BE[2]])          # back to inertial
+
+
+def make_field(env_cfg: dict, orbit_radius_m: float):
+    """Return a callable B(r_I, t) -> field in T (inertial) for the configured field model."""
+    model = env_cfg.get("field_model", "igrf")
+    if model == "dipole":
+        tilt, lon = env_cfg["dipole_tilt_deg"], env_cfg["dipole_lon_deg"]
+        return lambda r_I, t: b_field_I(r_I, t, tilt, lon)
+    if model == "igrf":
+        return IGRFShell(orbit_radius_m, env_cfg["field_epoch"]).b_field_I
+    raise KeyError("environment.field_model must be 'igrf' or 'dipole'")
 
 
 def density(alt_km, case="nominal"):

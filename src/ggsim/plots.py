@@ -42,7 +42,11 @@ def attitude(res, path, theta_req_deg=None):
             a.axvspan(m.t_dep0 / m.orbit.period, m.t_dep1 / m.orbit.period, color=MUTED, alpha=0.15, lw=0)
     for a in axs:
         _style(a)
-    fig.suptitle("Attitude relative to LVLH (gravity gradient only)", fontsize=9.5, color=INK)
+    tq = res.get("config", {}).get("torques", {})
+    ctl = res.get("config", {}).get("control", {}).get("type", "none")
+    srcs = ["gravity gradient"] + (["drag"] if tq.get("aero") else []) + (["residual dipole"] if tq.get("magnetic") else []) \
+        + (["magnetorquer"] if ctl != "none" else [])
+    fig.suptitle(f"Attitude relative to LVLH ({', '.join(srcs)})", fontsize=9.5, color=INK)
     fig.tight_layout()
     fig.savefig(path, dpi=180)
     plt.close(fig)

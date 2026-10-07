@@ -53,7 +53,7 @@ def test_rates_drop_by_inertia_ratio():
     res = sim.run(config.load(overrides=over))
     m = res["model"]
     I0 = m.mm.props(m.mm.a_stow).I[1, 1]; I1 = m.mm.props(m.mm.a_final).I[1, 1]
-    w0, w1 = res["metrics"]["bus_rate_before_deploy_degps"], res["metrics"]["bus_rate_after_deploy_degps"]
+    w0, w1 = res["metrics"]["bus_rate_inertial_before_deploy_degps"], res["metrics"]["bus_rate_inertial_after_deploy_degps"]
     assert w1 / w0 == pytest.approx(I0 / I1, rel=1e-3)
 
 

@@ -109,9 +109,10 @@ class PantographFE:
         Ip = np.pi * d**4 / 64
         k_pin = 12 * Ep * Ip / self.t**3                 # pin as a guided beam across one layer
         k_bear = 0.5 * self.E * self.t                   # linearized pin-in-hole bearing, per hole
-        self.k_tr = f["joint_k_trans_Npm"] or 1.0 / (1.0 / k_pin + 2.0 / k_bear)
+        self.k_tr = (1.0 / (1.0 / k_pin + 2.0 / k_bear)) if f["joint_k_trans_Npm"] is None else float(f["joint_k_trans_Npm"])
         k_rock_hole = 0.5 * self.E * self.t**3 / 12.0    # line contact over the hole length
-        self.k_rock = (f["joint_k_rock_Nmprad"] or k_rock_hole / 2.0) * f["joint_fit_factor"]
+        k_rock0 = k_rock_hole / 2.0 if f["joint_k_rock_Nmprad"] is None else float(f["joint_k_rock_Nmprad"])
+        self.k_rock = k_rock0 * f["joint_fit_factor"]
         self.k_act = f["actuator_k_Npm"]
         self.zeta = f["damping_ratio"]
         self.R = mm.R
@@ -381,6 +382,16 @@ def latch_state(H, fe, v_tip, n_keep=None):
         if i == fe.hub:
             continue
         v[6 * i:6 * i + 3] = dpos[i] * adot
+    # Make the field consistent with the FE's own constraints (v0.3 moved both root pins
+    # symmetrically; diagnostic C13): the root fixed pin does not move relative to the main body,
+    # and the top section is carried by the top fixed pin (the top slider is free).
+    rf = fe.links[0][0][0]                           # root fixed pin node (link 0, layer 0, bottom)
+    tf = fe.links[2 * (fe.N - 1)][0][-1]             # top fixed pin node (last stage, layer 0, top)
+    v_rf = dpos[rf] * adot
+    for i in range(fe.nn):
+        if i != fe.hub:
+            v[6 * i:6 * i + 3] -= v_rf
+    v[6 * fe.top:6 * fe.top + 3] = dpos[tf] * adot - v_rf
     for ids, ex, layer in fe.links:                  # link spin about the pin axis
         sgn = 1.0 if layer == 0 else -1.0
         for j in ids:

@@ -32,13 +32,18 @@ def screen(cfg, mm, f_libration_hz: float, deploy_time_s: float):
 
     def at(a):
         Fs = pg.static_squeeze_force(a, P)
-        Fperp, Fax = Fs * np.cos(a), Fs * np.sin(a)
+        # The base link carries the squeeze force Fs and also half the vertical tip load at its root
+        # pin (v0.3 left the vertical reaction out; diagnostic C14). Components are added in magnitude,
+        # which is conservative.
+        Fv = 0.5 * P
+        Fperp, Fax = Fs * np.cos(a) + Fv * np.sin(a), Fs * np.sin(a) + Fv * np.cos(a)
         M = Fperp * l / 2
         sigma = Fax / A + M * (w / 2) / I_inplane
         Pcr = np.pi**2 * E * I_min / (st["buckling_K"] * l / 2) ** 2
         tau_center = 2 * Fperp / (np.pi * d * d / 4)
-        tau_base = Fs / (np.pi * d * d / 4)
-        bearing = max(2 * Fperp, Fs) / (d * t)
+        F_base = float(np.hypot(Fs, Fv))
+        tau_base = F_base / (np.pi * d * d / 4)
+        bearing = max(2 * Fperp, F_base) / (d * t)
         return dict(alpha_deg=float(np.degrees(a)), squeeze_force_N=float(Fs), link_axial_N=float(Fax),
                     link_moment_Nm=float(M), link_stress_MPa=float(sigma / 1e6),
                     buckling_margin=float(Pcr / Fax) if Fax > 0 else float("inf"),
@@ -65,6 +70,8 @@ def screen(cfg, mm, f_libration_hz: float, deploy_time_s: float):
     EI = st["EI_eq_Nm2"]
     f_req = 10 * max(f_libration_hz, 1.0 / deploy_time_s)
     out["STR-05_required_first_mode_Hz"] = float(f_req)
+    out["STR-05_assumed_deploy_time_s"] = float(deploy_time_s)
+    out["STR-05_required_set_by"] = "deployment time" if 1.0 / deploy_time_s > f_libration_hz else "libration"
     use_fe = EI is None and st.get("fe_modes", False) and cfg["geometry"]["type"] == "pantograph"
     if use_fe:
         # finite-element linkage model (flex.py): main body clamped, first mode of the deployed boom

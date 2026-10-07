@@ -77,9 +77,18 @@ def metrics(model, t, Y, hist, cfg):
     out["captured"] = bool(nadir.all() or (~nadir).all())
     out["equilibrium"] = ("tip_nadir" if nadir[0] else "tip_zenith") if out["captured"] else "none"
     frac = float((tilt <= oc["theta_req_deg"]).mean())
+    req = oc.get("required_end", "auto")
+    if req == "auto":
+        c = cfg["control"]
+        req = "either" if c["type"] == "none" else ("zenith" if c["target"] == "boom_up" else "nadir")
+    end_ok = req == "either" or out["equilibrium"] == f"tip_{req}"
+    out["required_end"] = req
     out["pointing_fraction"] = frac
-    out["pointing_compliant"] = bool(frac >= oc["p_req"])
-    out["settled"] = "N/A (no damping or control modeled)"
+    out["pointing_compliant"] = bool(frac >= oc["p_req"] and out["captured"] and end_ok)
+    if out["captured"] and not end_ok:
+        out["pointing_note"] = f"captured with the tip {out['equilibrium'][4:]}, but {req} is required"
+    out["settled"] = ("N/A (no damping or control modeled)" if cfg["control"]["type"] == "none"
+                      else "N/A (settling metric not defined for controlled runs yet)")
     # libration angles about the captured equilibrium (tip-zenith equilibrium = LVLH rolled 180 deg)
     lib = libration_angles(model, t[m], Y[m], flip=(out["equilibrium"] == "tip_zenith"))
     for k in ("pitch", "roll"):
@@ -107,5 +116,8 @@ def metrics(model, t, Y, hist, cfg):
     out["jacobi_J"] = float(J[0])
     out["jacobi_separatrix"] = float(v_sep)
     out["jacobi_drift_rel"] = float(np.max(np.abs(J - J[0])) / (model.orbit.n**2 * np.trace(I)))
-    out["energy_guarantees_capture"] = bool(J[0] < v_sep) if model.gg_on else False
+    # The Jacobi integral is conserved only for gravity gradient alone (circular orbit, fixed shape).
+    # With drag, magnetics or control the energy test says nothing, so it is reported as None.
+    gg_only = model.gg_on and not (model.aero_on or model.mag_on or model.ctrl is not None)
+    out["energy_guarantees_capture"] = bool(J[0] < v_sep) if gg_only else None
     return out

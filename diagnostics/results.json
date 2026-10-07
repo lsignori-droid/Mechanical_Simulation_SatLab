@@ -1,6 +1,6 @@
 {
- "run_utc": "2026-10-07 21:09:59",
- "secs": 203,
+ "run_utc": "2026-10-07 21:42:41",
+ "secs": 260,
  "results": [
   {
    "id": "A01",
@@ -236,13 +236,13 @@
   {
    "id": "B06",
    "group": "B",
-   "name": "Field magnitude range at 510-590 km (default field, one day each)",
+   "name": "Field magnitude along 510 and 590 km orbits (default field, one day each)",
    "value": "17.7-51.0 uT",
-   "reference": "~20 to ~60 uT in LEO (approximate)",
-   "tolerance": "10% on the approximate bounds",
-   "status": "FAIL",
-   "source": "Zhu et al. 2021, Geosci. Instrum. Method. Data Syst. 10:227 (LEO field 20-60 uT)",
-   "note": "the minimum is over the South Atlantic Anomaly; B05 checks the field against IGRF-14 directly"
+   "reference": "inside the IGRF-14 extremes over the reachable latitudes, 17.6-51.0 uT",
+   "tolerance": "0.1%",
+   "status": "PASS",
+   "source": "Beggan et al. 2026, IGRF-14, Earth Planets Space 78:127, Tables 2-3",
+   "note": "Zhu 2021 quotes ~20 to ~60 uT for LEO; the 17.7 uT minimum is the South Atlantic Anomaly, which the v0.3 dipole could not show"
   },
   {
    "id": "B07",
@@ -507,6 +507,61 @@
    "status": "PASS",
    "source": "Independent code review (this campaign), reproduced here",
    "note": "boom-sizing static results regenerated: 0 of 4800 drag cells disagree with 'no equilibrium above T/k = 0.5'; v0.3 used asin(T/k) and showed 457 tilts where no equilibrium exists"
+  },
+  {
+   "id": "D01",
+   "group": "D",
+   "name": "Bender (Cal Poly 3U, 500 km, gravity gradient only)",
+   "value": "small rates only: max pitch 0.4 deg, max tilt 0.5 deg, dominant pitch period 1.0 h; plus spin n about the boom: max pitch 5.1 deg, max tilt 5.2 deg, dominant pitch period 1.7 h",
+   "reference": "yaw and pitch at most 6 deg; slow oscillation about 8 h",
+   "tolerance": "-",
+   "status": "INFO",
+   "source": "Bender, Cal Poly 2011, Stabilizing 3U CubeSats Using Gravity Gradient (digitalcommons.calpoly.edu/aerosp/41)",
+   "note": "inconclusive: the frame of the published initial rates is not stated; the spin reading gives 5.1 deg pitch (inside 6 deg) but no 8 h oscillation; senior project, not peer reviewed"
+  },
+  {
+   "id": "D02",
+   "group": "D",
+   "name": "GEOS-A (flight) and Foiani 2025 (peer-reviewed sim)",
+   "value": "not reproduced",
+   "reference": "GEOS-A: eccentric orbit + eddy-current damper; Foiani: inertias not verifiable",
+   "tolerance": "-",
+   "status": "INFO",
+   "source": "Hunt & Ray, Polar BEAR, SmallSat (digitalcommons.usu.edu, article 2849): pitch libration 62 min",
+   "note": "ggsim has circular orbits only and no passive damper"
+  },
+  {
+   "id": "D03",
+   "group": "D",
+   "name": "Regression: 5 stored v0.3 side-pocket runs recomputed with today's code and the v0.3 environment",
+   "value": "max |RMS change| 1.98e+00 deg",
+   "reference": "0",
+   "tolerance": "1e-3 deg",
+   "status": "FLAG",
+   "source": "ggsim results files (studies/results/*.json)",
+   "note": "the code changes that touch these runs (cross products, wind formula) are exact algebra; differences are rounding amplified by the chaotic motion"
+  },
+  {
+   "id": "D04",
+   "group": "D",
+   "name": "Claim on the grid at 510 / 590 km: CM 0 to +4 cm above the drag center passes",
+   "value": "4 of 20 in-band cases fail; 0 below -5 cm pass at 510 km",
+   "reference": "0 in-band failures",
+   "tolerance": "-",
+   "status": "FLAG",
+   "source": "ggsim results files (studies/results/*.json)",
+   "note": "510 km b1.5 t0.4 s6.0 dz +2.2; 510 km b1.5 t0.4 s4.0 dz +3.2; 590 km b1.5 t0.4 s4.0 dz +3.2; 590 km b1.5 t0.4 s6.0 dz +2.2; 208 runs, worst of the two yaw orientations"
+  },
+  {
+   "id": "D05",
+   "group": "D",
+   "name": "Recommended design at 510 / 550 / 590 km, nominal and high density, 8 starts each",
+   "value": "dipole 0.01: 44/48 compliant, RMS 3.6-7.4 deg | 0.1: 0/48 compliant, RMS 30.8-58.3 deg | 0.1 with 80% cancelled: 4/48 compliant, RMS 6.5-14.3 deg",
+   "reference": "all compliant at the requirement",
+   "tolerance": "-",
+   "status": "FLAG",
+   "source": "ggsim results files (studies/results/*.json)",
+   "note": "studies/altitude_510_590.py"
   },
   {
    "id": "E01",

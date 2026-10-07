@@ -53,12 +53,15 @@ class Model:
             # The orbit is circular and fixed, so the inertial field along it depends on time only:
             # tabulate it every 10 s over the run and interpolate linearly (relative error ~1e-5).
             fld = env.make_field(e, self.orbit.r)
-            T = float(cfg["run"]["orbits"]) * self.orbit.period + 60.0
-            self._Bdt = 10.0
-            tg = np.arange(0.0, T + self._Bdt, self._Bdt)
-            self._Btab = np.array([fld(self.orbit.state(ti)[0], ti) for ti in tg])
             self._Bfun = fld
-            self.field = self._field_tab
+            self._Bdt = float(e.get("field_table_step_s", 10.0))
+            if self._Bdt > 0:
+                T = float(cfg["run"]["orbits"]) * self.orbit.period + 60.0
+                tg = np.arange(0.0, T + self._Bdt, self._Bdt)
+                self._Btab = np.array([fld(self.orbit.state(ti)[0], ti) for ti in tg])
+                self.field = self._field_tab
+            else:
+                self.field = fld
         self.m_res = np.array(e["residual_dipole_Am2"], float)
         c = cfg["control"]
         self.ctrl = MagnetorquerPD(c, self.mm.props(self.mm.a_final).I, self.orbit.n) if c["type"] == "magnetorquer_pd" else None

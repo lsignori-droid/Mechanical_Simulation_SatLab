@@ -46,7 +46,8 @@ DEFAULTS: dict = {
                     # values without a requirement were 0.07-0.31 (SNAP-1, RAX-1, O/OREOS): diagnostic B10.
                     "residual_dipole_Am2": [0.01, 0.0, 0.0],
                     "field_model": "igrf", "field_epoch": "2027-01-01",
-                    "dipole_tilt_deg": 9.21, "dipole_lon_deg": -72.76, "dipole_moment_Am2": 7.690e22},
+                    "dipole_tilt_deg": 9.21, "dipole_lon_deg": -72.76, "dipole_moment_Am2": 7.690e22,
+                    "field_table_step_s": 10.0},   # field tabulated along the orbit every N s (0 = evaluate directly)
     "control": {"type": "none", "m_max_Am2": 0.2, "kp_orbit_mult": 2.0, "kd_orbit_mult": 4.0,
                 "target": "boom_up", "target_yaw_deg": 0.0, "law": "full", "t_on_s": 0.0,
                 "dipole_comp_Am2": [0.0, 0.0, 0.0]},   # residual-dipole estimate the controller cancels

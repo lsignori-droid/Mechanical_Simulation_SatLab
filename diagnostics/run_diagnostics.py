@@ -661,12 +661,12 @@ def group_D():
     for r in picks:
         cfg = side_cfg(r["N"], r["body"], r["top"], r["stack_mm"], r["alt"], r["yaw"])
         cfg["environment"].update(field_model="dipole", dipole_tilt_deg=11.0, dipole_lon_deg=-72.0, dipole_moment_Am2=7.7e22,
-                                  residual_dipole_Am2=[1e-3, 0.0, 0.0])     # the v0.3 environment
+                                  residual_dipole_Am2=[1e-3, 0.0, 0.0], field_table_step_s=0.0)   # the v0.3 environment, field evaluated directly
         m = sim.run(cfg)["metrics"]
         worst = max(worst, abs(m["tilt_rms_deg"] - r["tilt_rms"]))
-    rec("D03", G, "Regression: 5 stored v0.3 side-pocket runs recomputed with today's code and the v0.3 environment", f"max |RMS change| {worst:.2e} deg", "0", "1e-3 deg",
-        pf(worst < 1e-3, flag=True), "results",
-        "the code changes that touch these runs (cross products, wind formula) are exact algebra; differences are rounding amplified by the chaotic motion")
+    rec("D03", G, "Regression: 5 stored v0.3 side-pocket runs recomputed with today's code and the v0.3 environment", f"max |RMS change| {worst:.2e} deg", "0", "1e-6 deg",
+        pf(worst < 1e-6), "results",
+        "with the default 10 s field table instead of direct evaluation the same runs move by up to 2 deg: a 2e-4 field perturbation, amplified by the chaotic motion (E02)")
     # D04 drag balance claim against the stored grid
     import side_pantograph as SP
     newp = ROOT / "studies/results/side_pantograph_grid.json"

@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-claude/232d3d95-23f5-52a0-8906-e925b3573197/scratchpad/ggsim/studies/plot_side_pantograph.py", line 111, in <module>
+    a1.plot(Ns, [sb[(N, alt)]["tilt_rms"] for N in Ns], "-o", color=ALT_C[alt], lw=2.2, ms=5,
+                 ~~^^^^^^^^^^
+KeyError: (4, 510)

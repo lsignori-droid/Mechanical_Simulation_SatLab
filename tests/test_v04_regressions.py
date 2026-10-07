@@ -132,3 +132,14 @@ def test_A07_A10_rerun_regressions():
     assert wp == pytest.approx(np.sqrt(3)) and wry[1] == pytest.approx(2.0, rel=1e-6) and wry[0] == pytest.approx(0.0, abs=1e-3)
     st = linear.stability(np.diag([1.0, 0.8, 1.2]), axes="body")           # pitch unstable as mounted
     assert not st["pitch_stable"] and linear.stability(np.diag([1.0, 0.8, 1.2]))["region"] == "Lagrange"
+
+
+def test_field_table_matches_direct_field():
+    from ggsim.dynamics import Model
+    cfg = config.load(overrides={**SIDE, "torques.magnetic": True, "run.orbits": 2.0})
+    m = Model(cfg)
+    for t in np.linspace(0, 2 * m.orbit.period, 37)[1:]:
+        r, _ = m.orbit.state(t)
+        assert np.linalg.norm(m.field(r, t) - m._Bfun(r, t)) < 1e-3 * np.linalg.norm(m._Bfun(r, t))
+    cfg["environment"]["field_table_step_s"] = 0.0
+    assert Model(cfg).field is Model(cfg)._Bfun or Model(cfg).field.__name__ == "b_field_I"

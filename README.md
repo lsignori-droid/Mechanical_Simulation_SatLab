@@ -4,14 +4,14 @@ Attitude simulator for a 2U CubeSat that deploys a tip mass on a pantograph boom
 boom team). It implements the requirements in `GG_Boom_Sim_Requirements_RevC.pdf`.
 **How the model works, its equations, verification and limits: [`docs/MODEL.md`](docs/MODEL.md).**
 
-## Status (v0.4, 7 Oct 2026)
+## Status (v0.5, 8 Oct 2026)
 
 | Phase | What works | Verification |
 |---|---|---|
 | P0 screening | drag/magnetic table, capture estimate, packaging + link interference, stowed CG, first-order structures (STR-01 to STR-07) | `tests/test_screening_and_config.py` |
 | P1 | bus-fixed frame, LVLH, full inertia tensor, nonlinear gravity-gradient torque, quaternion propagation, pitch/roll/yaw, boom tilt, captured / pointing-compliant outcomes, Jacobi integral | VER-01, VER-02 |
 | P2 (prescribed only) | pantograph kinematics in link angle alpha, prescribed alpha(t), eq. 8-10 with h_s, ideal actuator force from eq. 16 | VER-03, VER-07, energy check |
-| P3 (partial) | drag (NRLMSIS tables, flat boxes), IGRF-14 field (or tilted dipole), residual dipole, magnetorquer PD with residual-dipole compensation | diagnostics groups B, E |
+| P3 | drag (NRLMSIS tables, flat boxes), IGRF-14 field (or tilted dipole), residual dipole, solar radiation pressure with Earth shadow, magnetorquer PD with residual-dipole compensation, ideal viscous damper | diagnostics groups B, E; `tests/test_v05_merge.py` |
 | Flex | boom vibration: FE linkage model, modes, hybrid-coordinate coupling to attitude, latch shock, frequency response, pin free-play, 1 g sag, FE-based STR-05/06 | VER-08 to VER-12 |
 
 Not built yet, on purpose:
@@ -19,9 +19,37 @@ Not built yet, on purpose:
 - Actuator-driven deployment (motor or spring law as input, alpha(t) as output). Rev C eq. 15 defines
   the equation; it gets implemented only after the prescribed mode is trusted. `deploy.mode` other
   than `prescribed` raises an error.
-- SRP, J2, eccentric orbits, eclipses, passive dampers, sensor noise in the controller, thermal boom
-  bending. Turning SRP on raises an error rather than silently doing nothing.
+- J2, eccentric orbits, a hardware damper model (hysteresis rods; the viscous damper is an ideal
+  placeholder), sensor noise in the controller, thermal boom bending, self-shadowing between boxes for
+  drag and SRP.
 - Counter-boom base mass (P4).
+
+## Added 8 Oct 2026 (v0.5): merged Mechanical_Simulation_SatLab
+
+The team's earlier simulator (`gg_sim.py` and `boom_sim.ipynb`, kept unchanged in `legacy/`) had a few
+features ggsim did not. They are now part of ggsim; everything else ggsim already did more fully
+(IGRF field, NRLMSIS density, pantograph mass model, flex, magnetorquer control, deployment), so the
+merge favors ggsim and the old code is kept only for reference.
+
+| From gg_sim.py | Now in ggsim | Use |
+|---|---|---|
+| SRP flat-plate torque | `torques.srp_box_forces`, Sun from the date (`environment.sun_I`), cylindrical shadow | `--set torques.srp=true`; reflectivities `environment.srp_specular` / `srp_diffuse` (0.6 / 0.2, assumed) |
+| Viscous damper | `control.type: viscous`, torque -c (w - w_LVLH) | `--set control.type=viscous --set control.damping_Nms=1e-3` |
+| Tip crossbar (`tip_spread`) | tip mass split into two halves at +/- `masses.tip_spread_m` | yaw stiffness; not with `flex.enabled` |
+| Level 1 pitch, static offset | `linear.pitch_1dof`, `linear.static_offset_deg` | quick checks |
+| `worst_case_torques` budget | `ggsim budget CONFIG`: each source's worst torque and the steady tilt it alone would hold | sizing bounds, not a simulation |
+| `boom_sim.ipynb` | `notebooks/boom_sim.ipynb`, rewritten on ggsim with the current design (`config/side_pocket.yaml`) | `jupyter lab notebooks/boom_sim.ipynb` |
+
+What the merged features show for the current design (`config/side_pocket.yaml`, 550 km, one start each,
+so treat single numbers as examples):
+
+- Solar radiation pressure is small: about 1.3e-8 N m worst case, 0.4 deg of steady tilt, against
+  5e-7 N m from a 0.01 A m^2 residual dipole (`ggsim budget`). Turning it on moves RMS tilt by run-to-run noise.
+- Damping is essential: with no damping the boom does not capture (49 deg RMS); an ideal 1e-3 N m s
+  viscous damper captures but misses the requirement (7.7 deg RMS, 80% within 10 deg); the magnetorquers
+  pass (4.4 deg, 100%).
+- The boom has almost no yaw stiffness (sigma3 = 0.03). A 15 cm crossbar raises it to 0.73 but does not
+  help boom tilt; it only matters if something must face a fixed direction around the boom.
 
 ## Changed 7 Oct 2026: fixes from the diagnostic campaign, orbit 510 to 590 km
 
@@ -116,6 +144,8 @@ ggsim run config/deploy_prescribed.yaml --out runs/deploy        # tumble, deplo
 ggsim run config/base.yaml --set orbit.alt_km=550 --set masses.tip_kg=0.5 --out runs/test
 ggsim screen config/base.yaml                                    # P0 screening report
 ggsim modes config/base.yaml -n 6                                # boom vibration modes, free-play, 1 g sag
+ggsim budget config/side_pocket.yaml                             # worst-case disturbance torques and tilts
+ggsim run config/side_pocket.yaml --out runs/side_pocket         # current design, all torques, magnetorquers
 python -m pytest                     # fast suite (~25 s)
 python -m pytest -m slow             # 30-day Jacobi run (~30 s)
 python diagnostics/run_diagnostics.py                            # full diagnostic campaign (~25 min)
@@ -151,13 +181,14 @@ deployment, `deployment.png`.
 ```
 src/ggsim/
   config.py      defaults, YAML loading, --set overrides, guards for unbuilt features
+  budget.py      worst-case disturbance budget and steady tilts (v0.5)
   frames.py      quaternions, DCMs, LVLH, Euler 3-2-1, boom tilt
   orbit.py       circular two-body orbit
   pantograph.py  link geometry vs alpha, ideal force (eq. 12), quintic deployment profile
   massprops.py   I(alpha), CM, h_s = A(alpha) alpha_dot over every component, derivatives
-  torques.py     gravity gradient (eq. 1) and its shape derivative
+  torques.py     gravity gradient (eq. 1) and its shape derivative, SRP on flat boxes (v0.5)
   dynamics.py    eq. 8-10 right-hand side, eq. 16 generalized force, Jacobi integral
-  linear.py      sigma values, eq. 6-7 frequencies, stability region
+  linear.py      sigma values, eq. 6-7 frequencies, stability region, planar pitch model (v0.5)
   outcomes.py    angles, tilt, libration about the captured equilibrium, metrics
   packaging.py   stowed envelope, link interference, CG
   structures.py  STR-01..07 screening (STR-05/06 from the FE model)
@@ -167,6 +198,9 @@ src/ggsim/
 tests/           VER-01, VER-02 (fast + slow), VER-03, VER-07, VER-08..12 (flex), energy, screening, frames
 docs/MODEL.md    how the model works
 diagnostics/     run_diagnostics.py: the diagnostic test campaign (results.json, results_v0.3_baseline.json)
+notebooks/       boom_sim.ipynb: quick-look notebook (stability, pitch checks, budget, damping comparison)
+config/          base.yaml, deploy_prescribed.yaml, side_pocket.yaml (the current design)
+legacy/          gg_sim.py and boom_sim.ipynb from Mechanical_Simulation_SatLab, unchanged, for reference
 ```
 
 ## Verification results (6 Oct 2026)

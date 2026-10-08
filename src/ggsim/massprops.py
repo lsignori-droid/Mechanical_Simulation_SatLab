@@ -57,6 +57,9 @@ class MassModel:
             self.tip_dims = np.full(3, self.tip_a)
             self.I_tip = self.m_tip * self.tip_a**2 / 6.0 * E3
         self.tip_offset = np.array(m["tip_offset_m"], float)   # tip center relative to the pantograph end, in B
+        # crossbar: two halves of the tip at +/- spread along a body axis (v0.5, from gg_sim.py tip_spread)
+        self.tip_spread = float(m.get("tip_spread_m", 0.0))
+        self.tip_spread_ax = np.eye(3)[{"x": 0, "y": 1}[m.get("tip_spread_axis", "x")]]
         self.m_base = float(m["base_kg"])
         ox, oy = p["mount_offset_m"]
         tx, ty = np.radians(p["mount_tilt_deg"])
@@ -102,8 +105,14 @@ class MassModel:
         tip_P = np.array([0.0, 0.0, pg.length(a) + self.tip_a / 2])
         dtip_P = np.array([0.0, 0.0, pg.dlength(a)])
         tipB = self.root + R @ tip_P + self.tip_offset
-        pos.append(tipB[None]); dpos.append((R @ dtip_P)[None])
-        mass.append(np.array([self.m_tip])); Iown.append(self.I_tip[None]); spin.append(np.zeros((1, 3)))
+        if self.tip_spread > 0:
+            off = self.tip_spread * self.tip_spread_ax
+            pos.append(np.vstack([tipB + off, tipB - off])); dpos.append(np.vstack([R @ dtip_P] * 2))
+            mass.append(np.full(2, self.m_tip / 2)); Iown.append(np.stack([self.I_tip / 2] * 2))
+            spin.append(np.zeros((2, 3)))
+        else:
+            pos.append(tipB[None]); dpos.append((R @ dtip_P)[None])
+            mass.append(np.array([self.m_tip])); Iown.append(self.I_tip[None]); spin.append(np.zeros((1, 3)))
         if self.m_base > 0:
             pos.append(self.base_pos[None]); dpos.append(np.zeros((1, 3)))
             mass.append(np.array([self.m_base])); Iown.append(np.zeros((1, 3, 3))); spin.append(np.zeros((1, 3)))
@@ -151,7 +160,8 @@ class MassModel:
         if self.drag_area == "links":
             # an open scissor: seen face-on, each height dz is crossed by two slanted links of width w
             wf = min(wf, 2.0 * self.pg.w / np.cos(a))
-        out = [(self.bus_c, self.dims), (P.tip_pos, self.tip_dims)]
+        tip_d = self.tip_dims + 2.0 * self.tip_spread * self.tip_spread_ax    # crossbar: one box spanning both halves
+        out = [(self.bus_c, self.dims), (P.tip_pos, tip_d)]
         if z1 > z0:
             dims_B = np.abs(self.R) @ np.array([wf, 2 * self.pg.t, z1 - z0])
             out.append((np.array([self.root[0], self.root[1], 0.5 * (z0 + z1)]), dims_B))

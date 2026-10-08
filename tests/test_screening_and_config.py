@@ -29,8 +29,7 @@ def test_structural_checks_scale_linearly_with_load():
 def test_config_rejects_unknown_and_unbuilt_features():
     with pytest.raises(KeyError):
         config.load(overrides={"orbit.altitude": 500})
-    with pytest.raises(NotImplementedError):
-        config.load(overrides={"torques.srp": True})
+    assert config.load(overrides={"torques.srp": True})["torques"]["srp"] is True    # built in v0.5
     with pytest.raises(NotImplementedError):
         config.load(overrides={"deploy.enabled": True, "deploy.mode": "actuator"})
 

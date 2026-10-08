@@ -65,3 +65,38 @@ def stability(I, axes="principal"):
         out["pitch_axis_body"] = pick(vec[:, 2])
         out["yaw_axis_body"] = pick(vec[:, 0])
     return out
+
+
+# ---- v0.5: quick planar checks ported from Mechanical_Simulation_SatLab/gg_sim.py ----------------
+def gg_pitch_stiffness(I, n, axes="principal"):
+    """1.5 n^2 (Ix - Iz): the gravity-gradient pitch torque is this times sin(2 theta)."""
+    Ix, Iy, Iz = equilibrium_inertia(I, axes)
+    return 1.5 * n * n * (Ix - Iz)
+
+
+def static_offset_deg(I, n, T, axes="principal"):
+    """Steady pitch tilt (deg) at which gravity gradient balances a constant torque T (N m).
+
+    NaN when T exceeds the largest restoring torque (the boom cannot hold against it)."""
+    ratio = T / gg_pitch_stiffness(I, n, axes)
+    return float(np.degrees(0.5 * np.arcsin(ratio))) if abs(ratio) < 1.0 else float("nan")
+
+
+def pitch_1dof(I, n, theta0_deg=5.0, thetadot0_degps=0.0, T_const=0.0, damping=0.0, t_end=None,
+               dt_out=10.0, axes="principal"):
+    """Planar pitch libration: Iy th'' = -1.5 n^2 (Ix - Iz) sin(2 th) + T_const - c th'.
+
+    A fast check of the full model's pitch period and of static offsets; returns t (s), theta and
+    omega (deg, deg/s)."""
+    from scipy.integrate import solve_ivp
+    Ix, Iy, Iz = equilibrium_inertia(I, axes)
+    k = gg_pitch_stiffness(I, n, axes)
+    t_end = 3 * 2 * np.pi / n if t_end is None else t_end
+
+    def f(t, s):
+        return [s[1], (-k * np.sin(2 * s[0]) + T_const - damping * s[1]) / Iy]
+
+    t_eval = np.arange(0.0, t_end, dt_out)
+    sol = solve_ivp(f, (0.0, t_end), [np.radians(theta0_deg), np.radians(thetadot0_degps)],
+                    t_eval=t_eval, rtol=1e-10, atol=1e-12)
+    return {"t": sol.t, "theta": np.degrees(sol.y[0]), "omega": np.degrees(sol.y[1])}

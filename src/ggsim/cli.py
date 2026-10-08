@@ -1,4 +1,5 @@
-"""Command line: `ggsim run CONFIG [--set key=value ...] [--out DIR]` and `ggsim screen [CONFIG]`."""
+"""Command line: `ggsim run CONFIG [--set key=value ...] [--out DIR]`, `ggsim screen [CONFIG]`,
+`ggsim modes [CONFIG]` and `ggsim budget [CONFIG]`."""
 from __future__ import annotations
 
 import argparse
@@ -88,6 +89,17 @@ def cmd_modes(args):
         print(f"1 g sag, boom horizontal, bending {k}: {np.linalg.norm(fe.ground_sag(d)):.3g} m (linear)")
 
 
+def cmd_budget(args):
+    from . import budget
+    cfg = config.load(args.config, config.parse_set(args.set))
+    b = budget.budget(cfg)
+    print(budget.format_budget(b))
+    if args.out:
+        Path(args.out).mkdir(parents=True, exist_ok=True)
+        with open(Path(args.out) / "budget.json", "w") as fh:
+            json.dump(b, fh, indent=1, default=_jsonable)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="ggsim")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -106,6 +118,11 @@ def main(argv=None):
     m.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     m.add_argument("-n", type=int, default=8, help="modes to list per boundary condition")
     m.set_defaults(func=cmd_modes)
+    b = sub.add_parser("budget", help="worst-case disturbance torques and the steady tilt each would cause")
+    b.add_argument("config", nargs="?", default=None)
+    b.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    b.add_argument("--out", default=None)
+    b.set_defaults(func=cmd_budget)
     a = p.parse_args(argv)
     try:
         a.func(a)

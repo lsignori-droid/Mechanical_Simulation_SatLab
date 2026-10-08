@@ -16,7 +16,7 @@ from .control import MagnetorquerPD
 from .massprops import MassModel, SlideModel
 from .orbit import CircularOrbit
 from .pantograph import FixedProfile, QuinticProfile
-from .torques import gg_potential_dalpha, gravity_gradient
+from .torques import gg_potential_dalpha, gravity_gradient, srp_box_forces
 
 
 @dataclass
@@ -45,11 +45,12 @@ class Model:
         self.gg_on = bool(tq["gravity_gradient"])
         self.aero_on = bool(tq["aero"])
         self.mag_on = bool(tq["magnetic"])
+        self.srp_on = bool(tq["srp"])
         e = cfg["environment"]
         self.env = e
         self.rho = env.density(o["alt_km"], e["density_case"]) if tq["aero"] else None
         self.field = None
-        if tq["magnetic"] or cfg["control"]["type"] != "none":
+        if tq["magnetic"] or cfg["control"]["type"] == "magnetorquer_pd":
             # The orbit is circular and fixed, so the inertial field along it depends on time only:
             # tabulate it every 10 s over the run and interpolate linearly (relative error ~1e-5).
             fld = env.make_field(e, self.orbit.r)
@@ -66,6 +67,8 @@ class Model:
         c = cfg["control"]
         self.ctrl = MagnetorquerPD(c, self.mm.props(self.mm.a_final).I, self.orbit.n) if c["type"] == "magnetorquer_pd" else None
         self.ctrl_t_on = float(c["t_on_s"])
+        self.visc = float(c.get("damping_Nms", 0.0)) if c["type"] == "viscous" else None
+        self._epoch = str(e.get("field_epoch", "2027-01-01"))
         self.flex = None
         if cfg.get("flex", {}).get("enabled"):
             from .flex import PantographFE
@@ -119,6 +122,19 @@ class Model:
             for c, Fb in self.aero_forces(r_I, v_I, C_IB, s.a):
                 Ta += F.cross3(c - cm, Fb)
             out["aero"] = Ta
+        if self.srp_on:
+            s_I = env.sun_I(t, self._epoch, self.env.get("sun_lambda_deg"))
+            if not (self.env.get("srp_eclipse", True) and env.in_shadow(r_I, s_I)):
+                cm = self.mm.props(s.a).cm
+                Ts = np.zeros(3)
+                for c, Fb in self.srp_forces(C_IB.T @ s_I, s.a):
+                    Ts += F.cross3(c - cm, Fb)
+                out["srp"] = Ts
+            else:
+                out["srp"] = np.zeros(3)
+        if self.visc is not None and t >= self.ctrl_t_on:
+            C_BL = C_IB.T @ F.lvlh_dcm(r_I, v_I)
+            out["damper"] = -self.visc * (w - C_BL @ np.array([0.0, -self.orbit.n, 0.0]))
         m_cmd = np.zeros(3)
         if self.mag_on or self.ctrl is not None:
             B_B = C_IB.T @ self.field(r_I, t)
@@ -140,6 +156,11 @@ class Model:
             area = abs(vh[0]) * d[1] * d[2] + abs(vh[1]) * d[0] * d[2] + abs(vh[2]) * d[0] * d[1]
             out.append((c, -q * area * vh))
         return out
+
+    def srp_forces(self, s_B, a):
+        """Solar radiation pressure force (B frame) on each lit face of the exposed boxes."""
+        return srp_box_forces(self.mm.drag_boxes(a), s_B, env.P_SUN,
+                              float(self.env["srp_specular"]), float(self.env["srp_diffuse"]))
 
     def modal_force(self, t, C_IB, eta):
         """Generalized forces on the boom modes from the tidal (gravity-gradient) field and drag."""

@@ -73,7 +73,17 @@ afterwards):
 | Density | NRLMSIS 2.1 band means, low / nominal / high solar activity, 250 to 950 km (an error outside) | `environment.density_case` |
 | Magnetic field | IGRF-14 at `environment.field_epoch` (default), tabulated on the orbit's sphere; or a tilted dipole with the IGRF-14 2025.0 moment (7.69e22 A m^2), tilt 9.21 deg and pole longitude -72.76 deg (`field_model: dipole`, used by the dashboard) | `environment.field_model` |
 | Residual dipole | m x B with `environment.residual_dipole_Am2`, default 0.01 A m^2 = the proposed requirement (flight values without a requirement: 0.07 to 0.31) | `torques.magnetic` |
-| Solar pressure | not built; turning it on raises an error | `torques.srp` |
+| Solar pressure (v0.5) | Flat plates on every face of the same boxes as drag: F = -P A cos(th) [(1 - rho_s) s + 2 (rho_s cos(th) + rho_d / 3) n], P = 4.56e-6 N/m^2, rho_s 0.6 and rho_d 0.2 (assumed, from gg_sim.py). Sun from a low-precision ephemeris at `field_epoch` + t (or fixed by `sun_lambda_deg`), cylindrical Earth shadow, no self-shadowing between boxes, not applied to the flex modes | `torques.srp` |
+| Viscous damper (v0.5) | Ideal passive damper, T = -c (w - w_LVLH), `control.type: viscous`, `control.damping_Nms`. A placeholder: a real damper (hysteresis rods, fluid ring) is internal and nonlinear | `control.type` |
+
+Tip crossbar (v0.5): `masses.tip_spread_m` splits the tip mass into two halves at +/- that distance along
+body `tip_spread_axis` (each half keeps half the tip box inertia), which adds m s^2 to the two other axes
+and gives the boom yaw stiffness. Its drag and SRP box spans both halves. Not available with the flex model.
+
+Disturbance budget (v0.5, `budget.py`, `ggsim budget`): the largest torque each source can make on the
+deployed shape (drag along each horizontal body axis at the configured and high density, SRP from 26 Sun
+directions, residual dipole times the peak field along one day of the orbit) and the steady pitch tilt
+it alone would hold, from 1.5 n^2 (Ix - Iz) sin 2 theta = T. A bound for sizing, not a simulation.
 
 ## 6. Magnetorquer control (`control.py`)
 

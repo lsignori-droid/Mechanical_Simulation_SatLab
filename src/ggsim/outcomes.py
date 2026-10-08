@@ -80,7 +80,7 @@ def metrics(model, t, Y, hist, cfg):
     req = oc.get("required_end", "auto")
     if req == "auto":
         c = cfg["control"]
-        req = "either" if c["type"] == "none" else ("zenith" if c["target"] == "boom_up" else "nadir")
+        req = "either" if c["type"] in ("none", "viscous") else ("zenith" if c["target"] == "boom_up" else "nadir")
     end_ok = req == "either" or out["equilibrium"] == f"tip_{req}"
     out["required_end"] = req
     out["pointing_fraction"] = frac

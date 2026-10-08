@@ -36,7 +36,7 @@ def run(cfg: dict) -> dict:
     res = {"model": model, "t": t, "Y": Y, "hist": hist, "config": cfg}
     res["metrics"] = metrics(model, t, Y, hist, cfg)
     res["metrics"].update(summary(model))
-    if model.ctrl is not None or model.aero_on or model.mag_on:
+    if model.ctrl is not None or model.aero_on or model.mag_on or model.srp_on or model.visc is not None:
         res["metrics"].update(torque_metrics(model, t, Y, cfg))
     if model.flex is not None:
         res["flex"] = flex_history(model, t, Y, cfg)

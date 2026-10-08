@@ -1,5 +1,13 @@
 """Environment models used by the P3 torques: Earth magnetic field, atmospheric density
-(NRLMSIS 2.1 band-mean tables) and the co-rotating relative wind.
+(NRLMSIS 2.1 band-mean tables), the co-rotating relative wind, and the Sun direction and Earth's
+shadow for solar radiation pressure.
+
+Sun and shadow (v0.5, ported from Mechanical_Simulation_SatLab/gg_sim.py and made date-aware):
+- `sun_I(t, epoch)`: unit vector to the Sun in the inertial frame, low-precision solar ephemeris
+  (Astronomical Almanac, about 0.01 deg) at `environment.field_epoch` + t. The inertial frame here is
+  treated as equatorial J2000-like with Greenwich on +x at t = 0, as for the magnetic field, so the
+  Sun's right ascension relative to the orbit's RAAN is only as meaningful as `orbit.raan_deg`.
+- `in_shadow(r_I, s_I)`: cylindrical Earth shadow (no penumbra).
 
 Magnetic field, `environment.field_model`:
 - "igrf" (default): full IGRF-14 (degree 13, via ppigrf) at the epoch `environment.field_epoch`,
@@ -101,6 +109,31 @@ def make_field(env_cfg: dict, orbit_radius_m: float):
             _SHELLS[key] = IGRFShell(orbit_radius_m, env_cfg["field_epoch"])
         return _SHELLS[key].b_field_I
     raise KeyError("environment.field_model must be 'igrf' or 'dipole'")
+
+
+R_EARTH = 6.371e6           # m, mean radius (shadow cylinder)
+P_SUN = 4.56e-6             # N/m^2, solar radiation pressure at 1 AU
+
+
+def sun_I(t, epoch="2027-01-01", lambda_deg=None):
+    """Unit vector to the Sun (inertial). lambda_deg fixes the ecliptic longitude instead of the date."""
+    eps = np.radians(23.439)
+    if lambda_deg is None:
+        d0 = _dt.datetime.fromisoformat(str(epoch))
+        n = (d0 - _dt.datetime(2000, 1, 1, 12)).total_seconds() / 86400.0 + t / 86400.0
+        L = np.radians((280.460 + 0.9856474 * n) % 360.0)
+        g = np.radians((357.528 + 0.9856003 * n) % 360.0)
+        lam = L + np.radians(1.915) * np.sin(g) + np.radians(0.020) * np.sin(2 * g)
+        eps = np.radians(23.439 - 4e-7 * n)
+    else:
+        lam = np.radians(lambda_deg)
+    return np.array([np.cos(lam), np.sin(lam) * np.cos(eps), np.sin(lam) * np.sin(eps)])
+
+
+def in_shadow(r_I, s_I):
+    """True when the spacecraft is inside Earth's cylindrical shadow."""
+    d = float(r_I @ s_I)
+    return d < 0.0 and float(np.linalg.norm(r_I - d * s_I)) < R_EARTH
 
 
 def density(alt_km, case="nominal"):

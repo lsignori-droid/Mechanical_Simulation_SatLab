@@ -37,6 +37,9 @@ DEFAULTS: dict = {
               "plate_dims_m": [0.01, 0.10, 0.20], "plate_inside_envelope": True,
               "stroke_m": 0.18, "plate_moves": True},
     "masses": {"tip_kg": 0.30, "tip_size_m": 0.04, "tip_dims_m": None, "tip_offset_m": [0.0, 0.0, 0.0],
+               # tip crossbar (v0.5, from gg_sim.py): the tip mass split into two halves at +/- tip_spread_m
+               # along body tip_spread_axis; gives the two transverse moments different values (yaw stiffness)
+               "tip_spread_m": 0.0, "tip_spread_axis": "x",
                "base_kg": 0.0, "base_position": "root"},
     "deploy": {"enabled": False, "mode": "prescribed", "t_start_s": 0.0, "duration_s": 60.0},
     "initial": {"euler321_deg": [0.0, 0.0, 0.0], "rates_rel_lvlh_degps": [0.0, 0.0, 0.0]},
@@ -47,10 +50,16 @@ DEFAULTS: dict = {
                     "residual_dipole_Am2": [0.01, 0.0, 0.0],
                     "field_model": "igrf", "field_epoch": "2027-01-01",
                     "dipole_tilt_deg": 9.21, "dipole_lon_deg": -72.76, "dipole_moment_Am2": 7.690e22,
-                    "field_table_step_s": 10.0},   # field tabulated along the orbit every N s (0 = evaluate directly)
+                    "field_table_step_s": 10.0,   # field tabulated along the orbit every N s (0 = evaluate directly)
+                    # solar radiation pressure (v0.5): flat-plate reflectivities of every box face (assumed,
+                    # from gg_sim.py), Sun from field_epoch + t unless sun_lambda_deg fixes it, cylindrical shadow
+                    "srp_specular": 0.6, "srp_diffuse": 0.2, "sun_lambda_deg": None, "srp_eclipse": True},
     "control": {"type": "none", "m_max_Am2": 0.2, "kp_orbit_mult": 2.0, "kd_orbit_mult": 4.0,
                 "target": "boom_up", "target_yaw_deg": 0.0, "law": "full", "t_on_s": 0.0,
-                "dipole_comp_Am2": [0.0, 0.0, 0.0]},   # residual-dipole estimate the controller cancels
+                "dipole_comp_Am2": [0.0, 0.0, 0.0],   # residual-dipole estimate the controller cancels
+                # control.type "viscous" (v0.5, from gg_sim.py): idealized passive damper, torque
+                # -c (w - w_LVLH); a placeholder for a real damper (hysteresis rods, fluid ring)
+                "damping_Nms": 1.0e-3},
     # required_end: which end must point up for pointing compliance. auto = the controller's target
     # (boom_up -> tip zenith, boom_down -> tip nadir), or either end when there is no controller.
     "outcomes": {"theta_req_deg": 10.0, "p_req": 0.95, "eval_delay_orbits": 1.0, "required_end": "auto"},
@@ -115,15 +124,25 @@ def parse_set(items: list[str]) -> dict:
 
 def _validate(cfg: dict) -> None:
     t = cfg["torques"]
-    if t["srp"]:
-        raise NotImplementedError("torques.srp is phase P3 and not implemented yet")
+    e = cfg["environment"]
+    if e["srp_specular"] < 0 or e["srp_diffuse"] < 0 or e["srp_specular"] + e["srp_diffuse"] > 1.0 + 1e-12:
+        raise ValueError("environment.srp_specular and srp_diffuse must be >= 0 and sum to at most 1")
     if cfg["geometry"]["type"] not in ("pantograph", "slide"):
         raise KeyError("geometry.type must be 'pantograph' or 'slide'")
     if cfg["geometry"]["type"] == "slide" and cfg["bus"]["mass_kg"] != DEFAULTS["bus"]["mass_kg"]:
         raise ValueError("geometry.type 'slide' takes its masses from slide.lower_kg, slide.cap_kg and "
                          "slide.plate_kg; bus.mass_kg is not used, so set slide.lower_kg instead")
-    if cfg["control"]["type"] not in ("none", "magnetorquer_pd"):
-        raise KeyError("control.type must be 'none' or 'magnetorquer_pd'")
+    if cfg["control"]["type"] not in ("none", "magnetorquer_pd", "viscous"):
+        raise KeyError("control.type must be 'none', 'magnetorquer_pd' or 'viscous'")
+    m = cfg["masses"]
+    if m["tip_spread_axis"] not in ("x", "y"):
+        raise KeyError("masses.tip_spread_axis must be 'x' or 'y'")
+    if m["tip_spread_m"] < 0:
+        raise ValueError("masses.tip_spread_m must be >= 0")
+    if m["tip_spread_m"] > 0 and cfg["geometry"]["type"] != "pantograph":
+        raise NotImplementedError("masses.tip_spread_m is only modelled for geometry.type 'pantograph'")
+    if m["tip_spread_m"] > 0 and cfg.get("flex", {}).get("enabled"):
+        raise NotImplementedError("the flex model treats the tip as one body; set masses.tip_spread_m = 0")
     if cfg["environment"]["density_case"] not in ("low", "nominal", "high"):
         raise KeyError("environment.density_case must be low, nominal or high")
     if cfg["environment"]["field_model"] not in ("igrf", "dipole"):

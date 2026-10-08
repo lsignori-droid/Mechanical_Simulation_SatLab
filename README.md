@@ -4,6 +4,11 @@ Attitude simulator for a 2U CubeSat that deploys a tip mass on a pantograph boom
 boom team). It implements the requirements in `GG_Boom_Sim_Requirements_RevC.pdf`.
 **How the model works, its equations, verification and limits: [`docs/MODEL.md`](docs/MODEL.md).**
 
+This is also the home of the team repository `Mechanical_Simulation_SatLab`: since v0.5 ggsim replaces
+the earlier `gg_sim.py` simulator, whose features were merged in (see "Added 8 Oct 2026" below). The
+original files are kept unchanged in [`legacy/`](legacy/). Quick start for a first look:
+`jupyter lab notebooks/boom_sim.ipynb`, or open `dashboard/pantograph-boom-simulator.html` in a browser.
+
 ## Status (v0.5, 8 Oct 2026)
 
 | Phase | What works | Verification |
@@ -134,6 +139,7 @@ cd ggsim
 python3 -m venv .venv && source .venv/bin/activate
 python -m pip install -r requirements-lock.txt   # exact versions the tests passed with
 python -m pip install -e .
+python -m pip install -e ".[notebook]"         # optional: Jupyter for notebooks/boom_sim.ipynb
 ```
 
 ## Run
@@ -150,6 +156,7 @@ python -m pytest                     # fast suite (~25 s)
 python -m pytest -m slow             # 30-day Jacobi run (~30 s)
 python diagnostics/run_diagnostics.py                            # full diagnostic campaign (~25 min)
 python studies/altitude_510_590.py --workers 2                   # recommended design at 510-590 km
+python dashboard/build.py && node dashboard/validate.js         # rebuild the dashboard, check it against Python
 ```
 
 Each `run` writes `timeseries.csv`, `metrics.json`, `config_used.json`, `attitude.png` and, with
@@ -201,6 +208,7 @@ diagnostics/     run_diagnostics.py: the diagnostic test campaign (results.json,
 notebooks/       boom_sim.ipynb: quick-look notebook (stability, pitch checks, budget, damping comparison)
 config/          base.yaml, deploy_prescribed.yaml, side_pocket.yaml (the current design)
 legacy/          gg_sim.py and boom_sim.ipynb from Mechanical_Simulation_SatLab, unchanged, for reference
+dashboard/       browser simulator (JavaScript port of the model), build.py and validate.js
 ```
 
 ## Verification results (6 Oct 2026)

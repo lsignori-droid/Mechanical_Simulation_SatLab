@@ -749,7 +749,7 @@ def group_E():
     rec("E05", G, "Gravity-gradient-only result does not depend on RAAN", f"{d:.1e} deg", "0", "1e-6 deg", pf(d < 1e-6), "self")
     # E06 config validation
     bad = []
-    for over, should in (({"orbit.alt": 500}, True), ({"environment.density_case": "medium"}, True), ({"torques.srp": True}, True),
+    for over, should in (({"orbit.alt": 500}, True), ({"environment.density_case": "medium"}, True), ({"torques.srp": True, "environment.srp_specular": 0.9, "environment.srp_diffuse": 0.2}, True),
                          ({"control.type": "pid"}, True), ({"control.target": "boom-up"}, True), ({"control.law": "fullx"}, True),
                          ({"flex.enabled": True, "deploy.enabled": True}, True), ({"environment.field_model": "wmm"}, True),
                          ({"outcomes.required_end": "up"}, True), ({"deploy.enabled": True, "deploy.duration_s": 0.0}, True)):

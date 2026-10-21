@@ -1,0 +1,17 @@
+[PASS] A01 Circular orbit: period, radius, speed, r perpendicular to v (400/500/600 km): max rel err 2.4e-16; T(500 km) = 94.62 min  (ref Kepler: 94.62 min at 500 km)  
+[PASS] A02 Quaternion to DCM and back, orthonormality (5000 random): round trip 4.4e-16, orthonormality 1.6e-15  (ref 0)  
+[PASS] A03 Euler 3-2-1 to DCM and back (5000 random, |pitch| < 86 deg): 6.7e-16 rad  (ref 0)  
+[PASS] A04 Gravity-gradient torque vs SMAD T = 3 mu/(2 r^3) (Imax - Imin) sin 2 theta: max rel err 9.8e-16  (ref SMAD formula)  
+[PASS] A05 Small pitch libration period, nonlinear sim vs linear theory: 58.00 min  (ref 58.00 min (n sqrt(3 sigma2)))  
+[PASS] A06 Small roll/yaw libration period vs Kaplan quartic: 48.33 min  (ref 48.32 min (roots 150.3, 48.3 min))  
+[PASS] A07 Thin rod: pitch sqrt(3) n, roll 2 n: pitch 1.732051 n, roll 2.000000 n  (ref 1.732051 n, 2.000000 n)  
+[PASS] A08 Large pitch swing period (30/60/80 deg) vs exact pendulum elliptic integral: 30 deg: 62.25 min; 60 deg: 79.66 min; 80 deg: 116.42 min  (ref 62.24; 79.63; 116.43)  planar pitch obeys theta'' = -(3/2) n^2 sigma2 sin 2theta
+[PASS] A09 Capture threshold: start upright with pitch rate 0.97x / 1.03x the separatrix rate sqrt(3 sigma2) n: max pitch 76 deg / 996 deg  (ref captured below, tumbles above)  
+[PASS] A10 Stability regions: linear prediction vs nonlinear growth over 20 orbits (0.5 deg start): Lagrange Iy>Ix>Iz: theory stable, sim max 0.5 deg; pitch unstable Ix<Iz: theory unstable, sim max 180.0 deg; roll/yaw unstable (DeBra-Delp fails): theory unstable, sim max 179.7 deg  (ref stable stays < 5 deg, unstable grows)  
+[PASS] A11 Jacobi integral drift, GG only, 5 days: 7.0e-12  (ref conserved)  
+[PASS] A12 Torque-free deployment: angular momentum kept, spin rate falls by I_stowed / I_deployed: H drift 1.9e-12; rate ratio 0.0447  (ref 0; 0.0447)  spin about body x; small products of inertia make the ratio approximate
+[PASS] A13 Torque-free axisymmetric body: precession period of the transverse rate, energy, |H|: 171.436 s; E drift 8.1e-16; |H| drift 1.1e-15  (ref 171.429 s (2 pi I1 / |(I3-I1) w3|))  
+[PASS] A14 Pantograph squeeze force = N tan(alpha) x tip load (virtual work): max rel err 2.1e-16  (ref N tan alpha)  
+[PASS] A15 Mass, CM and inertia of the deployed side-pocket boom vs an independent box-by-box assembly: mass 1.4e-16, CM 2.8e-17 m, inertia 4.2e-07 rel  (ref 0)  ggsim treats links as slender rods; the difference is the links' own cross-section inertia
+[PASS] A16 Polar BEAR (flight): pitch libration period from its published inertias: linear 61.8 min, sim 61.8 min  (ref 62 min (flight))  
+Counter({'PASS': 39, 'FLAG': 2}) 36 s

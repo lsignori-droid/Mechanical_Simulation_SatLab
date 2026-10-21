@@ -1,3 +1,8 @@
+# ggsim
+runs/
+diagnostics/tmp_*
+
+# Python (from Mechanical_Simulation_SatLab)
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

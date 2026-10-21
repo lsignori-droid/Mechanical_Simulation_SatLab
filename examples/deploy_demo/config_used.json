@@ -1,0 +1,108 @@
+{
+ "orbit": {
+  "alt_km": 400.0,
+  "inc_deg": 51.6,
+  "raan_deg": 0.0,
+  "u0_deg": 0.0
+ },
+ "bus": {
+  "mass_kg": 2.4,
+  "dims_m": [
+   0.1,
+   0.1,
+   0.227
+  ],
+  "cm_offset_m": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "pantograph": {
+  "stages": 12,
+  "link_len_m": 0.09,
+  "link_w_m": 0.006,
+  "link_t_m": 0.0015,
+  "material": "Al6061",
+  "pin_mass_kg": 0.0005,
+  "pin_d_m": 0.002,
+  "alpha_stow_deg": 85.0,
+  "alpha_final_deg": 10.0,
+  "mount_offset_m": [
+   0.0,
+   0.0
+  ],
+  "mount_tilt_deg": [
+   0.0,
+   0.0
+  ],
+  "mount": "flush"
+ },
+ "masses": {
+  "tip_kg": 0.3,
+  "tip_size_m": 0.04,
+  "base_kg": 0.0,
+  "base_position": "root"
+ },
+ "deploy": {
+  "enabled": true,
+  "mode": "prescribed",
+  "t_start_s": 5554,
+  "duration_s": 60
+ },
+ "initial": {
+  "euler321_deg": [
+   20,
+   30,
+   -15
+  ],
+  "rates_rel_lvlh_degps": [
+   0.1,
+   -0.08,
+   0.12
+  ]
+ },
+ "torques": {
+  "gravity_gradient": true,
+  "aero": false,
+  "magnetic": false,
+  "srp": false
+ },
+ "outcomes": {
+  "theta_req_deg": 10.0,
+  "p_req": 0.95,
+  "eval_delay_orbits": 1.0
+ },
+ "run": {
+  "orbits": 20,
+  "rtol": 1e-10,
+  "atol": 1e-12,
+  "max_step_s": 60.0,
+  "output_step_s": 30.0
+ },
+ "packaging": {
+  "allocated_box_m": [
+   0.098,
+   0.098,
+   0.1
+  ],
+  "clearance_m": 0.0005,
+  "cg_limits_m": [
+   0.02,
+   0.02,
+   0.045
+  ],
+  "max_mass_kg": 4.0
+ },
+ "structures": {
+  "design_tip_load_N": null,
+  "ground_factor": 1.5,
+  "fos": 2.0,
+  "buckling_K": 1.0,
+  "buckling_margin": 2.0,
+  "EI_eq_Nm2": null,
+  "launch_g": 20.0,
+  "min_link_t_m": 0.0008,
+  "min_pin_d_m": 0.0015
+ }
+}

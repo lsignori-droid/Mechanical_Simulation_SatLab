@@ -1,0 +1,907 @@
+<title>Pantograph Boom Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: engineering console. Levers in a left rail, results right: verdict, key numbers, drawing + time history, per-altitude table, requirement checklist, sweep. */
+:root {
+  --bg: #f4f3ef;
+  --surface: #fcfcfb;
+  --surface-2: #efeee9;
+  --ink: #15181c;
+  --ink-2: #4f5155;
+  --muted: #85847e;
+  --line: #dfded7;
+  --line-strong: #c3c2b7;
+  --accent: #9c5410;          /* Kapton copper: controls and the boom drawing */
+  --accent-soft: #f3e3d1;
+  --good: #0f7d0f;
+  --good-bg: #e2f2df;
+  --bad: #c22f2f;
+  --bad-bg: #f8e1df;
+  --warn-ink: #7a5300;
+  --warn-bg: #fbedc9;
+  --info-bg: #e8e8e3;
+  --a500: #008300; --a510: #2a78d6; --a530: #e87ba4; --a550: #eb6834;
+  --a570: #eda100; --a590: #1baf7a; --a600: #4a3aa7;
+  --q1: #2a78d6; --q2: #eb6834; --q3: #1baf7a; --q4: #eda100;
+  --f-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111214; --surface: #1a1a19; --surface-2: #232321; --ink: #f2f1ec; --ink-2: #c3c2b7; --muted: #8f8e88;
+    --line: #2c2c2a; --line-strong: #44443f; --accent: #e09a52; --accent-soft: #3a2a1a;
+    --good: #3cc23c; --good-bg: #16301a; --bad: #ef6b6b; --bad-bg: #3a1c1c; --warn-ink: #f5c24c; --warn-bg: #3a2f12; --info-bg: #262624;
+    --a500: #3cc23c; --a510: #3987e5; --a530: #d55181; --a550: #d95926; --a570: #c98500; --a590: #199e70; --a600: #9085e9;
+    --q1: #3987e5; --q2: #d95926; --q3: #199e70; --q4: #c98500;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111214; --surface: #1a1a19; --surface-2: #232321; --ink: #f2f1ec; --ink-2: #c3c2b7; --muted: #8f8e88;
+  --line: #2c2c2a; --line-strong: #44443f; --accent: #e09a52; --accent-soft: #3a2a1a;
+  --good: #3cc23c; --good-bg: #16301a; --bad: #ef6b6b; --bad-bg: #3a1c1c; --warn-ink: #f5c24c; --warn-bg: #3a2f12; --info-bg: #262624;
+  --a500: #3cc23c; --a510: #3987e5; --a530: #d55181; --a550: #d95926; --a570: #c98500; --a590: #199e70; --a600: #9085e9;
+  --q1: #3987e5; --q2: #d95926; --q3: #199e70; --q4: #c98500;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--f-body); }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: 0.01em; }
+h1 { font-size: 1.65rem; line-height: 1.1; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 0.95rem; }
+.mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { max-width: 1480px; margin: 0 auto; padding-inline: 16px; padding-block: 16px 40px; display: grid; gap: 16px; }
+header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line-strong); }
+header.top p { margin: 4px 0 0; color: var(--ink-2); max-width: 70ch; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.presets span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r); padding: 6px 12px; cursor: pointer; font-size: 13px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+.layout { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* lever rail */
+aside.rail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); max-height: calc(100vh - 24px); overflow-y: auto; }
+@media (max-width: 900px) { aside.rail { position: static; max-height: none; } }
+.rail-head { padding: 12px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.legend-src { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: center; justify-items: start; font-size: 11.5px; color: var(--ink-2); }
+details.group { border-bottom: 1px solid var(--line); }
+details.group > summary { list-style: none; cursor: pointer; padding: 10px 14px; font-family: var(--f-display); font-weight: 600; font-size: 0.95rem; display: flex; justify-content: space-between; align-items: center; }
+details.group > summary::-webkit-details-marker { display: none; }
+details.group > summary::after { content: "+"; color: var(--muted); font-family: var(--f-mono); }
+details.group[open] > summary::after { content: "\2212"; }
+.levers { display: grid; gap: 10px; padding: 0 14px 14px; }
+.lever { display: grid; gap: 3px; }
+.lever-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lever label { font-size: 13px; font-weight: 500; }
+.lever .note { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.lever-ctl { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 8px; align-items: center; }
+.lever-ctl input[type=number] { width: 100%; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); padding: 3px 6px; font-family: var(--f-mono); font-size: 12.5px; text-align: right; }
+.lever-ctl .unit { font-size: 11px; color: var(--muted); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+select { border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); padding: 4px 6px; width: 100%; }
+.src { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; padding: 1px 6px; border-radius: 3px; white-space: nowrap; border: 1px solid transparent; }
+.src.team { background: var(--good-bg); color: var(--good); }
+.src.spec, .src.requirement { background: var(--info-bg); color: var(--ink); border-color: var(--line-strong); }
+.src.prior { background: transparent; color: var(--ink-2); border-color: var(--line-strong); }
+.src.assumed { background: var(--warn-bg); color: var(--warn-ink); }
+.src.design { background: var(--accent-soft); color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 10px; font-size: 12px; cursor: pointer; background: var(--bg); font-family: var(--f-mono); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+
+/* main */
+main { display: grid; gap: 16px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-bottom: 10px; }
+.panel-head p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.stale { opacity: 0.45; transition: opacity 0.2s; }
+@media (prefers-reduced-motion: reduce) { .stale { transition: none; } }
+
+.verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; align-items: center; }
+.verdict .big { font-family: var(--f-display); font-weight: 700; font-size: 2.4rem; line-height: 1; }
+.verdict .big small { font-size: 1rem; color: var(--muted); font-weight: 500; }
+.verdict .msg { font-size: 14px; }
+.verdict .pills { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.runstate { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.bar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; grid-column: 1 / -1; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.pass { background: var(--good-bg); color: var(--good); }
+.pill.fail { background: var(--bad-bg); color: var(--bad); }
+.pill.advise { background: var(--warn-bg); color: var(--warn-ink); }
+.pill.info { background: var(--info-bg); color: var(--ink-2); }
+.pill svg { width: 12px; height: 12px; }
+
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.kv div { background: var(--surface); padding: 10px 12px; display: grid; gap: 2px; align-content: start; box-shadow: inset -1px -1px 0 var(--line); }
+.kv dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.kv dd { margin: 0; font-family: var(--f-mono); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.kv dd small { font-size: 0.75rem; color: var(--ink-2); margin-left: 3px; }
+.kv .sub { font-size: 11.5px; color: var(--ink-2); }
+
+.duo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; }
+@media (max-width: 1150px) { .duo { grid-template-columns: minmax(0, 1fr); } }
+.chart-wrap { position: relative; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.cell h3 { margin-bottom: 2px; }
+.cell .cap { margin: 0 0 6px; font-size: 12px; color: var(--ink-2); }
+.det-ctl { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--ink-2); }
+.det-ctl .chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.chart-wrap svg { display: block; width: 100%; height: auto; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); white-space: nowrap; z-index: 2; }
+.tip b { font-family: var(--f-mono); font-weight: 500; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
+.legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 5px; }
+
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+td.mono, td:first-child { white-space: nowrap; }
+td.n, th.n { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .why { display: block; color: var(--muted); font-size: 12px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+.sweep-ctl { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-bottom: 10px; }
+.sweep-ctl label { display: grid; gap: 3px; font-size: 12px; color: var(--ink-2); }
+.sweep-ctl input { width: 90px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); padding: 4px 6px; font-family: var(--f-mono); }
+.sweep-ctl select { width: auto; min-width: 150px; }
+.notes { color: var(--ink-2); font-size: 13px; display: grid; gap: 8px; max-width: 95ch; }
+.notes p { margin: 0; }
+.err { background: var(--bad-bg); color: var(--bad); padding: 8px 12px; border-radius: var(--r); font-size: 13px; }
+textarea.copybox { width: 100%; min-height: 80px; font-family: var(--f-mono); font-size: 12px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: 4px; color: var(--ink); }
+</style>
+
+<div class="app">
+  <header class="top">
+    <div>
+      <h1>Pantograph Boom Simulator</h1>
+      <p>2U CubeSat with a scissor boom stowed in a side pocket that pushes the top section up. Change any lever: the drawing and checks update at once, and the attitude simulation (gravity gradient, drag, residual magnetism, magnetorquer) reruns in the background.</p>
+    </div>
+    <div class="presets" role="group" aria-label="Presets">
+      <span>Presets</span>
+      <button class="btn" id="p-rec" type="button">Recommended</button>
+      <button class="btn" id="p-thick" type="button">8 mm stack</button>
+      <button class="btn" id="p-old" type="button">Earlier 0.4 kg top</button>
+      <button class="btn" id="p-copy" type="button">Copy settings</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="rail" aria-label="Simulation levers">
+      <div class="rail-head">
+        <h2>Levers</h2>
+        <div class="legend-src">
+          <span class="src team">team</span><span>given by your team</span>
+          <span class="src design">design</span><span>what you are choosing</span>
+          <span class="src spec">spec</span><span>CubeSat spec</span>
+          <span class="src prior">prior</span><span>requirements doc</span>
+          <span class="src assumed">assumed</span><span>placeholder, replace</span>
+        </div>
+      </div>
+      <div id="levers"></div>
+    </aside>
+
+    <main>
+      <section class="panel" aria-labelledby="h-verdict">
+        <div class="verdict" id="verdict">
+          <div class="big" id="v-count">-</div>
+          <div>
+            <h2 id="h-verdict">Requirement check</h2>
+            <div class="msg" id="v-msg">Loading.</div>
+            <div class="runstate" id="runstate"></div>
+          </div>
+          <div class="bar"><i id="progress"></i></div>
+          <div class="pills" id="v-pills"></div>
+        </div>
+        <div id="copyarea" hidden><textarea class="copybox" id="copytext" readonly aria-label="Settings JSON"></textarea></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-key">
+        <div class="panel-head"><h2 id="h-key">Key numbers</h2><p>Geometry and mass update instantly; no simulation needed.</p></div>
+        <dl class="kv" id="kv"></dl>
+      </section>
+
+      <div class="duo">
+        <section class="panel" aria-labelledby="h-draw">
+          <div class="panel-head"><h2 id="h-draw">Side view</h2><p>Looking at the pocket face. Each panel drawn to its own scale.</p></div>
+          <div class="chart-wrap" id="drawing"></div>
+        </section>
+        <section class="panel sim" aria-labelledby="h-tilt">
+          <div class="panel-head"><h2 id="h-tilt">Boom tilt off vertical</h2><p>Nominal start, scissor plane face-on to the flow.</p></div>
+          <div class="chart-wrap" id="tiltchart"></div>
+          <div class="legend" id="tiltlegend"></div>
+        </section>
+      </div>
+
+      <section class="panel sim" aria-labelledby="h-alt">
+        <div class="panel-head"><h2 id="h-alt">Results by altitude</h2><p id="alt-sub"></p></div>
+        <div class="tbl-wrap"><table id="alttable"></table></div>
+      </section>
+
+      <section class="panel sim" aria-labelledby="h-det">
+        <div class="panel-head"><h2 id="h-det">Run detail</h2><p>What happens inside one run, and how the runs spread. Updates as each altitude finishes.</p></div>
+        <div class="det-ctl"><span id="det-l">Detail charts for</span><div class="chips" role="group" aria-labelledby="det-l" id="det-alts"></div><span class="runstate" id="det-note"></span></div>
+        <div class="grid2">
+          <div class="cell"><h3>Boom direction: in orbit plane and cross-track</h3><p class="cap">Signed tilt split into its two parts. The tilt chart above is their combined size.</p><div class="chart-wrap" id="ch-comp"></div><div class="legend" id="lg-comp"></div></div>
+          <div class="cell"><h3>Where the boom points (scored window)</h3><p class="cap">Boom tip seen from above. Inside the circle = within the tilt limit.</p><div class="chart-wrap" id="ch-foot"></div><div class="legend" id="lg-foot"></div></div>
+          <div class="cell"><h3>Torques on the satellite</h3><p class="cap">Size of each torque, log scale. The largest one is what the design is fighting.</p><div class="chart-wrap" id="ch-torque"></div><div class="legend" id="lg-torque"></div></div>
+          <div class="cell"><h3>Magnetorquer command</h3><p class="cap">Largest axis as a share of the torquer's maximum dipole. 100% = saturated.</p><div class="chart-wrap" id="ch-mtq"></div></div>
+          <div class="cell"><h3>Body rate relative to the local vertical</h3><p class="cap">Tumble rate (boom swinging off vertical) and spin rate about the boom.</p><div class="chart-wrap" id="ch-rate"></div><div class="legend" id="lg-rate"></div></div>
+          <div class="cell"><h3>Time within a given tilt (every altitude)</h3><p class="cap">Share of the scored window with tilt at or below each angle. The requirement is the marked point.</p><div class="chart-wrap" id="ch-cdf"></div><div class="legend" id="lg-cdf"></div></div>
+          <div class="cell"><h3>Spread across starts (every altitude)</h3><p class="cap">Each dot is one run. Worst time within the tilt limit; the requirement uses the lowest dot.</p><div class="chart-wrap" id="ch-spread"></div></div>
+          <div class="cell"><h3>RMS tilt of every run (every altitude)</h3><p class="cap">How much the answer moves with the starting condition (the motion is chaotic).</p><div class="chart-wrap" id="ch-spread2"></div></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-req">
+        <div class="panel-head"><h2 id="h-req">Requirements</h2><p>Fail = breaks a requirement. Advisory = works, but needs attention.</p></div>
+        <div class="tbl-wrap"><table id="reqtable"></table></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-sweep">
+        <div class="panel-head"><h2 id="h-sweep">Sweep one lever</h2><p>Every other lever stays at its current value.</p></div>
+        <div class="sweep-ctl">
+          <label for="sw-lever">Lever<select id="sw-lever"></select></label>
+          <label for="sw-from">From<input id="sw-from" type="number" step="any"></label>
+          <label for="sw-to">To<input id="sw-to" type="number" step="any"></label>
+          <label for="sw-n">Points<input id="sw-n" type="number" min="2" max="15" value="7"></label>
+          <label for="sw-metric">Output<select id="sw-metric"></select></label>
+          <button class="btn primary" id="sw-run" type="button">Run sweep</button>
+          <span class="runstate" id="sw-state"></span>
+        </div>
+        <div class="chart-wrap" id="sweepchart"></div>
+        <div class="legend" id="sweeplegend"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-notes">
+        <div class="panel-head"><h2 id="h-notes">What the model includes, and how far to trust it</h2></div>
+        <div class="notes">
+          <p><strong>Physics.</strong> Rigid 2U main body, rigid open-lattice pantograph and top section, boom already deployed (no deployment transient). Circular orbit. Gravity-gradient torque, drag on flat boxes with a co-rotating atmosphere and NRLMSIS 2.1 band-mean density, tilted-dipole Earth field with a residual dipole on body X, and a cross-product magnetorquer controller holding the main body's bottom toward Earth. Not modeled: J2, solar pressure, eclipse, boom flexibility, pin slop, sensor noise.</p>
+          <p><strong>Scoring.</strong> Each altitude runs with the scissor plane face-on and edge-on to the flow. Spread runs add starts with different initial tilt and rate. The pointing requirement uses the worst run, so a design that only passes from one lucky start fails here.</p>
+          <p><strong>Checked against the Python simulator (ggsim v0.4).</strong> Geometry, mass, CG and structural numbers match to machine precision. The torque and equation-of-motion values match to 1e-15. Over the 208 runs of the side-pocket study at 510 and 590 km, the RMS tilt differs by a median of 0.5° and 0.4°, and the pass/fail call agrees on 195 of 208. The 13 that disagree all sit at the edge (RMS 5 to 8°, 80 to 100% of the time within 10°). Part of the gap is the field: ggsim uses IGRF-14, this page a tilted dipole fitted to it, and the motion is chaotic, so a small change moves the answer by a degree or more. That is what the spread runs are for.</p>
+          <p><strong>Structure.</strong> First-order hand checks with a factor of safety: link stress, pin shear, pin bearing, buckling. The 1 g lift check asks whether the stowed linkage can push the top section up on the ground without an offload rig. In orbit the linkage carries almost nothing.</p>
+          <p><strong>Boom vibration</strong> (natural frequencies, latch ringing, pin free-play, 1 g sag) is modeled in the Python simulator (flex.py, described in docs/MODEL.md), not on this page yet. For the designs studied it does not change in-orbit pointing: the slowest boom mode sits about 3 decades above the attitude motion. On the ground the extended boom cannot hold itself up, and loose pins let it wander by centimeters.</p>
+          <p><strong>Main body CG offset</strong> is new here and has no Python counterpart yet; the validation above is with the offset at 0.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script id="engine">
+/*__ENGINE__*/
+</script>
+<script>
+(function () {
+  "use strict";
+  const E = window.GGSim;
+  const ALTS = [500, 510, 530, 550, 570, 590, 600];
+  const altColor = (a) => `var(--a${a})`;
+
+  // ------------------------------------------------------------- lever catalogue
+  const L = [
+    { g: "Pocket and envelope", id: "pocket_h_mm", label: "Pocket height", unit: "mm", min: 100, max: 220, step: 5, src: "team", note: "The stowed linkage fills this height." },
+    { g: "Pocket and envelope", id: "pocket_w_mm", label: "Pocket width", unit: "mm", min: 40, max: 100, step: 1, src: "team" },
+    { g: "Pocket and envelope", id: "pocket_d_mm", label: "Pocket depth", unit: "mm", min: 4, max: 20, step: 0.5, src: "team", note: "The pantograph stack has to fit in this." },
+    { g: "Pocket and envelope", id: "wall_clear_mm", label: "Clearance to pocket walls", unit: "mm", min: 0, max: 3, step: 0.25, src: "assumed", note: "Total sliding clearance through the pocket depth." },
+    { g: "Pocket and envelope", id: "top_h_mm", label: "Top section height", unit: "mm", min: 10, max: 50, step: 1, src: "assumed", note: "100 x 100 mm footprint. Main body = 227 mm minus this." },
+    { g: "Pantograph", id: "stages", label: "Stages", unit: "", min: 2, max: 30, step: 1, src: "design", note: "Each stage is one X of two links." },
+    { g: "Pantograph", id: "link_len_mm", label: "Link length", unit: "mm", min: 40, max: 100, step: 1, src: "assumed", note: "Pin to pin. 96 mm is the longest that fits a 100 mm pocket." },
+    { g: "Pantograph", id: "link_w_mm", label: "Link width", unit: "mm", min: 3, max: 12, step: 0.5, src: "prior" },
+    { g: "Pantograph", id: "stack_mm", label: "Stack thickness", unit: "mm", min: 2, max: 20, step: 0.5, src: "design", note: "Two link layers plus pin heads and washers." },
+    { g: "Pantograph", id: "hardware_mm", label: "Pin heads and washers", unit: "mm", min: 0, max: 3, step: 0.25, src: "assumed", note: "Link thickness = (stack - this) / 2." },
+    { g: "Pantograph", id: "pin_d_mm", label: "Pin diameter", unit: "mm", min: 1, max: 5, step: 0.5, src: "prior" },
+    { g: "Pantograph", id: "pin_mass_g", label: "Mass per pin", unit: "g", min: 0, max: 3, step: 0.1, src: "prior" },
+    { g: "Pantograph", id: "alpha_final_deg", label: "Deployed link angle", unit: "deg", min: 3, max: 40, step: 1, src: "prior", note: "Measured from the boom axis. Smaller = longer, narrower boom." },
+    { g: "Pantograph", id: "material", label: "Link material", type: "select", options: ["Al6061", "Ti6Al4V", "steel", "CFRP"], src: "prior" },
+    { g: "Masses", id: "body_kg", label: "Main body mass", unit: "kg", min: 1.0, max: 3.8, step: 0.05, src: "design" },
+    { g: "Masses", id: "top_kg", label: "Top section mass", unit: "kg", min: 0.05, max: 1.5, step: 0.05, src: "design" },
+    { g: "Masses", id: "body_cg_dz_cm", label: "Main body CG above its center", unit: "cm", min: -6, max: 6, step: 0.5, src: "assumed", note: "Replace with your CAD value. It moves the drag balance directly." },
+    { g: "Orbit and environment", id: "alts", label: "Altitudes to score", type: "alts", src: "design" },
+    { g: "Orbit and environment", id: "inc_deg", label: "Inclination", unit: "deg", min: 0, max: 98, step: 0.1, src: "prior" },
+    { g: "Orbit and environment", id: "density_case", label: "Air density", type: "select", options: ["low", "nominal", "high"], labels: ["Low (solar min)", "Nominal (F10.7 150)", "High (solar max)"], src: "prior" },
+    { g: "Orbit and environment", id: "cd", label: "Drag coefficient", unit: "", min: 1.5, max: 3.0, step: 0.1, src: "prior" },
+    { g: "Orbit and environment", id: "drag_area", label: "Pantograph drag area", type: "select", options: ["links", "box"], labels: ["Open lattice (links only)", "Solid strip (conservative)"], src: "assumed" },
+    { g: "Orbit and environment", id: "res_dipole", label: "Residual magnetic dipole", unit: "A·m²", min: 0, max: 0.2, step: 0.005, src: "requirement" },
+    { g: "Magnetorquer", id: "mtq_on", label: "Magnetorquer control on", type: "toggle", src: "team" },
+    { g: "Magnetorquer", id: "m_max", label: "Max dipole per axis", unit: "A·m²", min: 0.02, max: 1.0, step: 0.01, src: "assumed" },
+    { g: "Magnetorquer", id: "kp_mult", label: "Stiffness gain", unit: "× n", min: 0.25, max: 4, step: 0.25, src: "assumed", note: "Proportional gain as a multiple of orbit rate. Above about 2 the loop oscillated in testing." },
+    { g: "Magnetorquer", id: "kd_mult", label: "Damping gain", unit: "× n", min: 0.5, max: 10, step: 0.5, src: "assumed" },
+    { g: "Start and scoring", id: "init_pitch_deg", label: "Initial pitch offset", unit: "deg", min: 0, max: 40, step: 1, src: "assumed" },
+    { g: "Start and scoring", id: "init_roll_deg", label: "Initial roll offset", unit: "deg", min: 0, max: 40, step: 1, src: "assumed" },
+    { g: "Start and scoring", id: "init_rate_degps", label: "Initial tumble rate", unit: "deg/s", min: 0, max: 0.5, step: 0.01, src: "assumed", note: "Per axis, relative to the local frame." },
+    { g: "Start and scoring", id: "spread", label: "Spread runs per altitude", unit: "", min: 0, max: 8, step: 1, src: "design", note: "Extra starts with tilt ±5 to 8° and rate x0.5 to x1.5." },
+    { g: "Start and scoring", id: "orbits", label: "Simulated orbits", unit: "", min: 4, max: 16, step: 1, src: "assumed" },
+    { g: "Start and scoring", id: "eval_from_orbit", label: "Score from orbit", unit: "", min: 1, max: 6, step: 0.5, src: "assumed", note: "Gives the initial swing time to settle." },
+    { g: "Start and scoring", id: "theta_req_deg", label: "Pointing limit", unit: "deg", min: 2, max: 30, step: 0.5, src: "prior" },
+    { g: "Start and scoring", id: "p_req", label: "Required time within limit", unit: "%", min: 50, max: 100, step: 1, src: "prior", scaleShow: 100 },
+  ];
+  const BASE = Object.assign({}, E.DEFAULTS, { alts: [510, 550, 590], spread: 2 });
+  const PRESETS = {
+    rec: { stages: 12, stack_mm: 4, body_kg: 2.5, top_kg: 0.6, body_cg_dz_cm: 0 },
+    thick: { stages: 12, stack_mm: 8, pin_d_mm: 3, body_kg: 2.5, top_kg: 0.8, body_cg_dz_cm: 0 },
+    old: { stages: 12, stack_mm: 6, body_kg: 2.5, top_kg: 0.4, body_cg_dz_cm: 0 },
+  };
+  let P = Object.assign({}, BASE);
+  try { const s = JSON.parse(localStorage.getItem("pbs-params") || "null"); if (s && typeof s === "object") Object.assign(P, s); } catch (e) { /* storage blocked */ }
+  P.alts = (Array.isArray(P.alts) ? P.alts : []).filter((a) => ALTS.includes(a)); if (!P.alts.length) P.alts = BASE.alts.slice();
+  const save = () => { try { localStorage.setItem("pbs-params", JSON.stringify(P)); } catch (e) { /* ignore */ } };
+
+  // ------------------------------------------------------------- build the rail
+  const rail = document.getElementById("levers");
+  const groups = {};
+  const ctrls = {};
+  const fmtNum = (v, step) => { const d = step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3; return (+v).toFixed(d); };
+  L.forEach((lv) => {
+    if (!groups[lv.g]) {
+      const d = document.createElement("details"); d.className = "group"; d.open = ["Pantograph", "Masses"].includes(lv.g);
+      d.innerHTML = `<summary>${lv.g}</summary><div class="levers"></div>`; rail.appendChild(d); groups[lv.g] = d.querySelector(".levers");
+    }
+    const row = document.createElement("div"); row.className = "lever";
+    const srcChip = `<span class="src ${lv.src}">${lv.src}</span>`;
+    if (lv.type === "select") {
+      row.innerHTML = `<div class="lever-top"><label for="lv-${lv.id}">${lv.label}</label>${srcChip}</div>
+        <select id="lv-${lv.id}">${lv.options.map((o, i) => `<option value="${o}">${lv.labels ? lv.labels[i] : o}</option>`).join("")}</select>`;
+    } else if (lv.type === "toggle") {
+      row.innerHTML = `<div class="lever-top"><label class="toggle" for="lv-${lv.id}"><input type="checkbox" id="lv-${lv.id}"> ${lv.label}</label>${srcChip}</div>`;
+    } else if (lv.type === "alts") {
+      row.innerHTML = `<div class="lever-top"><span id="lv-alts-l" style="font-size:13px;font-weight:500">${lv.label} (km)</span>${srcChip}</div>
+        <div class="chips" role="group" aria-labelledby="lv-alts-l">${ALTS.map((a) => `<button type="button" class="chip" data-alt="${a}" id="alt-${a}">${a}</button>`).join("")}</div>`;
+    } else {
+      row.innerHTML = `<div class="lever-top"><label for="lv-${lv.id}">${lv.label}</label>${srcChip}</div>
+        <div class="lever-ctl"><input type="range" id="lv-${lv.id}-r" min="${lv.min}" max="${lv.max}" step="${lv.step}" aria-label="${lv.label}">
+        <span><input type="number" id="lv-${lv.id}" min="${lv.min}" max="${lv.max}" step="${lv.step}"> <span class="unit">${lv.unit}</span></span></div>`;
+    }
+    if (lv.note) row.insertAdjacentHTML("beforeend", `<div class="note">${lv.note}</div>`);
+    groups[lv.g].appendChild(row);
+    ctrls[lv.id] = lv;
+  });
+  const shown = (lv, v) => (lv.scaleShow ? v * lv.scaleShow : v);
+  const stored = (lv, v) => (lv.scaleShow ? v / lv.scaleShow : v);
+  function syncControls() {
+    L.forEach((lv) => {
+      if (lv.type === "select") document.getElementById(`lv-${lv.id}`).value = P[lv.id];
+      else if (lv.type === "toggle") document.getElementById(`lv-${lv.id}`).checked = !!P[lv.id];
+      else if (lv.type === "alts") ALTS.forEach((a) => document.getElementById(`alt-${a}`).setAttribute("aria-pressed", P.alts.includes(a) ? "true" : "false"));
+      else {
+        const v = shown(lv, P[lv.id]);
+        document.getElementById(`lv-${lv.id}-r`).value = v;
+        document.getElementById(`lv-${lv.id}`).value = fmtNum(v, lv.step);
+      }
+    });
+  }
+  L.forEach((lv) => {
+    if (lv.type === "select") document.getElementById(`lv-${lv.id}`).addEventListener("change", (e) => { P[lv.id] = e.target.value; changed(); });
+    else if (lv.type === "toggle") document.getElementById(`lv-${lv.id}`).addEventListener("change", (e) => { P[lv.id] = e.target.checked; changed(); });
+    else if (lv.type === "alts") ALTS.forEach((a) => document.getElementById(`alt-${a}`).addEventListener("click", () => {
+      const s = new Set(P.alts); if (s.has(a)) { if (s.size > 1) s.delete(a); } else s.add(a);
+      P.alts = [...s].sort((x, y) => x - y); syncControls(); changed();
+    }));
+    else {
+      const r = document.getElementById(`lv-${lv.id}-r`), n = document.getElementById(`lv-${lv.id}`);
+      r.addEventListener("input", () => { P[lv.id] = stored(lv, +r.value); n.value = fmtNum(r.value, lv.step); changed(); });
+      n.addEventListener("change", () => { let v = +n.value; if (!isFinite(v)) return; v = Math.min(lv.max, Math.max(lv.min, v)); P[lv.id] = stored(lv, v); syncControls(); changed(); });
+    }
+  });
+
+  // ------------------------------------------------------------- helpers
+  const f = (x, d = 1) => (isFinite(x) ? (+x).toFixed(d) : "-");
+  const ICON = {
+    pass: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    fail: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    advise: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5l5 9H1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 5v2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="6" cy="9" r="0.8" fill="currentColor"/></svg>',
+    info: '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 5.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="6" cy="3.6" r="0.8" fill="currentColor"/></svg>',
+    wait: '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/></svg>',
+  };
+  const LABEL = { pass: "Pass", fail: "Fail", advise: "Advisory", info: "Info", wait: "Running" };
+  const pill = (s, txt) => `<span class="pill ${s === "wait" ? "info" : s}">${ICON[s]}${txt || LABEL[s]}</span>`;
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  // ------------------------------------------------------------- static view
+  let S = null;
+  function renderStatic() {
+    S = E.staticReport(P);
+    const G = S.G;
+    const kv = [
+      ["Gap, body to top section", f(S.gapM * 100, 1), "cm", "fully deployed"],
+      ["Pantograph length", f(S.pgLenDeployedM * 100, 1), "cm", `deployed (stowed ${f(S.pgLenStowedM * 100, 1)} cm)`],
+      ["Pantograph width", f(S.depWidthMm, 0), "mm", `deployed (stowed ${f(S.stowWidthMm, 0)} mm)`],
+      ["Link thickness", f(S.linkTmm, 2), "mm", `stowed link angle ${f(S.alphaStowDeg, 1)}°`],
+      ["Pantograph mass", f(S.pgMassKg * 1000, 0), "g", `${G.N * 2} links, ${3 * G.N + 2} pins`],
+      ["Total mass", f(S.totalKg, 2), "kg", `limit ${f(P.max_mass_kg, 1)} kg`],
+      ["CM above drag center", (S.db.dz >= 0 ? "+" : "") + f(S.db.dz * 100, 1), "cm", "aim for 0 to +4 cm"],
+      ["Pitch libration period", f(S.pitchPeriodMin, 0), "min", `at ${P.alts[0]} km`],
+      ["Push to start deploying in 1 g", f(S.st.squeezeStow1g, 0), "N", `force ratio ${f(S.forceRatioStow, 0)} : 1 at stow`],
+      ["Launch lock load", f(S.st.launchLockN, 0), "N", `${P.launch_g} g on top + pantograph`],
+    ];
+    document.getElementById("kv").innerHTML = kv.map(([k, v, u, s]) => `<div><dt>${k}</dt><dd>${v}<small>${u}</small></dd><span class="sub">${s}</span></div>`).join("");
+    drawSide();
+  }
+
+  // ------------------------------------------------------------- side-view drawing
+  function drawSide() {
+    const hostD = document.getElementById("drawing"); watch(hostD, drawSide);
+    const G = S.G, Wv = Math.max(300, Math.round(hostD.clientWidth || 520)), Hv = 420, pad = 26, Ws = Math.round(Wv * 0.4);
+    const env = { w: 100, h: G.P.envelope_h_mm, ht: G.P.top_h_mm, hb: G.P.envelope_h_mm - G.P.top_h_mm };
+    const lmm = G.P.link_len_mm, wmm = G.P.link_w_mm, N = G.N;
+    const zRootMm = G.hb * 1000 - G.P.pocket_h_mm;  // pocket floor, from the bottom of the satellite
+    const toC = (zB) => (zB * 1000 + env.h / 2);      // B-frame z (m) -> mm from bottom
+    function panel(x0, w, title, a, deployed) {
+      const totalH = deployed ? zRootMm + N * lmm * Math.cos(a) + env.ht : env.h;
+      const sc = Math.min((Hv - 2 * pad - 24) / totalH, (w - 40) / 140);
+      const cx = x0 + w / 2, yb = Hv - pad;
+      const Y = (mm) => yb - mm * sc, X = (mm) => cx + mm * sc;
+      let s = `<text x="${x0 + 6}" y="16" class="dt">${title}</text>`;
+      // main body
+      s += `<rect x="${X(-50)}" y="${Y(env.hb)}" width="${100 * sc}" height="${env.hb * sc}" fill="var(--surface-2)" stroke="var(--line-strong)"/>`;
+      // pocket outline
+      const pw = G.P.pocket_w_mm;
+      s += `<rect x="${X(-pw / 2)}" y="${Y(env.hb)}" width="${pw * sc}" height="${G.P.pocket_h_mm * sc}" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/>`;
+      // scissor
+      const h = lmm * Math.cos(a), xw = lmm * Math.sin(a);
+      let lines = "";
+      for (let k = 0; k < N; k++) {
+        const z0 = zRootMm + k * h, z1 = z0 + h;
+        lines += `M${X(-xw / 2)},${Y(z0)}L${X(xw / 2)},${Y(z1)}M${X(xw / 2)},${Y(z0)}L${X(-xw / 2)},${Y(z1)}`;
+      }
+      s += `<path d="${lines}" stroke="var(--accent)" stroke-width="${Math.max(1, Math.min(3, wmm * sc * 0.6))}" fill="none" stroke-linecap="round"/>`;
+      // top section
+      const zTop = zRootMm + N * h;
+      s += `<rect x="${X(-50)}" y="${Y(zTop + env.ht)}" width="${100 * sc}" height="${env.ht * sc}" fill="var(--surface-2)" stroke="var(--ink-2)"/>`;
+      // scale bar 100 mm
+      s += `<g class="ax"><path d="M${x0 + 8},${yb + 12}h${100 * sc}" stroke="var(--ink-2)" stroke-width="1.5"/><text x="${x0 + 8 + 100 * sc + 4}" y="${yb + 15}">100 mm</text></g>`;
+      if (deployed) {
+        const Pf = G.props(G.aF);
+        const zc = toC(Pf.cm[2]), zp = toC(S.db.cp);
+        const xr = X(56);
+        s += `<g><circle cx="${X(0)}" cy="${Y(zc)}" r="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/><path d="M${X(0) - 6},${Y(zc)}h12M${X(0)},${Y(zc) - 6}v12" stroke="var(--ink)" stroke-width="1.2"/>
+          <path d="M${X(0)},${Y(zp) - 7}l7,7l-7,7l-7,-7z" fill="var(--a500)" stroke="var(--surface)" stroke-width="1.5"/>
+          <text x="${xr}" y="${Y(zc) + 4}" class="lab">CM</text><text x="${xr}" y="${Y(zp) + (Math.abs(zc - zp) * sc < 14 ? 16 : 4)}" class="lab" style="fill:var(--a500)">drag center</text></g>`;
+        s += `<text x="${x0 + 6}" y="32" class="ds">gap ${f(S.gapM * 100, 1)} cm · CM ${S.db.dz >= 0 ? "+" : ""}${f(S.db.dz * 100, 1)} cm above drag center</text>`;
+      } else {
+        s += `<text x="${x0 + 6}" y="32" class="ds">pocket ${G.P.pocket_w_mm} × ${G.P.pocket_h_mm} mm · link angle ${f(S.alphaStowDeg, 0)}°</text>`;
+      }
+      return s;
+    }
+    const svg = `<svg viewBox="0 0 ${Wv} ${Hv + 10}" role="img" aria-label="Side view of the satellite stowed and deployed">
+      <style>.dt{font:600 13px var(--f-display);fill:var(--ink)}.ds{font:11px var(--f-body);fill:var(--muted)}.lab{font:600 11px var(--f-body);fill:var(--ink)}.ax text{font:10px var(--f-mono);fill:var(--muted)}</style>
+      ${panel(0, Ws - 6, "Stowed", G.aS, false)}
+      <path d="M${Ws},40V${Hv - 10}" stroke="var(--line)"/>
+      ${panel(Ws + 6, Wv - Ws - 6, "Deployed", G.aF, true)}
+    </svg>`;
+    document.getElementById("drawing").innerHTML = svg;
+  }
+
+  // redraw a chart when its box changes width
+  const watched = new WeakMap();
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver((ents) => {
+    ents.forEach((en) => { const w = watched.get(en.target); if (w && Math.abs(en.contentRect.width - w.w) > 24) { w.w = en.contentRect.width; w.fn(); } });
+  }) : null;
+  function watch(el, fn) { if (!ro) return; const w = watched.get(el); if (w) { w.fn = fn; return; } watched.set(el, { w: el.clientWidth, fn }); ro.observe(el); }
+
+  // ------------------------------------------------------------- line chart with hover
+  function lineChart(host, opt) {
+    host._last = opt; watch(host, () => lineChart(host, host._last));
+    const W = Math.max(300, Math.round(host.clientWidth || 700)), H = opt.h || 300, m = { l: 48, r: 16, t: 12, b: 38 };
+    const all = opt.series.flatMap((s) => s.pts);
+    if (!all.length) { host.innerHTML = `<p class="runstate">${opt.empty || "No data yet."}</p>`; return; }
+    const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]).filter((v) => isFinite(v) && (!opt.logy || v > 0));
+    const x0 = opt.xmin ?? Math.min(...xs), x1 = opt.xmax ?? Math.max(...xs);
+    const nice = (lo, hi, n) => { const r = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(r)), s = [1, 2, 2.5, 5, 10].find((k) => k * p >= r) * p; const out = []; for (let v = Math.ceil(lo / s) * s; v <= hi + 1e-9; v += s) out.push(+v.toFixed(6)); return out; };
+    let y0, y1, yt, Y;
+    if (opt.logy) {
+      const lo = Math.floor(Math.log10(Math.min(...ys))), hi = Math.ceil(Math.log10(Math.max(...ys)));
+      y0 = opt.ymin ? Math.log10(opt.ymin) : Math.max(lo, hi - 5); y1 = hi === y0 ? y0 + 1 : hi;
+      yt = []; for (let k = Math.ceil(y0); k <= y1; k++) yt.push(k);
+      Y = (v) => H - m.b - (Math.log10(Math.max(v, 10 ** y0)) - y0) / (y1 - y0) * (H - m.t - m.b);
+    } else {
+      y0 = opt.ymin ?? Math.min(0, ...ys); y1 = opt.ymax ?? Math.max(...ys, opt.ref ?? -Infinity) * 1.08;
+      if (y1 <= y0) y1 = y0 + 1;
+      yt = nice(y0, y1, 5); y1 = Math.max(y1, yt[yt.length - 1]);
+      Y = (v) => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+    }
+    const xt = opt.xticks || nice(x0, x1, 7);
+    const X = (v) => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || "")}"><style>.tk{font:10.5px var(--f-mono);fill:var(--muted)}.al{font:11.5px var(--f-body);fill:var(--ink-2)}</style>`;
+    if (opt.shade != null) s += `<rect x="${X(x0)}" y="${m.t}" width="${X(opt.shade) - X(x0)}" height="${H - m.t - m.b}" fill="var(--surface-2)"/><text x="${X(x0) + 6}" y="${m.t + 14}" class="tk">settling, not scored</text>`;
+    yt.forEach((v) => { const yy = opt.logy ? Y(10 ** v) : Y(v), lab = opt.logy ? `1e${v}` : +v.toFixed(3); s += `<path d="M${m.l},${yy}H${W - m.r}" stroke="var(--line)" stroke-width="1"/><text x="${m.l - 6}" y="${yy + 3.5}" text-anchor="end" class="tk">${lab}</text>`; });
+    xt.forEach((v) => { if (v >= x0 - 1e-9 && v <= x1 + 1e-9) s += `<text x="${X(v)}" y="${H - m.b + 15}" text-anchor="middle" class="tk">${+(+v).toFixed(3)}</text>`; });
+    s += `<path d="M${m.l},${H - m.b}H${W - m.r}" stroke="var(--line-strong)"/>`;
+    if (opt.mark) s += `<circle cx="${X(opt.mark[0])}" cy="${Y(opt.mark[1])}" r="5" fill="none" stroke="var(--ink)" stroke-width="1.6"/><text x="${X(opt.mark[0]) + 8}" y="${Y(opt.mark[1]) + 14}" class="tk" style="fill:var(--ink)">${opt.markLabel || ""}</text>`;
+    if (opt.vref != null) s += `<path d="M${X(opt.vref)},${m.t}V${H - m.b}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.3"/>`;
+    if (opt.ref != null && (opt.logy || opt.ref <= y1)) s += `<path d="M${m.l},${Y(opt.ref)}H${W - m.r}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.3"/><text x="${W - m.r}" y="${Y(opt.ref) - 5}" text-anchor="end" class="tk" style="fill:var(--bad)">${opt.refLabel}</text>`;
+    opt.series.forEach((se) => {
+      const d = se.pts.filter((p) => isFinite(p[1]) && (!opt.logy || p[1] > 0)).map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(opt.logy ? p[1] : Math.min(p[1], y1)).toFixed(1)}`).join("");
+      s += `<path d="${d}" fill="none" style="stroke:${se.color}" stroke-width="2" stroke-linejoin="round"/>`;
+      if (opt.markers) se.pts.forEach((p) => { if (isFinite(p[1])) s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" style="fill:${se.color}" stroke="var(--surface)" stroke-width="2"/>`; });
+    });
+    s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" class="al">${opt.xLabel}</text>`;
+    s += `<text x="12" y="${(m.t + H - m.b) / 2}" text-anchor="middle" class="al" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})">${opt.yLabel}</text>`;
+    s += `<g class="hov" visibility="hidden"><path class="hl" d="" stroke="var(--ink-2)" stroke-width="1"/></g><rect class="hit" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/></svg><div class="tip" hidden></div>`;
+    host.innerHTML = s;
+    const svg = host.querySelector("svg"), tip = host.querySelector(".tip"), hov = svg.querySelector(".hov"), hl = svg.querySelector(".hl");
+    const hit = svg.querySelector(".hit");
+    const move = (ev) => {
+      const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+      const xv = x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0);
+      const rows = opt.series.map((se) => { let best = null; se.pts.forEach((p) => { if (!best || Math.abs(p[0] - xv) < Math.abs(best[0] - xv)) best = p; }); return [se, best]; }).filter((r2) => r2[1]);
+      if (!rows.length) return;
+      const xs2 = rows[0][1][0];
+      hl.setAttribute("d", `M${X(xs2)},${m.t}V${H - m.b}`); hov.setAttribute("visibility", "visible");
+      tip.innerHTML = `<div>${opt.xFmt ? opt.xFmt(xs2) : f(xs2, 2)}</div>` + rows.map(([se, p]) => `<div><span class="swatch" style="background:${se.color}"></span>${se.name}: <b>${opt.yFmt ? opt.yFmt(p[1]) : f(p[1], 2)}</b></div>`).join("");
+      tip.hidden = false;
+      const hr = host.getBoundingClientRect(); let lx = ev.clientX - hr.left + 14; if (lx > hr.width - 170) lx = ev.clientX - hr.left - 170;
+      tip.style.left = lx + "px"; tip.style.top = Math.max(0, ev.clientY - hr.top - 20) + "px";
+    };
+    hit.addEventListener("pointermove", move);
+    hit.addEventListener("pointerleave", () => { tip.hidden = true; hov.setAttribute("visibility", "hidden"); });
+  }
+
+
+  // ------------------------------------------------------------- boom tip footprint (in-plane vs cross-track)
+  function footChart(host, opt) {
+    host._last = opt; watch(host, () => footChart(host, host._last));
+    const W = Math.max(260, Math.round(host.clientWidth || 500)), H = Math.min(320, W), m = 34;
+    if (!opt.series.length) { host.innerHTML = `<p class="runstate">${opt.empty || "No data yet."}</p>`; return; }
+    const lim = opt.lim, all = opt.series.flatMap((se) => se.pts.flatMap((p) => [Math.abs(p[0]), Math.abs(p[1])]));
+    let R = Math.max(lim * 1.3, ...all.filter(isFinite)); R = Math.ceil(R / 5) * 5;
+    const sz = Math.min(W, H) - 2 * m, cx = W / 2, cy = H / 2;
+    const X = (v) => cx + v / R * sz / 2, Y = (v) => cy - v / R * sz / 2;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || "")}"><style>.tk{font:10.5px var(--f-mono);fill:var(--muted)}.al{font:11.5px var(--f-body);fill:var(--ink-2)}</style>`;
+    for (const r of [R / 2, R]) s += `<circle cx="${cx}" cy="${cy}" r="${r / R * sz / 2}" fill="none" stroke="var(--line)"/><text x="${X(r) + 3}" y="${cy - 3}" class="tk">${+r.toFixed(1)}°</text>`;
+    s += `<path d="M${X(-R)},${cy}H${X(R)}M${cx},${Y(-R)}V${Y(R)}" stroke="var(--line-strong)"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="${lim / R * sz / 2}" fill="none" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.3"/>`;
+    s += `<text x="${cx + lim / R * sz / 2 * 0.72 + 4}" y="${cy - lim / R * sz / 2 * 0.72 - 4}" class="tk" style="fill:var(--bad)">${lim}° limit</text>`;
+    opt.series.forEach((se) => {
+      const d = se.pts.filter((p) => isFinite(p[0]) && isFinite(p[1])).map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+      s += `<path d="${d}" fill="none" style="stroke:${se.color}" stroke-width="1.6" stroke-linejoin="round" opacity="0.9"/>`;
+    });
+    s += `<text x="${W - 4}" y="${H - 6}" text-anchor="end" class="al">→ in orbit plane (deg)</text><text x="${cx + 6}" y="${12}" class="al">↑ cross-track (deg)</text></svg>`;
+    host.innerHTML = s;
+  }
+
+  // ------------------------------------------------------------- strip chart: one dot per run, per altitude
+  function stripChart(host, opt) {
+    host._last = opt; watch(host, () => stripChart(host, host._last));
+    const W = Math.max(300, Math.round(host.clientWidth || 600)), rowH = 34, m = { l: 70, r: 16, t: 10, b: 36 };
+    if (!opt.rows.length) { host.innerHTML = `<p class="runstate">${opt.empty || "No data yet."}</p>`; return; }
+    const H = m.t + m.b + rowH * opt.rows.length;
+    const vals = opt.rows.flatMap((r) => r.v).filter(isFinite);
+    const x0 = opt.xmin ?? 0, x1 = opt.xmax ?? Math.max(...vals, opt.ref ?? 0) * 1.1;
+    const X = (v) => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r);
+    const step = [1, 2, 2.5, 5, 10, 20, 25, 50].find((k) => (x1 - x0) / k <= 6) || 100;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.aria || "")}"><style>.tk{font:10.5px var(--f-mono);fill:var(--muted)}.al{font:11.5px var(--f-body);fill:var(--ink-2)}</style>`;
+    for (let v = Math.ceil(x0 / step) * step; v <= x1 + 1e-9; v += step) s += `<path d="M${X(v)},${m.t}V${H - m.b}" stroke="var(--line)"/><text x="${X(v)}" y="${H - m.b + 15}" text-anchor="middle" class="tk">${+v.toFixed(2)}</text>`;
+    if (opt.ref != null) { const rx = X(opt.ref), right = rx > m.l + 0.7 * (W - m.l - m.r);
+      s += `<path d="M${rx},${m.t}V${H - m.b}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.3"/><text x="${right ? rx - 4 : rx + 4}" y="${m.t + 10}" text-anchor="${right ? "end" : "start"}" class="tk" style="fill:var(--bad)">${opt.refLabel}</text>`; }
+    opt.rows.forEach((r, i) => {
+      const y = m.t + rowH * i + rowH / 2;
+      s += `<text x="${m.l - 10}" y="${y + 4}" text-anchor="end" class="al">${r.label}</text><path d="M${m.l},${y}H${W - m.r}" stroke="var(--line)" stroke-dasharray="2 3"/>`;
+      r.v.forEach((v, j) => { if (isFinite(v)) s += `<circle cx="${X(Math.min(Math.max(v, x0), x1))}" cy="${y + ((j % 3) - 1) * 6}" r="5" style="fill:${r.color}" stroke="var(--surface)" stroke-width="2"><title>${r.label}, run ${j + 1}: ${opt.fmt ? opt.fmt(v) : f(v, 1)}</title></circle>`; });
+    });
+    s += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle" class="al">${opt.xLabel}</text></svg>`;
+    host.innerHTML = s;
+  }
+
+  // ------------------------------------------------------------- run detail panel
+  let detAlt = null;
+  function renderDetail() {
+    const done = P.alts.filter((a) => simState.byAlt[a]);
+    const chips = document.getElementById("det-alts");
+    if (!P.alts.includes(detAlt)) detAlt = P.alts[0];
+    chips.innerHTML = P.alts.map((a) => `<button type="button" class="chip" data-det="${a}" aria-pressed="${a === detAlt}">${a} km</button>`).join("");
+    chips.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { detAlt = +b.dataset.det; renderDetail(); }));
+    const emptyMsg = simState.status === "infeasible" ? "Geometry is not buildable, so nothing to simulate." : "Simulating...";
+    const runs = simState.byAlt[detAlt], ag = runs ? aggregate(runs) : null, h = ag && ag.hist, per = ag && ag.periodS;
+    document.getElementById("det-note").textContent = h ? `Nominal start, scissor plane face-on to the flow, ${detAlt} km. Shaded = settling, not scored.` : "";
+    const tt = h ? h.t.map((t) => t / per) : [];
+    const ts = (k, sc = 1) => h ? h[k].map((v, i) => [tt[i], v * sc]) : [];
+    const base = { xLabel: "time since start (orbits)", xmin: 0, xmax: P.orbits, xFmt: (x) => `orbit ${f(x, 2)}`, shade: P.eval_from_orbit, h: 240, empty: emptyMsg };
+    // 1 components
+    const sc1 = [{ name: "in orbit plane", color: "var(--q1)", pts: ts("inplane") }, { name: "cross-track", color: "var(--q2)", pts: ts("cross") }];
+    const ymax1 = h ? Math.max(P.theta_req_deg * 1.2, ...h.inplane.map(Math.abs), ...h.cross.map(Math.abs)) : 1;
+    lineChart(document.getElementById("ch-comp"), Object.assign({}, base, { series: h ? sc1 : [], ymin: -ymax1, ymax: ymax1, yLabel: "angle (deg)", yFmt: (y) => f(y, 1) + "°", aria: "In-plane and cross-track boom angle over time" }));
+    document.getElementById("lg-comp").innerHTML = h ? sc1.map((x) => `<span><i style="background:${x.color}"></i>${x.name}</span>`).join("") : "";
+    // 2 footprint (scored window)
+    const t0 = ag ? (runs.find((r) => r.hist) || {}).evalFromS || P.eval_from_orbit * per : 0;
+    const fp = h ? h.t.map((t, i) => [t >= t0 ? h.inplane[i] : NaN, t >= t0 ? h.cross[i] : NaN]).filter((p) => isFinite(p[0])) : [];
+    footChart(document.getElementById("ch-foot"), { series: h ? [{ color: altColor(detAlt), pts: fp }] : [], lim: P.theta_req_deg, empty: emptyMsg, aria: "Boom tip direction seen from above during the scored window" });
+    document.getElementById("lg-foot").innerHTML = h ? `<span><i style="background:${altColor(detAlt)}"></i>${detAlt} km, orbits ${P.eval_from_orbit} to ${P.orbits}</span>` : "";
+    // 3 torques
+    const sc3 = [{ name: "gravity gradient", color: "var(--q1)", pts: ts("tqgg") }, { name: "drag", color: "var(--q2)", pts: ts("tqaero") },
+      { name: "residual dipole", color: "var(--q3)", pts: ts("tqres") }].concat(P.mtq_on ? [{ name: "magnetorquer", color: "var(--q4)", pts: ts("tqmtq") }] : []);
+    lineChart(document.getElementById("ch-torque"), Object.assign({}, base, { series: h ? sc3 : [], logy: true, yLabel: "torque (N m, log)", yFmt: (y) => y.toExponential(1) + " N m", aria: "Torque magnitudes over time by source" }));
+    document.getElementById("lg-torque").innerHTML = h ? sc3.map((x) => `<span><i style="background:${x.color}"></i>${x.name}</span>`).join("") : "";
+    // 4 magnetorquer command
+    lineChart(document.getElementById("ch-mtq"), Object.assign({}, base, { series: h && P.mtq_on ? [{ name: "command", color: "var(--q4)", pts: ts("mdip", 100) }] : [], ymin: 0, ymax: 110,
+      ref: 100, refLabel: "saturated", yLabel: "share of max dipole (%)", yFmt: (y) => f(y, 0) + "%", aria: "Magnetorquer command over time",
+      empty: P.mtq_on ? emptyMsg : "Magnetorquer is switched off." }));
+    // 5 rates
+    const sc5 = [{ name: "tumble (boom off vertical)", color: "var(--q1)", pts: ts("wtr") }, { name: "spin about the boom", color: "var(--q2)", pts: ts("wspin") }];
+    lineChart(document.getElementById("ch-rate"), Object.assign({}, base, { series: h ? sc5 : [], logy: true, ymin: 1e-4, yLabel: "rate (deg/s, log)", yFmt: (y) => f(y, 3) + " °/s", aria: "Body rate relative to the local vertical over time" }));
+    document.getElementById("lg-rate").innerHTML = h ? sc5.map((x) => `<span><i style="background:${x.color}"></i>${x.name}</span>`).join("") : "";
+    // 6 cumulative time within tilt, every altitude
+    const angs = Array.from({ length: 61 }, (_, i) => i * 0.5);
+    const sc6 = done.map((a) => { const g = aggregate(simState.byAlt[a]); if (!g || !g.hist) return null; const r0 = simState.byAlt[a].find((r) => r.hist) || {};
+      const te = r0.evalFromS || P.eval_from_orbit * g.periodS; const tl = g.hist.tilt.filter((_, i) => g.hist.t[i] >= te);
+      return { name: `${a} km`, color: altColor(a), pts: angs.map((x) => [x, tl.filter((v) => v <= x).length / tl.length * 100]) }; }).filter(Boolean);
+    lineChart(document.getElementById("ch-cdf"), { series: sc6, h: 240, xmin: 0, xmax: 30, ymin: 0, ymax: 108, vref: P.theta_req_deg, ref: P.p_req * 100, refLabel: "",
+      mark: [P.theta_req_deg, P.p_req * 100], markLabel: `requirement: ${f(P.p_req * 100, 0)}% within ${P.theta_req_deg}°`, xLabel: "tilt (deg)", yLabel: "time at or below (%)", xFmt: (x) => `${f(x, 1)}°`, yFmt: (y) => f(y, 0) + "%",
+      aria: "Share of time within each tilt angle, by altitude", empty: emptyMsg });
+    document.getElementById("lg-cdf").innerHTML = sc6.map((x) => `<span><i style="background:${x.color}"></i>${x.name}</span>`).join("");
+    // 7 and 8 spread
+    const rows7 = done.map((a) => ({ label: `${a} km`, color: altColor(a), v: simState.byAlt[a].filter((r) => r.m).map((r) => r.m.frac * 100) }));
+    stripChart(document.getElementById("ch-spread"), { rows: rows7, xmin: Math.min(80, ...rows7.flatMap((r) => r.v)), xmax: 100, ref: P.p_req * 100, refLabel: `${f(P.p_req * 100, 0)}% required`,
+      xLabel: `time within ${P.theta_req_deg}° (%)`, fmt: (v) => f(v, 1) + "%", aria: "Time within the tilt limit for every run", empty: emptyMsg });
+    const rows8 = done.map((a) => ({ label: `${a} km`, color: altColor(a), v: simState.byAlt[a].filter((r) => r.m).map((r) => r.m.tiltRms) }));
+    stripChart(document.getElementById("ch-spread2"), { rows: rows8, xmin: 0, ref: P.theta_req_deg, refLabel: `${P.theta_req_deg}° limit`,
+      xLabel: "RMS tilt (deg)", fmt: (v) => f(v, 2) + "°", aria: "RMS tilt for every run", empty: emptyMsg });
+  }
+
+  // ------------------------------------------------------------- worker
+  const engineSrc = document.getElementById("engine").textContent;
+  const workerSrc = engineSrc + `
+  const PERT = [[5, 5, 1.5], [-5, 5, 0.5], [5, -5, 0.5], [-5, -5, 1.5], [8, 0, 1], [0, 8, 1], [-8, 0, 2], [0, -8, 0]];
+  self.onmessage = (e) => {
+    const { kind, P, alts, spread, sweep } = e.data;
+    const runOne = (p, yaw) => self.GGSim.simulate(p, yaw);
+    if (kind === "eval") {
+      const total = alts.length * (2 + spread); let done = 0;
+      for (const alt of alts) {
+        const runs = [];
+        for (const yaw of [0, 90]) {
+          const r = runOne(Object.assign({}, P, { alt_km: alt }), yaw);
+          let hist = null;
+          if (yaw === 0 && r.hist) { hist = {}; for (const k of ["t", "tilt", "inplane", "cross", "tqgg", "tqaero", "tqres", "tqmtq", "mdip", "wtr", "wspin"]) hist[k] = r.hist[k].filter((_, i) => i % 2 === 0); }
+          runs.push({ yaw, pert: null, m: r.metrics, err: r.error, hist, periodS: r.periodS, evalFromS: r.evalFromS });
+          self.postMessage({ kind: "progress", done: ++done, total });
+        }
+        for (let k = 0; k < spread; k++) {
+          const [dp, dr, rm] = PERT[k];
+          const p = Object.assign({}, P, { alt_km: alt, init_pitch_deg: P.init_pitch_deg + dp, init_roll_deg: P.init_roll_deg + dr, init_rate_degps: P.init_rate_degps * rm });
+          const r = runOne(p, k % 2 ? 90 : 0);
+          runs.push({ yaw: k % 2 ? 90 : 0, pert: PERT[k], m: r.metrics, err: r.error });
+          self.postMessage({ kind: "progress", done: ++done, total });
+        }
+        self.postMessage({ kind: "alt", alt, runs });
+      }
+      self.postMessage({ kind: "done" });
+    } else if (kind === "sweep") {
+      const { lever, values, metric } = sweep;
+      const total = values.length * alts.length * 2; let done = 0;
+      for (const v of values) {
+        const row = { v, y: {} };
+        for (const alt of alts) {
+          const ms = [0, 90].map((yaw) => { const r = runOne(Object.assign({}, P, { alt_km: alt, [lever]: v }), yaw); self.postMessage({ kind: "progress", done: ++done, total }); return r.metrics; });
+          if (ms.some((m) => !m)) { row.y[alt] = NaN; continue; }
+          row.y[alt] = metric === "rms" ? (ms[0].tiltRms + ms[1].tiltRms) / 2 : metric === "frac" ? Math.min(ms[0].frac, ms[1].frac) * 100 : Math.max(ms[0].tiltMax, ms[1].tiltMax);
+        }
+        self.postMessage({ kind: "row", row });
+      }
+      self.postMessage({ kind: "done" });
+    }
+  };`;
+  const workerURL = URL.createObjectURL(new Blob([workerSrc], { type: "text/javascript" }));
+  let worker = null, simState = { status: "idle", byAlt: {}, total: 0, done: 0 }, simTimer = null, t0 = 0;
+
+  function startSim() {
+    if (worker) worker.terminate();
+    simState = { status: "running", byAlt: {}, total: 0, done: 0, alts: P.alts.slice() };
+    document.querySelectorAll(".sim").forEach((el) => el.classList.add("stale"));
+    if (!S.G.feasible) { simState.status = "infeasible"; renderSim(); return; }
+    worker = new Worker(workerURL); t0 = performance.now();
+    worker.onmessage = (e) => {
+      const d = e.data;
+      if (d.kind === "progress") { simState.done = d.done; simState.total = d.total; renderProgress(); }
+      else if (d.kind === "alt") { simState.byAlt[d.alt] = d.runs; renderSim(); }
+      else if (d.kind === "done") { simState.status = "done"; simState.secs = (performance.now() - t0) / 1000; worker.terminate(); worker = null; renderSim(); document.querySelectorAll(".sim").forEach((el) => el.classList.remove("stale")); }
+    };
+    worker.onerror = (err) => { simState.status = "error"; simState.msg = err.message; renderSim(); };
+    worker.postMessage({ kind: "eval", P: plainP(), alts: P.alts, spread: Math.round(P.spread) });
+    renderReq();
+  }
+  const plainP = () => { const o = Object.assign({}, P); delete o.alts; return o; };
+
+  function renderProgress() {
+    const pct = simState.total ? simState.done / simState.total * 100 : 0;
+    document.getElementById("progress").style.width = (simState.status === "done" ? 100 : pct) + "%";
+    document.getElementById("runstate").textContent = simState.status === "running" ? `Simulating: run ${simState.done} of ${simState.total}` :
+      simState.status === "done" ? `${simState.total} runs in ${f(simState.secs, 1)} s` : simState.status === "infeasible" ? "Not simulated: geometry is not buildable" : "";
+  }
+
+  function aggregate(runs) {
+    const ok = runs.filter((r) => r.m);
+    if (!ok.length) return null;
+    const nom = ok.filter((r) => !r.pert);
+    const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+    return {
+      rmsNom: mean(nom.map((r) => r.m.tiltRms)), rmsMin: Math.min(...ok.map((r) => r.m.tiltRms)), rmsMax: Math.max(...ok.map((r) => r.m.tiltRms)),
+      maxWorst: Math.max(...ok.map((r) => r.m.tiltMax)), fracWorst: Math.min(...ok.map((r) => r.m.frac)), fracNom: mean(nom.map((r) => r.m.frac)),
+      captured: ok.every((r) => r.m.captured && r.m.tipUp), duty: mean(nom.map((r) => r.m.duty)), sat: Math.max(...nom.map((r) => r.m.satFrac)),
+      tq: nom[0].m.torques, n: ok.length, hist: (runs.find((r) => r.hist) || {}).hist, periodS: runs[0].periodS,
+    };
+  }
+
+  function renderSim() {
+    renderProgress();
+    // tilt chart
+    const series = [];
+    let shade = null;
+    P.alts.forEach((a) => {
+      const runs = simState.byAlt[a]; if (!runs) return;
+      const ag = aggregate(runs); if (!ag || !ag.hist) return;
+      const per = ag.periodS;
+      shade = P.eval_from_orbit;
+      series.push({ name: `${a} km`, color: altColor(a), pts: ag.hist.t.map((t, i) => [t / per, ag.hist.tilt[i]]) });
+    });
+    lineChart(document.getElementById("tiltchart"), {
+      series, shade, ref: P.theta_req_deg, refLabel: `${P.theta_req_deg}° limit`, xLabel: "time since start (orbits)", yLabel: "tilt (deg)",
+      ymin: 0, xmin: 0, xmax: P.orbits, xFmt: (x) => `orbit ${f(x, 2)}`, yFmt: (y) => f(y, 1) + "°", aria: "Boom tilt over time at each altitude",
+      empty: simState.status === "infeasible" ? "Geometry is not buildable, so nothing to simulate." : "Simulating...",
+    });
+    document.getElementById("tiltlegend").innerHTML = series.map((s2) => `<span><i style="background:${s2.color}"></i>${s2.name}</span>`).join("");
+    // table
+    const rows = P.alts.map((a) => {
+      const ag = simState.byAlt[a] ? aggregate(simState.byAlt[a]) : null;
+      const st = E.staticReport(Object.assign({}, P, { alt_km: a }));
+      if (!ag) return `<tr><td><span class="swatch" style="background:${altColor(a)}"></span>${a} km</td><td colspan="8">${simState.status === "infeasible" ? "-" : pill("wait")}</td></tr>`;
+      const pass = ag.fracWorst >= P.p_req && ag.captured;
+      const tqs = ag.tq;
+      const dom = Object.entries({ "drag": tqs.aero, "gravity gradient": tqs.gg, "magnetorquer": tqs.mtq || 0, "residual dipole": tqs.res }).sort((x, y) => y[1] - x[1])[0][0];
+      return `<tr><td><span class="swatch" style="background:${altColor(a)}"></span>${a} km</td>
+        <td>${pill(pass ? "pass" : "fail")}</td>
+        <td class="n">${f(ag.rmsNom, 1)}°</td><td class="n">${f(ag.rmsMin, 1)} to ${f(ag.rmsMax, 1)}°</td><td class="n">${f(ag.maxWorst, 1)}°</td>
+        <td class="n">${f(ag.fracWorst * 100, 0)}%</td><td>${ag.captured ? "yes" : "<strong>no</strong>"}</td>
+        <td class="n">${f(st.db.dragTiltDeg, 1)}°</td><td class="n">${f(ag.duty * 100, 0)}%</td><td>${dom}</td></tr>`;
+    }).join("");
+    document.getElementById("alttable").innerHTML = `<thead><tr><th>Altitude</th><th>Pointing</th><th class="n">RMS tilt</th><th class="n">RMS, all runs</th><th class="n">Worst max</th><th class="n">Worst within ${P.theta_req_deg}°</th><th>Stays top-up</th><th class="n">Drag-only offset</th><th class="n">Torquer duty</th><th>Largest torque</th></tr></thead><tbody>${rows}</tbody>`;
+    document.getElementById("alt-sub").textContent = `${2 + Math.round(P.spread)} runs per altitude. Drag-only offset = steady tilt drag would cause against gravity gradient alone.`;
+    renderDetail();
+    renderReq();
+  }
+
+  // ------------------------------------------------------------- requirements
+  function renderReq() {
+    const G = S.G, Pp = G.P;
+    const R = [];
+    const add = (id, name, value, limit, status, src, why) => R.push({ id, name, value, limit, status, src, why });
+    // pointing
+    const done = simState.status === "done";
+    const aggs = P.alts.map((a) => [a, simState.byAlt[a] ? aggregate(simState.byAlt[a]) : null]);
+    if (!G.feasible) add("POINT-1", `Boom within ${P.theta_req_deg}° for ${f(P.p_req * 100, 0)}% of the time`, "-", "", "fail", "prior", "Fix the geometry first.");
+    else if (!done && aggs.some(([, g]) => !g)) add("POINT-1", `Boom within ${P.theta_req_deg}° for ${f(P.p_req * 100, 0)}% of the time, every altitude, worst run`, "running", "", "wait", "prior");
+    else {
+      const worst = aggs.filter(([, g]) => g).reduce((acc, [a, g]) => (!acc || g.fracWorst < acc[1].fracWorst ? [a, g] : acc), null);
+      add("POINT-1", `Boom within ${P.theta_req_deg}° for ${f(P.p_req * 100, 0)}% of the time, every altitude, worst run`,
+        `${f(worst[1].fracWorst * 100, 0)}% at ${worst[0]} km`, `≥ ${f(P.p_req * 100, 0)}%`, aggs.every(([, g]) => g && g.fracWorst >= P.p_req) ? "pass" : "fail", "prior",
+        aggs.every(([, g]) => g && g.fracWorst >= P.p_req) ? "" : "Move the CM 0 to +4 cm above the drag center (top mass, body mass or body CG), or raise the altitude.");
+      const cap = aggs.every(([, g]) => g && g.captured);
+      add("POINT-2", "Boom stays pointed up (no flip or tumble)", cap ? "all runs" : "flips in at least one run", "all runs", cap ? "pass" : "fail", "team");
+    }
+    add("MASS-1", "Total mass", `${f(S.totalKg, 2)} kg`, `≤ ${f(P.max_mass_kg, 1)} kg`, S.totalKg <= P.max_mass_kg ? "pass" : "fail", "spec", "CDS 2.2.10 (2U).");
+    const cg = S.stowCgCm, cgOk = Math.abs(cg[0]) <= 2 && Math.abs(cg[1]) <= 2 && Math.abs(cg[2]) <= 4.5;
+    add("CG-1", "Stowed CG from the geometric center (x, y, z)", `${f(cg[0], 2)}, ${f(cg[1], 2)}, ${f(cg[2], 2)} cm`, "±2, ±2, ±4.5 cm", cgOk ? "pass" : "fail", "spec", "CDS 2.2.11.");
+    const depthNeed = Pp.stack_mm + Pp.wall_clear_mm;
+    add("FIT-1", "Stack plus wall clearance fits the pocket depth", `${f(depthNeed, 2)} mm`, `≤ ${f(Pp.pocket_d_mm, 1)} mm`, depthNeed <= Pp.pocket_d_mm + 1e-9 ? "pass" : "fail", "team");
+    add("FIT-2", "Stowed linkage fits the pocket width", `${f(S.stowWidthMm, 1)} mm`, `≤ ${f(Pp.pocket_w_mm, 0)} mm`, S.stowWidthMm <= Pp.pocket_w_mm + 1e-9 ? "pass" : "fail", "team", "Shorter links or fewer stages narrow it.");
+    add("FIT-3", "Links long enough to stow at an angle in the pocket", `${f(G.N * Pp.link_len_mm, 0)} mm of links`, `> ${Pp.pocket_h_mm} mm`, G.feasible ? "pass" : "fail", "team", G.feasible ? "" : "With this many stages the linkage is shorter than the pocket. Add stages or longer links.");
+    add("FIT-4", "Stowed links clear each other", `${f(S.stowGapMm, 2)} mm gap`, `≥ ${Pp.stow_clear_mm} mm`, S.stowGapMm >= Pp.stow_clear_mm ? "pass" : "fail", "prior");
+    add("STR-04a", "Link thickness", `${f(S.linkTmm, 2)} mm`, `≥ ${Pp.min_link_t_mm} mm`, S.linkTmm >= Pp.min_link_t_mm ? "pass" : "fail", "prior");
+    add("STR-04b", "Pin diameter", `${f(Pp.pin_d_mm, 1)} mm`, `≥ ${Pp.min_pin_d_mm} mm`, Pp.pin_d_mm >= Pp.min_pin_d_mm ? "pass" : "fail", "prior");
+    const capOk = S.st.capacityN >= S.st.needN;
+    add("GND-1", `Stowed linkage lifts the top section in 1 g (x${Pp.ground_factor}, FOS ${Pp.fos})`, `${f(S.st.capacityN, 2)} N`, `≥ ${f(S.st.needN, 2)} N`, capOk ? "pass" : "advise", "prior",
+      capOk ? "" : `Limited by ${S.st.limitedBy}. Plan a ground deployment test with an offload rig; in orbit the load is tiny.`);
+    const dz = S.db.dz * 100;
+    add("DRAG-1", "CM above the drag center", `${dz >= 0 ? "+" : ""}${f(dz, 1)} cm`, "0 to +4 cm", dz >= 0 && dz <= 4 ? "pass" : "advise", "design",
+      dz < 0 ? "CM is below the drag center: drag tips the top downwind. Add top mass or lower the body CG." : dz > 4 ? "CM well above the drag center: drag offset grows. Less top mass or a heavier body." : "");
+    if (done) {
+      const dutyMax = Math.max(...aggs.filter(([, g]) => g).map(([, g]) => g.duty));
+      if (P.mtq_on) add("MTQ-1", "Magnetorquer mean duty (worst altitude)", `${f(dutyMax * 100, 0)}%`, "≤ 50%", dutyMax <= 0.5 ? "pass" : "advise", "assumed", dutyMax > 0.5 ? "Saturating often: more dipole or less disturbance torque." : "");
+    }
+    add("LIN-1", "Gravity gradient alone is stable in pitch", S.lin.pitchOk ? "stable" : "unstable", "stable", S.lin.pitchOk ? "pass" : "fail", "prior",
+      S.lin.ryOk ? "" : "Roll and yaw have little stiffness from gravity gradient with a square body (expected); the magnetorquer holds yaw.");
+    document.getElementById("reqtable").innerHTML = `<thead><tr><th>ID</th><th>Requirement</th><th class="n">Value</th><th class="n">Limit</th><th>Status</th><th>Source</th></tr></thead><tbody>` +
+      R.map((r) => `<tr><td class="mono">${r.id}</td><td>${r.name}${r.why ? `<span class="why">${r.why}</span>` : ""}</td><td class="n">${r.value}</td><td class="n">${r.limit}</td><td>${pill(r.status)}</td><td><span class="src ${r.src}">${r.src}</span></td></tr>`).join("") + "</tbody>";
+    // verdict
+    const hard = R.filter((r) => r.status === "pass" || r.status === "fail");
+    const nPass = hard.filter((r) => r.status === "pass").length;
+    const fails = R.filter((r) => r.status === "fail"), adv = R.filter((r) => r.status === "advise");
+    document.getElementById("v-count").innerHTML = `${nPass}<small> / ${hard.length}</small>`;
+    document.getElementById("v-msg").textContent = !G.feasible ? "This geometry cannot be built: the links are too short to stow in the pocket." :
+      R.some((r) => r.status === "wait") ? (fails.length ? `${fails.length} requirement${fails.length > 1 ? "s" : ""} already fail. Pointing still running.` : "Geometry and mass pass. Pointing still running.") :
+      fails.length ? `Fails ${fails.map((r) => r.id).join(", ")}.` : adv.length ? `All requirements pass, with ${adv.length} advisory note${adv.length > 1 ? "s" : ""}.` : "All requirements pass.";
+    document.getElementById("v-pills").innerHTML = [...fails, ...adv, ...R.filter((r) => r.status === "wait")].map((r) => pill(r.status, `${r.id} ${r.status === "wait" ? "running" : r.status === "fail" ? "fail" : "advisory"}`)).join("");
+  }
+
+  // ------------------------------------------------------------- sweep
+  const SW = ["stages", "stack_mm", "body_kg", "top_kg", "body_cg_dz_cm", "link_len_mm", "top_h_mm", "alpha_final_deg", "pin_d_mm", "cd", "res_dipole", "m_max", "kp_mult", "kd_mult", "init_pitch_deg", "init_rate_degps"];
+  const swSel = document.getElementById("sw-lever");
+  swSel.innerHTML = SW.map((id) => `<option value="${id}">${ctrls[id].label}${ctrls[id].unit ? ` (${ctrls[id].unit})` : ""}</option>`).join("");
+  const METRICS = [
+    { id: "rms", label: "RMS tilt (deg)", sim: true }, { id: "frac", label: "Worst time within limit (%)", sim: true }, { id: "max", label: "Worst max tilt (deg)", sim: true },
+    { id: "total", label: "Total mass (kg)" }, { id: "gap", label: "Gap, body to top (cm)" }, { id: "dz", label: "CM above drag center (cm)" }, { id: "cap", label: "1 g lift capacity (N)" }, { id: "pgmass", label: "Pantograph mass (g)" },
+  ];
+  document.getElementById("sw-metric").innerHTML = METRICS.map((m2) => `<option value="${m2.id}">${m2.label}</option>`).join("");
+  const swDefaults = () => { const lv = ctrls[swSel.value]; const v = P[lv.id]; const span = (lv.max - lv.min) / 4;
+    document.getElementById("sw-from").value = fmtNum(Math.max(lv.min, v - span), lv.step); document.getElementById("sw-to").value = fmtNum(Math.min(lv.max, v + span), lv.step); };
+  swSel.addEventListener("change", swDefaults);
+  swSel.value = "top_kg"; swDefaults();
+  let swWorker = null;
+  document.getElementById("sw-run").addEventListener("click", () => {
+    const lever = swSel.value, lv = ctrls[lever], metric = document.getElementById("sw-metric").value;
+    let a = +document.getElementById("sw-from").value, b = +document.getElementById("sw-to").value, n = Math.round(+document.getElementById("sw-n").value);
+    if (!isFinite(a) || !isFinite(b) || a === b) { document.getElementById("sw-state").textContent = "Set different From and To values."; return; }
+    n = Math.min(15, Math.max(2, n || 7));
+    let values = Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+    if (lv.step >= 1) values = [...new Set(values.map(Math.round))];
+    else values = values.map((v) => +v.toFixed(4));
+    const mdef = METRICS.find((m2) => m2.id === metric);
+    const xl = `${lv.label}${lv.unit ? ` (${lv.unit})` : ""}`;
+    const sweepNote = document.getElementById("sw-state");
+    if (!mdef.sim) {
+      const pts = values.map((v) => { const s2 = E.staticReport(Object.assign({}, P, { [lever]: v })); const y = metric === "total" ? s2.totalKg : metric === "gap" ? s2.gapM * 100 : metric === "dz" ? s2.db.dz * 100 : metric === "cap" ? s2.st.capacityN : s2.pgMassKg * 1000; return [v, s2.G.feasible ? y : NaN]; });
+      lineChart(document.getElementById("sweepchart"), { series: [{ name: mdef.label, color: "var(--accent)", pts }], markers: true, xLabel: xl, yLabel: mdef.label, aria: "Sweep result", h: 260,
+        ref: metric === "total" ? P.max_mass_kg : metric === "cap" ? S.st.needN : undefined, refLabel: metric === "total" ? "mass limit" : "needed to lift the top in 1 g", ymin: metric === "dz" ? undefined : 0 });
+      document.getElementById("sweeplegend").innerHTML = ""; sweepNote.textContent = `${values.length} points, no simulation needed.`; return;
+    }
+    if (swWorker) swWorker.terminate();
+    swWorker = new Worker(workerURL);
+    const rows = [], alts = P.alts.slice(), t1 = performance.now();
+    const draw = () => {
+      const series = alts.map((al) => ({ name: `${al} km`, color: altColor(al), pts: rows.map((r) => [r.v, r.y[al]]) }));
+      lineChart(document.getElementById("sweepchart"), { series, markers: true, xLabel: xl, yLabel: mdef.label, aria: "Sweep result", h: 260, ymin: 0, ymax: metric === "frac" ? 100 : undefined,
+        ref: metric === "frac" ? P.p_req * 100 : metric === "frac" ? undefined : P.theta_req_deg, refLabel: metric === "frac" ? `${f(P.p_req * 100, 0)}% required` : `${P.theta_req_deg}° limit`, xmin: values[0], xmax: values[values.length - 1], yFmt: (y) => f(y, 1) });
+      document.getElementById("sweeplegend").innerHTML = series.map((s2) => `<span><i style="background:${s2.color}"></i>${s2.name}</span>`).join("");
+    };
+    swWorker.onmessage = (e) => {
+      const d = e.data;
+      if (d.kind === "progress") sweepNote.textContent = `Run ${d.done} of ${d.total}`;
+      else if (d.kind === "row") { rows.push(d.row); draw(); }
+      else if (d.kind === "done") { sweepNote.textContent = `${values.length * alts.length * 2} runs in ${f((performance.now() - t1) / 1000, 1)} s. Both yaw orientations; nominal start only.`; swWorker.terminate(); swWorker = null; }
+    };
+    sweepNote.textContent = "Starting";
+    swWorker.postMessage({ kind: "sweep", P: plainP(), alts, spread: 0, sweep: { lever, values, metric } });
+  });
+
+  // ------------------------------------------------------------- presets, copy, change loop
+  const applyPreset = (k) => { P = Object.assign({}, BASE, PRESETS[k]); syncControls(); changed(true); };
+  document.getElementById("p-rec").addEventListener("click", () => applyPreset("rec"));
+  document.getElementById("p-thick").addEventListener("click", () => applyPreset("thick"));
+  document.getElementById("p-old").addEventListener("click", () => applyPreset("old"));
+  document.getElementById("p-copy").addEventListener("click", () => {
+    const txt = JSON.stringify(P, null, 1);
+    const area = document.getElementById("copyarea"), ta = document.getElementById("copytext");
+    const btn = document.getElementById("p-copy");
+    const fallback = () => { ta.value = txt; area.hidden = false; ta.focus(); ta.select(); btn.textContent = "Select and copy below"; };
+    try { navigator.clipboard.writeText(txt).then(() => { btn.textContent = "Copied"; area.hidden = true; setTimeout(() => (btn.textContent = "Copy settings"), 1600); }, fallback); } catch (e) { fallback(); }
+  });
+  function changed(now) {
+    save();
+    renderStatic();
+    renderReq();
+    clearTimeout(simTimer);
+    document.querySelectorAll(".sim").forEach((el) => el.classList.add("stale"));
+    simTimer = setTimeout(startSim, now ? 0 : 450);
+  }
+  syncControls();
+  renderStatic();
+  startSim();
+})();
+</script>

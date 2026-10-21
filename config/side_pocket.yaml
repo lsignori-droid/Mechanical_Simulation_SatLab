@@ -1,0 +1,26 @@
+# Current side-pocket pantograph design (team, 7 Oct 2026). SI units unless the key says _deg, _km, _degps.
+# Same numbers as studies/side_pantograph.py build(12, 2.5, 0.6, 4): 12 stages, 96 mm links, 4 mm stack,
+# 2.5 kg main body, 0.6 kg top section, 550 km (the middle of the 510 to 590 km range).
+# Keys left out use the defaults in src/ggsim/config.py. Every value marked "assumed" in the team doc
+# (How Our Gravity Boom Works) is still a placeholder.
+orbit:      {alt_km: 550, inc_deg: 51.6}
+bus:        {mass_kg: 2.5, dims_m: [0.10, 0.10, 0.207], cm_offset_m: [0, 0, -0.01]}
+pantograph:
+  stages: 12
+  link_len_m: 0.096          # pin to pin (assumed); see the team doc on real link ends
+  link_w_m: 0.006
+  link_t_m: 0.0015           # (4 mm stack - 1 mm pin heads and washers) / 2
+  alpha_stow_deg: 80.00216   # N l cos(alpha) = 200 mm pocket
+  alpha_final_deg: 10
+  mount: custom
+  mount_z_m: -0.1065         # bottom of the pocket
+  mount_offset_m: [0.045, 0.0]
+  plane_yaw_deg: 90          # scissor plane on a side face
+  drag_area: links
+masses:     {tip_kg: 0.6, tip_dims_m: [0.10, 0.10, 0.020], tip_offset_m: [-0.045, 0.0, 0.0]}
+torques:    {gravity_gradient: true, aero: true, magnetic: true, srp: true}
+environment: {density_case: nominal, residual_dipole_Am2: [0.01, 0.0, 0.0], field_model: igrf}
+control:    {type: magnetorquer_pd, target: boom_up, m_max_Am2: 0.2, kp_orbit_mult: 2.0, kd_orbit_mult: 4.0}
+initial:    {euler321_deg: [10.0, 15.0, 195.0], rates_rel_lvlh_degps: [0.05, -0.05, 0.05]}
+outcomes:   {theta_req_deg: 10, p_req: 0.95, eval_delay_orbits: 3.0}
+run:        {orbits: 8, rtol: 1.0e-7, atol: 1.0e-9, max_step_s: 60, output_step_s: 60}

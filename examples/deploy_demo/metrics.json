@@ -1,0 +1,60 @@
+{
+ "eval_window_s": [
+  11167.624271252229,
+  116686.48542504458
+ ],
+ "captured": true,
+ "equilibrium": "tip_zenith",
+ "pointing_fraction": 0.15410861529712824,
+ "pointing_compliant": false,
+ "settled": "N/A (no damping or control modeled)",
+ "pitch_max_abs_deg": 38.92417903170755,
+ "pitch_rms_deg": 19.419543794422747,
+ "roll_max_abs_deg": 38.883101680722106,
+ "roll_rms_deg": 20.193016568984202,
+ "yaw_mean_rate_degps": 0.09544344378388465,
+ "yaw_spinning": true,
+ "yaw_max_abs_deg": null,
+ "boom_inplane_max_abs_deg": 38.77425022832218,
+ "boom_inplane_rms_deg": 27.65349865198658,
+ "boom_crosstrack_max_abs_deg": 4.629489965158045,
+ "boom_crosstrack_rms_deg": 2.937447521321873,
+ "tilt_max_deg": 38.95407984628866,
+ "tilt_rms_deg": 27.796057388223318,
+ "boom_inplane_period_min": 60.66146118898075,
+ "boom_crosstrack_period_min": 48.140723864897105,
+ "jacobi_J": 5.0496142098043207e-08,
+ "jacobi_separatrix": 4.2391848918619555e-07,
+ "jacobi_drift_rel": 3.472831618846271e-12,
+ "energy_guarantees_capture": true,
+ "total_mass_kg": 2.7714879999999997,
+ "pantograph_mass_kg": 0.071488,
+ "boom_beyond_face_m": 0.9694641710857138,
+ "I_deployed_principal": [
+  0.004081495260199783,
+  0.33118948386790636,
+  0.3311908987041061
+ ],
+ "I_stowed_principal": [
+  0.004127928065618471,
+  0.014787823350775327,
+  0.014835670992393779
+ ],
+ "orbit_period_min": 92.56040452087048,
+ "linear_pitch_period_min": 53.77225359559066,
+ "linear_roll_yaw_periods_min": [
+  4979.178652339064,
+  46.49551951698153
+ ],
+ "stability": {
+  "sigma1": 0.9876805254310932,
+  "sigma2": 0.9876720341278239,
+  "sigma3": 0.0003466465374957246,
+  "pitch_stable": true,
+  "roll_yaw_stable": true,
+  "region": "Lagrange"
+ },
+ "deploy_peak_squeeze_N_ideal": 0.059810949383119906,
+ "bus_rate_before_deploy_degps": 0.2074377378595591,
+ "bus_rate_after_deploy_degps": 0.09634571039098348
+}

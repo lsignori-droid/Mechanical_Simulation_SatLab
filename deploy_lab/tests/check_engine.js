@@ -58,4 +58,8 @@ check("metal link, pin and joint presets apply", pa.link_sy === 276e6 && pa.link
   "6061 " + pa.link_sy / 1e6 + " MPa, FS_u " + pa.FS_u + ", pin " + pa.pin_sy / 1e6 + " MPa, mu " + pa.mu_pin + " (" + pa.mu_lo + "-" + pa.mu_hi + ")");
 const pc = D.params({ mu_pin: 0.07 });
 check("explicit friction overrides the joint preset", pc.joint === "Custom" && pc.mu_pin === 0.07 && D.finalize(Object.assign({}, pc, { mu_pin: 0.4 })).mu_pin === 0.4, "joint " + pc.joint);
+// 10. breakaway: spring-independent resistance (pin clamp preload) stops a weak spring, a strong one starts
+const sim0 = (o) => D.simulate(D.params(o), { hmax: 0.5, record: 0, t_max: 5 });
+const weak = sim0({ pin_preload_N: 0.002, spring_F: 0.1 }), strong = sim0({ pin_preload_N: 0.002, spring_F: 1.0 });
+check("weak spring does not break away against pin preload", weak.outcome === "never_started" && strong.stopDeg < 77.7, "0.1 N: " + weak.outcome + ", 1 N: moved to " + strong.stopDeg.toFixed(2) + " deg");
 process.exit(fail ? 1 : 0);

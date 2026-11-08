@@ -508,6 +508,7 @@
       for (const b of S.bodies) { kin(b, a, p, o); qt += p.table_mu * b.m * G0 * Math.hypot(o.Ju, o.Jv); }
       S._table = qt;                        // resistive magnitude, applied with friction
     } else S._table = 0;
+    S._harness = (p.harness_N || 0) * l * Math.abs(c);   // constant drag at pin B (harness, wiper): resistive, applied with friction
     return { Q, extB, Fs, Fstop };
   }
 
@@ -522,7 +523,7 @@
     let q = 0;
     for (const j in fr.tq) q += fr.tq[j] * ((j === "A" || j === "B" || j === "C" || j === "D") ? 1 : 2);
     q += (fr.slotB + (fr.slotD || 0)) * S.p.pitch * Math.cos(a);
-    return q + (S._table || 0);
+    return q + (S._table || 0) + (S._harness || 0);
   }
 
   function frictionFrom(S, res, mu_pin, mu_slot) {
@@ -536,11 +537,33 @@
     return { tq, slotB: mu_slot * Math.abs(res.NB), slotD: S.top ? mu_slot * Math.abs(res.ND) : 0 };
   }
 
+  /* Largest resisting generalized force static friction can supply while the mechanism is held still
+   * (limit equilibrium): pin loads with alpha_ddot = 0, every joint at its static limit opposing motion in
+   * direction dir. Friction loads the pins, which raises friction, so this is a fixed point; if it keeps
+   * growing past the drive the mechanism is self-locking and holds. */
+  function holdCapacity(S, a, d, Qd, dir, muP, muS) {
+    S.dir = dir;
+    const need = Math.abs(Qd);
+    let f = { tq: {}, slotB: 0, slotD: 0 }, Q = 0, r = null;
+    for (let it = 0; it < 60; it++) {
+      r = sweep(S, a, 0, 0, f, d.extB, aBaseOrbit(S, a, 0, 0));
+      const f2 = frictionFrom(S, r, muP, muS), Q2 = frictionQ(S, a, f2);
+      f = f2;
+      if (Q2 >= need * (1 + 1e-9)) return { Qcap: Q2, holds: true, fr: f, res: r };
+      if (Math.abs(Q2 - Q) <= 1e-12 * need + 1e-300) { Q = Q2; break; }
+      Q = Q2;
+    }
+    return { Qcap: Q, holds: Q >= need, fr: f, res: r };
+  }
+
   /* alpha_ddot at a state, with friction iteration and stick-slip.
    * Returns {add, res (pin forces), fr, stuck, jam, Q parts}.
-   * At rest (|alpha_dot| < vth) the Coulomb stick test is: assume it slides in the drive direction with the
-   * STATIC coefficients (pin loads from the spring and inertia included); if the resulting acceleration does
-   * not point that way, or no sliding solution exists, it sticks. */
+   * At rest (|alpha_dot| < vth) the Coulomb stick test is limit equilibrium with the STATIC coefficients: hold the
+   * mechanism still (pin loads from the spring, gravity and preloads) and compare what static friction can resist
+   * with the drive. If it can resist it all, it sticks; otherwise it breaks away and slides with the KINETIC
+   * coefficients. Spring-independent resistance (pin preload, harness drag, bench table friction, gravity)
+   * is why a spring that is too weak never starts; in orbit with none of these, pin loads scale with the spring,
+   * so breakaway depends on the static mu and the geometry, not on the spring size. */
   function accel(S, a, ad, latched, Fscale) {
     const p = S.p;
     const d = drive(S, a, ad, latched, Fscale);
@@ -549,13 +572,13 @@
     const vth = 1e-5;
     if (Math.abs(ad) < vth) {
       const dTry = Math.sign(Qd) || -1;
-      const rs = solveFriction(S, a, ad, d, Qd, gm, dTry, p.mu_pin_s, p.mu_slot_s, S.frS || S.fr);
-      S.frS = rs.fr;
-      if (rs.jam || rs.add * dTry <= 0) {
-        S.fr = rs.fr;
-        return { add: -ad / 1e-3, res: rs.res, fr: rs.fr, stuck: true, Qd, Qf: rs.Qf, d, M: gm.M };
+      const h = holdCapacity(S, a, d, Qd, dTry, p.mu_pin_s, p.mu_slot_s);
+      if (h.holds || !(Math.abs(Qd) > 0)) {
+        S.fr = null;
+        return { add: -ad / 1e-3, res: h.res, fr: h.fr, stuck: true, Qd, Qf: -Qd, Qcap: h.Qcap, d, M: gm.M };
       }
       S.dir = dTry;
+      S.fr = null;                 // breakaway: start the kinetic solve fresh (continuation from mu = 0)
     }
     const dir = Math.abs(ad) >= vth ? Math.sign(ad) : S.dir;
     S.dir = dir;
@@ -1001,7 +1024,7 @@
       Qg += offloadQ(Sw, a);
       const TL = Math.max(Qg, 0);
       const fw = fricAt(Sw, a), fn = Sn === Sw ? fw : fricAt(Sn, a);
-      const HY = (p.hyst_frac || 0) * Qs, HA = (p.harness_N || 0) * lc;
+      const HY = (p.hyst_frac || 0) * Qs, HA = 0;   // harness drag is already inside fw.Qf (frictionQ), same factors as friction
       let mE, mN;
       if (fw.lock || !(Qs > 0)) { mE = -1; mN = -1; }
       else {

@@ -272,3 +272,37 @@ Set `run.method` to change the integrator.
 - Scissor structures with pivots modeled as zero-bending-stiffness connections (Hiroshima University):
   https://hiroshima.repo.nii.ac.jp/records/2006548
 - CubeSat Design Specification Rev 14.1 (mass, CG, envelope limits).
+
+## v0.6 models (7 Nov 2026)
+
+**Orbit.** `orbit.model: j2` integrates r'' = -mu r / r^3 + a_J2 once per run (DOP853, rtol 1e-11) and serves r(t),
+v(t) from dense output; LVLH, the field table and the density table all follow it. Check: node drift -4.64 deg/day
+against the secular formula -4.63 (550 km, 51.6 deg). The Jacobi integral is not conserved with J2 or eccentricity,
+so `energy_guarantees_capture` is reported only for the circular orbit. `tle` uses SGP4 (TEME treated as inertial).
+
+**Density.** `density_model: msis` evaluates NRLMSIS 2.1 (pymsis) at the geodetic position every 60 s along the
+orbit, with F10.7, its 81-day mean and Ap from `space_weather` (low 80, mid 100, high 130, storm 130 with Ap 200)
+or explicit numbers, and interpolates linearly in time.
+
+**Panel aerodynamics.** Each box face is split into 6 x 6 sub-panels. For each flow direction on a 5 deg grid,
+a sub-panel facing the flow is lit unless a ray toward the oncoming flow hits another box. Lit sub-panels get the
+Schaaf-Chambre hyperthermal model with accommodation sigma: C_n = 2 (2 - sigma) g^2 + sigma sqrt(pi) g / s_w,
+C_t = 2 sigma g sqrt(1 - g^2), s_w = V / sqrt(2 k T_w / m). Per-box force and moment tables are interpolated
+bilinearly; used for the fixed (deployed) shape, flat boxes during deployment.
+
+**Hysteresis rods.** Flatley-Henretty: B_lim = (2 Bs / pi) atan(k (H -/+ Hc)), k = tan(pi Br / (2 Bs)) / Hc,
+dB/dH = ((B - B_other) / (B_this - B_other))^2 dB_this/dH, H = (B_body . rod axis) / mu0,
+dH/dt from dB_I/dt along the orbit and -omega x B_B. One state per rod; torque (B V / mu0) axis x B_B.
+
+**Thermal bending.** In sunlight the boom curves away from the Sun with curvature alpha dT / d, d the boom depth
+in the Sun direction (scissor width l sin alpha in plane, two link thicknesses out of plane); the tip mass moves
+kappa L^2 / 2 sin(Sun-boom angle), which changes the inertia used for the gravity-gradient torque and the
+dynamics. A first-order lag (tau) smooths eclipse transitions. This is a bound: dT is an input.
+
+**Reliability.** Clopper-Pearson one-sided lower bound on the pass fraction (scipy beta); 59 / 299 failure-free
+independent runs demonstrate 95% / 99% at 95% confidence.
+
+**Verification added.** LGVI reference (Lee, Leok, McClamroch 2005) agrees with DOP853 to 0.05 deg over 3 orbits
+with bounded Jacobi error; Basilisk 2.12 agrees to 0.05 deg in gravity-gradient libration of the rigid deployed
+prototype over 3 orbits. With a residual dipole in an axial-dipole field, pitch and roll agree to 0.15 deg over
+0.05 orbit but the yaw spin (yaw inertia only 0.006 kg m^2) differs by about 2.5%; the cause is not found yet.

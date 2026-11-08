@@ -6,7 +6,8 @@ magnetorquer PD (0.2 A m^2, kp 2n, kd 4n), boom up.
 
 Because single runs are chaotic (diagnostic E02), every case is a spread: the nominal start plus three
 randomly perturbed starts (Euler angles +-3 deg, rates +-0.02 deg/s, 1 sigma), each with the scissor
-plane face-on and edge-on to the flow: 8 runs per case.
+plane face-on and edge-on to the flow. v0.6: 30 starts x 2 yaws = 60 runs per case by default (--seeds), enough
+for a 95%-confidence claim of 95% reliability with no failures; 8 runs (the v0.5 spread) only demonstrate 69%.
 
 Residual-dipole cases: 0.01 A m^2 (proposed requirement), 0.05, 0.1 (flight-like, SNAP-1 / RAX-1),
 and 0.1 with 80% of it cancelled by the controller (dipole known to 20%).
@@ -30,13 +31,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "src"))
 import side_pantograph as SP  # noqa: E402
 from ggsim import sim  # noqa: E402
+from ggsim.reliability import lower_bound  # noqa: E402
 
 DESIGN = dict(N=12, body=2.5, top=0.6, stack=4)
 ALTS = [510.0, 550.0, 590.0]
 DENSITY = ["nominal", "high"]
 DIPOLE = {"0.01 (requirement)": (0.01, 0.0), "0.05": (0.05, 0.0), "0.1 (flight-like)": (0.1, 0.0),
           "0.1, 80% cancelled": (0.1, 0.08)}
-SEEDS = [0, 1, 2, 3]
+SEEDS = list(range(30))
 YAWS = [0.0, 90.0]
 OUT = HERE / "results" / "alt_510_590.json"
 # --req: what residual dipole the design needs (follow-up, 510 and 590 km only)
@@ -73,7 +75,8 @@ def summary(rows):
         out.append({"alt": alt, "density": dens, "dipole": dk, "runs": len(rs),
                     "rms_median": float(np.median(rms)), "rms_min": float(rms.min()), "rms_max": float(rms.max()),
                     "frac10_min": float(fr.min()), "compliant": int(sum(r["compliant"] for r in rs)),
-                    "duty_mean": float(np.mean([r["duty"] for r in rs]))})
+                    "duty_mean": float(np.mean([r["duty"] for r in rs])),
+                    "reliability_95": lower_bound(len(rs), int(sum(r["compliant"] for r in rs)))})
     return out
 
 
@@ -81,15 +84,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--summary", action="store_true")
+    ap.add_argument("--seeds", type=int, default=30, help="random starts per case (x2 yaws)")
     ap.add_argument("--req", action="store_true", help="residual-dipole requirement sweep at 510 and 590 km")
     a = ap.parse_args()
+    global SEEDS
+    SEEDS = list(range(a.seeds))
     out = OUT_REQ if a.req else OUT
     if a.summary:
         d = json.load(open(out))
         for s in d["summary"]:
             print(f"{s['alt']:.0f} km {s['density']:8s} {s['dipole']:20s} RMS median {s['rms_median']:5.2f} "
                   f"(range {s['rms_min']:.2f}-{s['rms_max']:.2f}) deg, worst time within 10 deg {s['frac10_min']:.0%}, "
-                  f"compliant {s['compliant']}/{s['runs']}, duty {s['duty_mean']:.0%}")
+                  f"compliant {s['compliant']}/{s['runs']}" + (f" (>= {s['reliability_95']:.0%} at 95% confidence)" if "reliability_95" in s else "") + f", duty {s['duty_mean']:.0%}")
         return
     if a.req:
         jobs = [(alt, dens, dk, seed, yaw) for alt in (510.0, 590.0) for dens in DENSITY for dk in REQ if dk != "0.01 (requirement)"

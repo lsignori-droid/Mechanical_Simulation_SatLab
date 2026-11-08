@@ -1,0 +1,398 @@
+{
+ "schema_version": 1,
+ "generated_by": "ggsim 0.5.0",
+ "generated_utc": "2026-10-21T16:17:03Z",
+ "source_config": "config/side_pocket.yaml",
+ "units": "SI (m, kg, kg m^2, deg where the key says _deg); frame B = bus frame = Fusion world",
+ "geometry": {
+  "stages": 12,
+  "link_len_m": 0.096,
+  "link_w_m": 0.006,
+  "link_t_m": 0.0015,
+  "pin_d_m": 0.002,
+  "alpha_stow_deg": 80.00216,
+  "alpha_final_deg": 10.0,
+  "R_PB": [
+   [
+    6.123233995736766e-17,
+    -1.0,
+    0.0
+   ],
+   [
+    1.0,
+    6.123233995736766e-17,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "root_m": [
+   0.045,
+   0.0,
+   -0.1065
+  ],
+  "plane_yaw_deg": 90.0,
+  "mount_tilt_deg": [
+   0.0,
+   0.0
+  ],
+  "tip_dims_m": [
+   0.1,
+   0.1,
+   0.02
+  ],
+  "tip_offset_m": [
+   -0.045,
+   0.0,
+   0.0
+  ],
+  "bus_dims_m": [
+   0.1,
+   0.1,
+   0.207
+  ],
+  "bus_center_m": [
+   0.0,
+   0.0,
+   -0.01
+  ],
+  "clearance_m": 0.0005,
+  "material": "Al6061"
+ },
+ "masses": {
+  "bus_kg": 2.5,
+  "tip_kg": 0.6,
+  "pin_kg": 0.0005,
+  "n_pins": 38,
+  "link_density_kg_m3": 2700.0,
+  "base_point_kg": 0.0,
+  "sim_link_kg": 0.0031244666666666665,
+  "sim_pantograph_kg": 0.0749872
+ },
+ "fusion_parameters": [
+  {
+   "name": "stages",
+   "expression": "12",
+   "unit": "",
+   "comment": "pantograph.stages"
+  },
+  {
+   "name": "link_len",
+   "expression": "96 mm",
+   "unit": "mm",
+   "comment": "pantograph.link_len_m, pin to pin"
+  },
+  {
+   "name": "link_w",
+   "expression": "6 mm",
+   "unit": "mm",
+   "comment": "pantograph.link_w_m, in-plane width"
+  },
+  {
+   "name": "link_t",
+   "expression": "1.5 mm",
+   "unit": "mm",
+   "comment": "pantograph.link_t_m, out-of-plane thickness"
+  },
+  {
+   "name": "pin_d",
+   "expression": "2 mm",
+   "unit": "mm",
+   "comment": "pantograph.pin_d_m"
+  },
+  {
+   "name": "alpha_stow",
+   "expression": "80.00216 deg",
+   "unit": "deg",
+   "comment": "pantograph.alpha_stow_deg, from the extension axis"
+  },
+  {
+   "name": "alpha_final",
+   "expression": "10 deg",
+   "unit": "deg",
+   "comment": "pantograph.alpha_final_deg"
+  },
+  {
+   "name": "bus_x",
+   "expression": "100 mm",
+   "unit": "mm",
+   "comment": "bus.dims_m[0]"
+  },
+  {
+   "name": "bus_y",
+   "expression": "100 mm",
+   "unit": "mm",
+   "comment": "bus.dims_m[1]"
+  },
+  {
+   "name": "bus_z",
+   "expression": "207 mm",
+   "unit": "mm",
+   "comment": "bus.dims_m[2]"
+  },
+  {
+   "name": "tip_x",
+   "expression": "100 mm",
+   "unit": "mm",
+   "comment": "masses.tip_dims_m[0] (top section)"
+  },
+  {
+   "name": "tip_y",
+   "expression": "100 mm",
+   "unit": "mm",
+   "comment": "masses.tip_dims_m[1]"
+  },
+  {
+   "name": "tip_z",
+   "expression": "20 mm",
+   "unit": "mm",
+   "comment": "masses.tip_dims_m[2]"
+  },
+  {
+   "name": "bus_mass_kg",
+   "expression": "2.5",
+   "unit": "",
+   "comment": "bus.mass_kg (sets the placeholder bus density)"
+  },
+  {
+   "name": "tip_mass_kg",
+   "expression": "0.6",
+   "unit": "",
+   "comment": "masses.tip_kg (sets the placeholder top-section density)"
+  },
+  {
+   "name": "pin_mass_kg",
+   "expression": "0.0005",
+   "unit": "",
+   "comment": "pantograph.pin_mass_kg, pin + heads + washers"
+  },
+  {
+   "name": "link_density",
+   "expression": "2700",
+   "unit": "",
+   "comment": "kg/m^3, Al6061"
+  }
+ ],
+ "expected_massprops": {
+  "stowed": {
+   "alpha_deg": 80.00216,
+   "mass_kg": 3.1749872000000003,
+   "cm_m": [
+    0.0010628149933958793,
+    0.0,
+    0.011531554891525918
+   ],
+   "I_cm_kgm2": [
+    [
+     0.018094330010803832,
+     -3.4175101152359284e-21,
+     6.084622809684943e-05
+    ],
+    [
+     -3.4175101152359284e-21,
+     0.018186780526698695,
+     0.0
+    ],
+    [
+     6.084622809684943e-05,
+     0.0,
+     0.0053708258945292745
+    ]
+   ],
+   "tip_center_m": [
+    0.0,
+    0.0,
+    0.1034999309431376
+   ],
+   "groups": {
+    "bus": {
+     "mass_kg": 2.5,
+     "cm_m": [
+      0.0,
+      0.0,
+      -0.01
+     ],
+     "I_cm_kgm2": [
+      [
+       0.011010208333333334,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.011010208333333334,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0041666666666666675
+      ]
+     ]
+    },
+    "pantograph": {
+     "mass_kg": 0.0749872,
+     "cm_m": [
+      0.04500000000000002,
+      0.0,
+      -0.006500034528431214
+     ],
+     "I_cm_kgm2": [
+      [
+       0.00030581151670455557,
+       -3.417510115235928e-21,
+       -5.293955920339377e-23
+      ],
+      [
+       -3.417510115235928e-21,
+       0.0002499993410206712,
+       0.0
+      ],
+      [
+       -5.293955920339377e-23,
+       0.0,
+       5.589653628388426e-05
+      ]
+     ]
+    },
+    "tip": {
+     "mass_kg": 0.6,
+     "cm_m": [
+      0.0,
+      0.0,
+      0.1034999309431376
+     ],
+     "I_cm_kgm2": [
+      [
+       0.0005200000000000001,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0005200000000000001,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.001
+      ]
+     ]
+    }
+   }
+  },
+  "deployed": {
+   "alpha_deg": 10.0,
+   "mass_kg": 3.1749872000000003,
+   "cm_m": [
+    0.0010628149933958793,
+    0.0,
+    0.1991659734003224
+   ],
+   "I_cm_kgm2": [
+    [
+     0.5562659731532683,
+     -1.0375059491146361e-22,
+     -0.0008826929396532592
+    ],
+    [
+     -1.0375059491146361e-22,
+     0.5564125414690484,
+     0.0
+    ],
+    [
+     -0.0008826929396532592,
+     0.0,
+     0.005316708094643947
+    ]
+   ],
+   "tip_center_m": [
+    0.0,
+    0.0,
+    1.0379985314700637
+   ],
+   "groups": {
+    "bus": {
+     "mass_kg": 2.5,
+     "cm_m": [
+      0.0,
+      0.0,
+      -0.01
+     ],
+     "I_cm_kgm2": [
+      [
+       0.011010208333333334,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.011010208333333334,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0041666666666666675
+      ]
+     ]
+    },
+    "pantograph": {
+     "mass_kg": 0.0749872,
+     "cm_m": [
+      0.04500000000000002,
+      0.0,
+      0.4607492657350317
+     ],
+     "I_cm_kgm2": [
+      [
+       0.008044656900309416,
+       -1.0375059491146357e-22,
+       -2.117582368135751e-22
+      ],
+      [
+       -1.0375059491146357e-22,
+       0.00804296252451088,
+       0.0
+      ],
+      [
+       -2.117582368135751e-22,
+       0.0,
+       1.7787363985357192e-06
+      ]
+     ]
+    },
+    "tip": {
+     "mass_kg": 0.6,
+     "cm_m": [
+      0.0,
+      0.0,
+      1.0379985314700637
+     ],
+     "I_cm_kgm2": [
+      [
+       0.0005200000000000001,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0005200000000000001,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.001
+      ]
+     ]
+    }
+   }
+  }
+ },
+ "notes": []
+}

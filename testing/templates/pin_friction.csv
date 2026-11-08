@@ -1,0 +1,4 @@
+radial_load_N,pulley_radius_m,pin_radius_m,breakaway_force_N,sliding_force_N,orientation,lubricant,note
+0.10,0.010,0.0015,0.0050,0.0044,xy,none,example row - replace with measurements
+0.10,0.010,0.0015,0.0052,0.0045,xy,none,example row - replace with measurements
+0.50,0.010,0.0015,0.0240,0.0210,xy,none,example row - replace with measurements

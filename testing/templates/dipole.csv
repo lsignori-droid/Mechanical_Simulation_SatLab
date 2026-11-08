@@ -1,0 +1,5 @@
+distance_m,ux,uy,uz,dBx_nT,dBy_nT,dBz_nT,note
+0.40,1,0,0,62.5,0.4,-0.3,"example: u = unit vector from spacecraft to sensor in BODY axes, dB = field minus background in BODY axes"
+0.40,0,1,0,0.2,-15.6,0.1,example row
+0.40,0,0,1,-0.1,0.3,-15.4,example row
+0.40,-1,0,0,62.1,-0.2,0.2,example row

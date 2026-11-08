@@ -1,5 +1,6 @@
 """Command line: `ggsim run CONFIG [--set key=value ...] [--out DIR]`, `ggsim screen [CONFIG]`,
-`ggsim modes [CONFIG]` and `ggsim budget [CONFIG]`."""
+`ggsim modes [CONFIG]`, `ggsim budget [CONFIG]`, `ggsim export-cad [CONFIG]` and
+`ggsim compare-cad CAD_MASSPROPS`."""
 from __future__ import annotations
 
 import argparse
@@ -100,6 +101,36 @@ def cmd_budget(args):
             json.dump(b, fh, indent=1, default=_jsonable)
 
 
+def cmd_export_cad(args):
+    from . import cad
+    cfg = config.load(args.config, config.parse_set(args.set))
+    doc = cad.export_params(cfg, args.config)
+    path = cad.write_json(doc, args.out)
+    g, e = doc["geometry"], doc["expected_massprops"]
+    print(f"{g['stages']} stages, {1e3 * g['link_len_m']:.4g} mm links, alpha {g['alpha_stow_deg']:.4g} deg stowed / "
+          f"{g['alpha_final_deg']:.4g} deg deployed; total {e['stowed']['mass_kg']:.4f} kg")
+    for n in doc["notes"]:
+        print(f"note: {n}")
+    print(f"wrote {path}  (run fusion/GGSimBoom in Fusion and pick this file)")
+
+
+def cmd_compare_cad(args):
+    import json
+    from . import cad
+    with open(args.massprops) as fh:
+        mp = json.load(fh)
+    expected = None
+    if args.config:
+        cfg = config.load(args.config, config.parse_set(args.set))
+        expected = cad.export_params(cfg, args.config)["expected_massprops"]
+    text, ok = cad.compare_report(mp, expected)
+    src = args.config or mp.get("params_file") or "the params the CAD was built from"
+    print(f"Fusion mass properties ({args.massprops}) vs sim ({src})\n")
+    print(text)
+    if args.strict and not ok:
+        raise SystemExit(1)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="ggsim")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -123,6 +154,17 @@ def main(argv=None):
     b.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     b.add_argument("--out", default=None)
     b.set_defaults(func=cmd_budget)
+    x = sub.add_parser("export-cad", help="write cad_params.json for the Fusion script (fusion/GGSimBoom)")
+    x.add_argument("config", nargs="?", default=None)
+    x.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    x.add_argument("--out", default="cad/cad_params.json")
+    x.set_defaults(func=cmd_export_cad)
+    c = sub.add_parser("compare-cad", help="compare Fusion mass properties (cad_massprops.json) with the sim")
+    c.add_argument("massprops")
+    c.add_argument("--config", default=None, help="compare against this config instead of the one the CAD was built from")
+    c.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    c.add_argument("--strict", action="store_true", help="exit 1 when outside tolerance")
+    c.set_defaults(func=cmd_compare_cad)
     a = p.parse_args(argv)
     try:
         a.func(a)

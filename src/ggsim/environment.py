@@ -145,3 +145,44 @@ def wind_I(r_I, v_I, corotation=True):
     if not corotation:
         return v_I
     return np.array([v_I[0] + WE * r_I[1], v_I[1] - WE * r_I[0], v_I[2]])       # v - (WE z) x r
+
+
+# ---------------------------------------------------------------- v0.6: NRLMSIS 2.1 along the orbit
+# Space-weather cases for a 2027-28 flight. NASA's Oct 2026 solar-cycle forecast puts the smoothed F10.7 at
+# 118.5 (Nov 2026), 97.6 (Dec 2027) and 83.1 (Dec 2028); "storm" is a severe geomagnetic storm (Ap 200) at
+# F10.7 130. Override with environment.f107 / f107a / ap numbers.
+SPACE_WEATHER = {"low": (80.0, 80.0, 8.0), "mid": (100.0, 100.0, 10.0), "high": (130.0, 130.0, 15.0),
+                 "storm": (130.0, 130.0, 200.0)}
+_RE_EQ, _FLAT = 6378.137e3, 1.0 / 298.257223563
+
+
+def msis_density_table(orbit, t_grid, epoch, f107=100.0, f107a=100.0, ap=10.0, version=2.1):
+    """Total mass density (kg/m^3) from NRLMSIS 2.1 (pymsis) at the spacecraft position for each time.
+    Earth-fixed position = inertial rotated by -WE t; geodetic altitude from the WGS84 ellipsoid."""
+    from pymsis import msis
+    t_grid = np.asarray(t_grid, float)
+    R = np.array([orbit.state(t)[0] for t in t_grid])
+    th = WE * t_grid
+    x = np.cos(th) * R[:, 0] + np.sin(th) * R[:, 1]
+    y = -np.sin(th) * R[:, 0] + np.cos(th) * R[:, 1]
+    z = R[:, 2]
+    rn = np.linalg.norm(R, axis=1)
+    lat_c = np.arcsin(z / rn)
+    lat_g = np.arctan(np.tan(lat_c) / (1 - _FLAT) ** 2)
+    r_surf = _RE_EQ * (1 - _FLAT * np.sin(lat_c) ** 2)
+    alt_km = (rn - r_surf) / 1e3
+    lon = np.degrees(np.arctan2(y, x))
+    d0 = np.datetime64(_dt.datetime.fromisoformat(str(epoch)))
+    dates = d0 + (t_grid * 1e3).astype("timedelta64[ms]")
+    n = len(t_grid)
+    out = msis.calculate(dates, lon, np.degrees(lat_g), alt_km, f107s=np.full(n, f107), f107as=np.full(n, f107a),
+                         aps=np.full((n, 7), ap), version=version)
+    return np.asarray(out)[:, 0], alt_km
+
+
+def space_weather(e: dict):
+    """(F10.7, F10.7 81-day mean, Ap) from environment.space_weather (case name) or explicit numbers."""
+    f, fa, ap = SPACE_WEATHER[e.get("space_weather", "mid")]
+    return (float(e["f107"]) if e.get("f107") is not None else f,
+            float(e["f107a"]) if e.get("f107a") is not None else fa,
+            float(e["ap"]) if e.get("ap") is not None else ap)

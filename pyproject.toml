@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ggsim"
-version = "0.5.0"
+version = "0.6.0"
 description = "Gravity-gradient boom (pantograph) attitude simulator for a 2U CubeSat, CMU 18-873"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,11 +13,14 @@ dependencies = [
   "scipy>=1.11",
   "matplotlib>=3.8",
   "pyyaml>=6.0",
+  "ppigrf>=2.0",            # IGRF-14 field (environment.field_model: igrf, the default)
+  "pymsis>=0.10",           # NRLMSIS 2.1 along the orbit (environment.density_model: msis), v0.6
 ]
 
 [project.optional-dependencies]
-atmosphere = ["pymsis>=0.10"]
-dev = ["pytest>=8.0"]
+tle = ["sgp4>=2.20"]                      # orbit.model: tle
+crosscheck = ["bsk>=2.12"]                # studies/basilisk_crosscheck.py (Basilisk)
+dev = ["pytest>=8.0", "hypothesis>=6.0", "pint>=0.23", "SALib>=1.4", "sgp4>=2.20"]
 notebook = ["jupyterlab>=4.0"]
 
 [project.scripts]

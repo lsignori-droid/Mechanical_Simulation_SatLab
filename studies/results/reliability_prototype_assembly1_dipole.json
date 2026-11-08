@@ -1,0 +1,1798 @@
+{
+ "summary": {
+  "config": "config/prototype_assembly1.yaml",
+  "runs": 59,
+  "errors": 0,
+  "compliant": 42,
+  "captured": 59,
+  "runs_with_inversion": 0,
+  "reliability_95_compliant": 0.5997091228472267,
+  "reliability_95_captured": 0.9504923901117731,
+  "runs_needed_99": 299,
+  "tilt_rms_deg_median": 2.1471381293814717,
+  "tilt_rms_deg_p95": 19.455756625267625,
+  "options": {
+   "dipole": [
+    0.001,
+    0.1
+   ],
+   "space_weather": "mid",
+   "capture": false,
+   "orbits": 8,
+   "set": []
+  },
+  "minutes": 16.37505505482356
+ },
+ "runs": [
+  {
+   "seed": 1,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.0294305030429078,
+   "tilt_max_deg": 2.090015175802912,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.0015151628154482255,
+    -0.00042088358807618534,
+    -0.0019742483180675615
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 27.120418787002563,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 2,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 4.190984027319943,
+   "tilt_max_deg": 8.514977435458567,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.01565101443429354,
+    -0.009939628352864332,
+    -0.004621121530821922
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 39.82315111160278,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 3,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.060466469636179,
+   "tilt_max_deg": 2.4341935139362767,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.0006723934617106132,
+    0.001430640488571586,
+    -0.002467120729791066
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 23.582001209259033,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 4,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 4.211940953049978,
+   "tilt_max_deg": 7.215126005732072,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.008688078392816566,
+    -0.01392768520788625,
+    0.0034105218394545776
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 31.797898769378662,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 5,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 2.8306628492779575,
+   "tilt_max_deg": 6.251796806482044,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.007290904221240225,
+    0.00502784626185633,
+    0.0030233286820703763
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 25.300265789031982,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 6,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 27.51313265340268,
+   "tilt_max_deg": 53.70615312992717,
+   "pointing_fraction": 0.33820459290187893,
+   "residual_dipole_Am2": [
+    0.06202276381015844,
+    0.015517360541002492,
+    -0.04390478780718048
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 48.5105938911438,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 7,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 0.9603579903291296,
+   "tilt_max_deg": 1.8032421355300658,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.002358049848262463,
+    -6.44825610798061e-05,
+    -0.0019264044609654859
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 22.405337810516357,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 8,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 28.174529180089472,
+   "tilt_max_deg": 58.69313590755897,
+   "pointing_fraction": 0.22129436325678498,
+   "residual_dipole_Am2": [
+    -0.02711072425210368,
+    -0.015866999920556926,
+    0.07942348761989233
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 69.91899728775024,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 9,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 0.8533292951555916,
+   "tilt_max_deg": 1.7059991398441703,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.0009661594281409917,
+    -0.0014886379855077745,
+    -0.001199690094925533
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 21.480598211288452,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 10,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 5.61420107466553,
+   "tilt_max_deg": 10.165559315519795,
+   "pointing_fraction": 0.9958246346555324,
+   "residual_dipole_Am2": [
+    -0.0017283262445486594,
+    -0.014176453415699376,
+    0.018022025548694726
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 34.36289668083191,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 11,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.3857663410469665,
+   "tilt_max_deg": 2.84541211226557,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.004981102222599138,
+    -0.0021415376476346505,
+    -0.0012311828818676572
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 32.41487455368042,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 12,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.3185317274428399,
+   "tilt_max_deg": 2.5994996414003886,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.003010415698460443,
+    0.004714512625233796,
+    -0.0017394974899137116
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 29.444552898406982,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 13,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 2.101007216044289,
+   "tilt_max_deg": 4.34730599372378,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.006466940752057814,
+    0.003285283411729529,
+    0.003671452283906932
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 30.059443712234497,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 14,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 16.407297642930793,
+   "tilt_max_deg": 27.841374938197962,
+   "pointing_fraction": 0.30062630480167013,
+   "residual_dipole_Am2": [
+    -0.03943027767488355,
+    0.060249535255915455,
+    -0.04898936738003142
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 45.036043882369995,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 15,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.146221847015325,
+   "tilt_max_deg": 2.445562718349707,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.0025716193576924597,
+    -0.002491401030708401,
+    5.2188717287507265e-05
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 26.84007978439331,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 16,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 4.3588906326337735,
+   "tilt_max_deg": 8.410515543727534,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.01179909106105793,
+    -0.00795675580939758,
+    0.014673933280759171
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 30.565593004226685,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 17,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.027516200067584,
+   "tilt_max_deg": 2.1394447144388162,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.0012139203785494655,
+    0.0005100613936725981,
+    -0.0009401496301055241
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 22.234814643859863,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 18,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.6358115162290405,
+   "tilt_max_deg": 3.371033745283416,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.003262533937587629,
+    0.00519007705823217,
+    0.0023520452842079554
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 23.68017578125,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 19,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 0.9580265186398487,
+   "tilt_max_deg": 2.3833828989636867,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.0011093757437085161,
+    0.00021532765688245825,
+    4.237797838017083e-06
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 21.496716499328613,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 20,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.0290940443427592,
+   "tilt_max_deg": 2.170385511936914,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.000832754262053384,
+    0.0015949035786554109,
+    -0.0002997579349414332
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 22.230814456939697,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 21,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.3315946744205471,
+   "tilt_max_deg": 2.955092385990896,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.001850471850110667,
+    -0.0012563102304029264,
+    0.004570524640763638
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 23.640966653823853,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 22,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 3.1486898587657604,
+   "tilt_max_deg": 8.388863809105839,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.01472390514673626,
+    0.0029247605437004672,
+    0.0023125270805231845
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 28.384058475494385,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 23,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.1466970846897035,
+   "tilt_max_deg": 2.1890591059964755,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.002667202765740942,
+    9.32475208812911e-05,
+    -0.0014869179201307248
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 24.218231439590454,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 24,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 0.899613150678034,
+   "tilt_max_deg": 1.8805447816038479,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.0011083819756401482,
+    -0.0005057291637203758,
+    -0.0009647129224843172
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 21.776434898376465,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 25,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 2.5415448522170356,
+   "tilt_max_deg": 5.768236042680848,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.0068640957607490425,
+    0.004026191082626633,
+    -0.01253893019270173
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 26.79144787788391,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 26,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 3.4129437527966067,
+   "tilt_max_deg": 6.93973850719885,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.005169957589801025,
+    -0.006653178276223364,
+    0.014338071041767797
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 26.878177404403687,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 27,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.0140046637109694,
+   "tilt_max_deg": 2.3858586412841767,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -4.491372882190108e-05,
+    -0.0011820449948689922,
+    0.0012652597791998738
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 22.963431119918823,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 28,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 10.424555364972825,
+   "tilt_max_deg": 21.226775629647072,
+   "pointing_fraction": 0.5845511482254697,
+   "residual_dipole_Am2": [
+    -0.027224688442536966,
+    -0.011132298809993226,
+    -0.042299526423674315
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 65.52674150466919,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 29,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 0.8805504072346845,
+   "tilt_max_deg": 2.016221759856496,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.000426828664108466,
+    -0.0011610726582438342,
+    -0.0013070702992644637
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 22.260140419006348,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 30,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.0480699770362594,
+   "tilt_max_deg": 1.8214007298653747,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.0030823915540598426,
+    -0.0008059023102473271,
+    -0.002711326739435922
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 33.40668797492981,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 31,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.77608555092352,
+   "tilt_max_deg": 3.3684917027017427,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.006412046628199575,
+    -0.004196861729818513,
+    0.000102360635156026
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 25.912856578826904,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 32,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 2.787506569490354,
+   "tilt_max_deg": 6.532812021508802,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.010843401554636966,
+    -0.0018212391734101674,
+    0.00033531453699001796
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 31.49640440940857,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 33,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 6.107356132967021,
+   "tilt_max_deg": 10.619579505254382,
+   "pointing_fraction": 0.9832985386221295,
+   "residual_dipole_Am2": [
+    -0.0006779931699117913,
+    -0.021257020801141426,
+    0.014121320215261834
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 37.87309384346008,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 34,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 4.3577039554295425,
+   "tilt_max_deg": 7.127837643298997,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.00984968319126195,
+    0.005104194348820464,
+    -0.026530503323751328
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 30.75387978553772,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 35,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 17.002215308420244,
+   "tilt_max_deg": 37.87466125982388,
+   "pointing_fraction": 0.3068893528183716,
+   "residual_dipole_Am2": [
+    0.06046291726587079,
+    -0.027867202912488946,
+    -0.00657351535416642
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 47.45784139633179,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 36,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 0.9889284452352134,
+   "tilt_max_deg": 2.0973651805766726,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.0012788578631043074,
+    0.00032848727347526693,
+    0.0005529936545361823
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 22.639060735702515,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 37,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 9.592434274124244,
+   "tilt_max_deg": 19.162391254529062,
+   "pointing_fraction": 0.6304801670146137,
+   "residual_dipole_Am2": [
+    -0.03418608379718406,
+    0.009413151035154894,
+    -0.035772450491062355
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 39.313772678375244,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 38,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 15.648576325589046,
+   "tilt_max_deg": 30.032135868852766,
+   "pointing_fraction": 0.3945720250521921,
+   "residual_dipole_Am2": [
+    0.015347082100970178,
+    -0.062064539792757646,
+    -0.004013344902318334
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 56.346864461898804,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 39,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 10.441769609769754,
+   "tilt_max_deg": 17.97827812958414,
+   "pointing_fraction": 0.5302713987473904,
+   "residual_dipole_Am2": [
+    0.017262762369673997,
+    -0.021806665755391818,
+    -0.021262880230913182
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 41.94330334663391,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 40,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 11.339204373131967,
+   "tilt_max_deg": 20.90393628393462,
+   "pointing_fraction": 0.5281837160751566,
+   "residual_dipole_Am2": [
+    0.03334182385348934,
+    0.02216229342834902,
+    -0.02631847286009403
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 34.53819227218628,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 41,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.9984332024409528,
+   "tilt_max_deg": 3.7986733214329167,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.0038833949211100048,
+    -0.0051617498097949206,
+    0.00680778916292597
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 26.159433126449585,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 42,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 27.99468971490009,
+   "tilt_max_deg": 60.29024157028669,
+   "pointing_fraction": 0.3444676409185804,
+   "residual_dipole_Am2": [
+    -0.06468031096729873,
+    -0.008048511133969977,
+    0.05665061501265974
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 52.89586687088013,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 43,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.8582723080727674,
+   "tilt_max_deg": 3.9159321843387507,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.004635223876367504,
+    -0.00035072171017180604,
+    0.006550463415610404
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 27.09507441520691,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 44,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.1381823580767034,
+   "tilt_max_deg": 2.256149726231762,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.0039568544037283946,
+    -0.0010842839987287827,
+    -0.0028963442049037597
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 25.134242296218872,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 45,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 2.1471381293814717,
+   "tilt_max_deg": 4.6461267209159445,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.005270405758371648,
+    0.0012906917114319306,
+    0.00678032497857005
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 26.352834224700928,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 46,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.83746596087916,
+   "tilt_max_deg": 4.167253140192474,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.0015530195156229268,
+    -0.005250703995250857,
+    -0.007172709729233899
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 23.682756662368774,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 47,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 5.984170520086336,
+   "tilt_max_deg": 12.398332244501765,
+   "pointing_fraction": 0.918580375782881,
+   "residual_dipole_Am2": [
+    -0.02739089368539122,
+    -0.0036563650369501864,
+    -0.010395878837209051
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 40.11161184310913,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 48,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.7110800619368394,
+   "tilt_max_deg": 4.019368356555757,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.005744802028316265,
+    0.0035028954743587908,
+    -0.005622681688071284
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 26.72569465637207,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 49,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 4.037838508493414,
+   "tilt_max_deg": 7.8917068764558564,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.013551157888652632,
+    -0.00045774296852458136,
+    -0.0100802764174375
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 30.53506088256836,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 50,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.2842456199247743,
+   "tilt_max_deg": 2.770294729869806,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    0.0023174432078503725,
+    0.0017669656052593703,
+    0.0004545482346055336
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 25.72480344772339,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 51,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 15.537421282046608,
+   "tilt_max_deg": 27.320081728747333,
+   "pointing_fraction": 0.3945720250521921,
+   "residual_dipole_Am2": [
+    0.051982688782384164,
+    -0.05912698525586809,
+    0.04124080072027284
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 56.338438749313354,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 52,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.3293055714363498,
+   "tilt_max_deg": 2.5103220729702667,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.00397719483758449,
+    -0.0033309785158498703,
+    0.0003387034811922888
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 27.784266471862793,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 53,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 18.560492622141567,
+   "tilt_max_deg": 35.07480837476803,
+   "pointing_fraction": 0.35490605427974947,
+   "residual_dipole_Am2": [
+    -0.02437201061250002,
+    -0.04515762438678928,
+    0.04238326475145266
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 65.47554731369019,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 54,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 10.681211234608607,
+   "tilt_max_deg": 19.37534868210175,
+   "pointing_fraction": 0.5615866388308977,
+   "residual_dipole_Am2": [
+    0.004899059184538745,
+    -0.03334065983892977,
+    -0.018303552478374178
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 39.47047138214111,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 55,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.2942257752360873,
+   "tilt_max_deg": 3.2978782605260935,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.00358232436326387,
+    -0.002014676242430802,
+    -0.0003344711616540901
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 23.278820753097534,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 56,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 12.649223645058175,
+   "tilt_max_deg": 20.94118213850965,
+   "pointing_fraction": 0.40501043841336115,
+   "residual_dipole_Am2": [
+    0.0015357857500808026,
+    0.06939322436080447,
+    0.015287423263341822
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 38.25879383087158,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 57,
+   "ok": true,
+   "compliant": true,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 1.2905747296414396,
+   "tilt_max_deg": 2.6279675509277984,
+   "pointing_fraction": 1.0,
+   "residual_dipole_Am2": [
+    -0.0008999918971020341,
+    0.00038075973727663134,
+    0.004347312622918274
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 22.735665321350098,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 58,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 9.397055199331204,
+   "tilt_max_deg": 16.904848785988833,
+   "pointing_fraction": 0.6346555323590815,
+   "residual_dipole_Am2": [
+    0.038930854742266305,
+    -0.023006599011300397,
+    0.021795666461904107
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 48.50999426841736,
+   "git": null,
+   "git_dirty": false
+  },
+  {
+   "seed": 59,
+   "ok": true,
+   "compliant": false,
+   "captured": true,
+   "inversions": 0,
+   "tilt_rms_deg": 15.426983037284963,
+   "tilt_max_deg": 28.56604751647486,
+   "pointing_fraction": 0.29018789144050106,
+   "residual_dipole_Am2": [
+    -0.023076676817375175,
+    0.07088331271769033,
+    -0.015487835445552359
+   ],
+   "initial": {
+    "euler321_deg": [
+     10.0,
+     15.0,
+     195.0
+    ],
+    "rates_rel_lvlh_degps": [
+     0.05,
+     -0.05,
+     0.05
+    ]
+   },
+   "seconds": 37.837034940719604,
+   "git": null,
+   "git_dirty": false
+  }
+ ]
+}

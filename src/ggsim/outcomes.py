@@ -104,6 +104,11 @@ def metrics(model, t, Y, hist, cfg):
         a = np.degrees(hist[k][m])
         out[f"{k}_max_abs_deg"] = float(np.max(np.abs(a)))
         out[f"{k}_rms_deg"] = float(np.sqrt(np.mean(a * a)))
+    # inversions (v0.6): flips between tip-up and tip-down after the evaluation start, the main flight anomaly of
+    # gravity-gradient satellites (OV1-10, NRL 163/164, Polar BEAR)
+    flips = int(np.count_nonzero(nadir[1:] != nadir[:-1]))
+    out["inversions"] = flips
+    out["inverted_fraction"] = float(np.mean(nadir != nadir[0]))
     out["tilt_max_deg"] = float(tilt.max())
     out["tilt_rms_deg"] = float(np.sqrt(np.mean(tilt**2)))
     tt = t[m]
@@ -118,6 +123,8 @@ def metrics(model, t, Y, hist, cfg):
     out["jacobi_drift_rel"] = float(np.max(np.abs(J - J[0])) / (model.orbit.n**2 * np.trace(I)))
     # The Jacobi integral is conserved only for gravity gradient alone (circular orbit, fixed shape).
     # With drag, magnetics or control the energy test says nothing, so it is reported as None.
-    gg_only = model.gg_on and not (model.aero_on or model.mag_on or model.ctrl is not None)
+    gg_only = (model.gg_on and not (model.aero_on or model.mag_on or model.ctrl is not None)
+               and getattr(model.orbit, "kind", "circular") == "circular" and getattr(model, "rods", None) is None
+               and getattr(model, "thermal", None) is None)
     out["energy_guarantees_capture"] = bool(J[0] < v_sep) if gg_only else None
     return out

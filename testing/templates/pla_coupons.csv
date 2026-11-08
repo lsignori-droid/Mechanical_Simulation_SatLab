@@ -1,0 +1,8 @@
+test,coupon_id,value,unit,orientation,note
+tensile,T1,34.1,MPa,xy-transverse,example row - replace with measurements
+tensile,T2,32.8,MPa,xy-transverse,example row
+tensile,T3,35.0,MPa,xy-transverse,example row
+flex_modulus,F1,2.31,GPa,xy,example row
+flex_modulus,F2,2.12,GPa,xy,example row
+bearing_load,B1,41.0,N,xy,example row (3 mm pin, 5 mm thick strip)
+bearing_load,B2,38.5,N,xy,example row

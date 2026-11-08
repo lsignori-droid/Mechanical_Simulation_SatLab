@@ -1,0 +1,3 @@
+run_id,table_mu,spring_F_mN,deploy_time_s,latch_speed_cm_s,fps,note
+1,0.0,13.6,240,3.1,240,example row - replace with measurements
+2,0.0,13.6,251,3.0,240,example row

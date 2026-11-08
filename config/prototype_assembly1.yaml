@@ -1,0 +1,35 @@
+# Prototype as built (Assembly 1.step, Nov 2026), with the v0.6 environment models. SI units unless the key says
+# _deg, _km, _degps. 20 stages of 3D-printed PLA links 90 x 10 x 5 mm (77.3 mm pin to pin), 3 mm steel pins,
+# stowed at 77.73 deg, latched at 10 deg; 0.6 kg top section centred over a 2.5 kg, 10 x 10 x 22.7 cm body.
+# The stowed stack (328 mm) is taller than the body: the mount and pocket are still placeholders.
+orbit:      {alt_km: 550, inc_deg: 51.6, model: j2, ecc: 0.001}
+bus:        {mass_kg: 2.5, dims_m: [0.10, 0.10, 0.227], cm_offset_m: [0, 0, 0]}
+pantograph:
+  stages: 20
+  link_len_m: 0.0773         # pin to pin
+  link_w_m: 0.010
+  link_t_m: 0.005
+  material: PLA              # 1240 kg/m^3, E 2.5 GPa nominal (sweep 1.2-3.5), 31.5 MPa weakest direction
+  pin_d_m: 0.003
+  pin_mass_kg: 0.00068       # 3 x 12 mm stainless
+  alpha_stow_deg: 77.73
+  alpha_final_deg: 10
+  mount: custom
+  mount_z_m: -0.1135         # pin A at the bottom of the side face
+  mount_offset_m: [0.065, 0.0]
+  plane_yaw_deg: 90
+  drag_area: links
+masses:     {tip_kg: 0.6, tip_dims_m: [0.10, 0.10, 0.020], tip_offset_m: [-0.065, 0.0, 0.0]}
+torques:    {gravity_gradient: true, aero: true, magnetic: true, srp: true}
+environment:
+  density_model: msis
+  space_weather: mid          # 2027-28 forecast; run low / high / storm as cases
+  aero_model: panel
+  residual_dipole_Am2: [0.01, 0.0, 0.0]
+  field_model: igrf
+  # assumed optical properties: cell-covered bus, anodized aluminium top section, white PLA boom
+  srp_surfaces: {bus: [0.05, 0.05], tip: [0.10, 0.40], boom: [0.0, 0.70]}
+control:    {type: magnetorquer_pd, target: boom_up, m_max_Am2: 0.2, kp_orbit_mult: 2.0, kd_orbit_mult: 4.0}
+initial:    {euler321_deg: [10.0, 15.0, 195.0], rates_rel_lvlh_degps: [0.05, -0.05, 0.05]}
+outcomes:   {theta_req_deg: 10, p_req: 0.95, eval_delay_orbits: 3.0}
+run:        {orbits: 8, rtol: 1.0e-7, atol: 1.0e-9, max_step_s: 60, output_step_s: 60, seed: 0}

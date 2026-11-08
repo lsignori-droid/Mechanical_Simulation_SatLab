@@ -1,0 +1,32 @@
+[
+ {
+  "scenario": "gravity gradient, rigid deployed prototype",
+  "orbits": 3.0,
+  "samples": 287,
+  "max_abs_diff_deg": {
+   "yaw": 0.022174419674115597,
+   "pitch": 0.045610215214026084,
+   "roll": 0.03803672567798344
+  },
+  "amplitude_deg": {
+   "yaw": 14.175831951816491,
+   "pitch": 9.025424982893181,
+   "roll": 6.936680510937625
+  }
+ },
+ {
+  "scenario": "gravity gradient + 0.01 A m^2 residual dipole, centred dipole field",
+  "orbits": 3.0,
+  "samples": 287,
+  "max_abs_diff_deg": {
+   "yaw": 8.743287934878822,
+   "pitch": 2.2061886995790303,
+   "roll": 2.189519996434967
+  },
+  "amplitude_deg": {
+   "yaw": 179.47039572991085,
+   "pitch": 20.131497187170513,
+   "roll": 20.13006812458611
+  }
+ }
+]

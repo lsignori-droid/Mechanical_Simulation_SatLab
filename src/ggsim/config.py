@@ -7,12 +7,16 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
-MATERIAL_DENSITY = {"Al6061": 2700.0, "Ti6Al4V": 4430.0, "steel": 7850.0, "CFRP": 1550.0}
-MATERIAL_E = {"Al6061": 68.9e9, "Ti6Al4V": 113.8e9, "steel": 200e9, "CFRP": 70e9}
-MATERIAL_YIELD = {"Al6061": 276e6, "Ti6Al4V": 880e6, "steel": 350e6, "CFRP": 600e6}
+# PLA (v0.6): FDM-printed, 100% infill, weakest raster direction: 31.5-38.2 MPa UTS and 1.2-2.5 GPa flexural
+# modulus (AIMS Materials Science 2025); 2.5 GPa nominal, sweep 1.2-3.5 GPa (studies/boom_modes_E_sweep.py).
+MATERIAL_DENSITY = {"Al6061": 2700.0, "Ti6Al4V": 4430.0, "steel": 7850.0, "CFRP": 1550.0, "PLA": 1240.0}
+MATERIAL_E = {"Al6061": 68.9e9, "Ti6Al4V": 113.8e9, "steel": 200e9, "CFRP": 70e9, "PLA": 2.5e9}
+MATERIAL_YIELD = {"Al6061": 276e6, "Ti6Al4V": 880e6, "steel": 350e6, "CFRP": 600e6, "PLA": 31.5e6}
 
 DEFAULTS: dict = {
-    "orbit": {"alt_km": 550.0, "inc_deg": 51.6, "raan_deg": 0.0, "u0_deg": 0.0},
+    # model: circular (verification baseline) | j2 (two-body + J2, optional ecc/argp) | two_body | tle (SGP4, tle: [l1, l2])
+    "orbit": {"alt_km": 550.0, "inc_deg": 51.6, "raan_deg": 0.0, "u0_deg": 0.0, "model": "circular",
+              "ecc": 0.0, "argp_deg": 0.0, "tle": None, "tle_t0_s": 0.0},
     # cm_offset_m: center of the bus box (= its CM, uniform box) in frame B
     "bus": {"mass_kg": 2.4, "dims_m": [0.10, 0.10, 0.227], "cm_offset_m": [0.0, 0.0, 0.0]},
     "pantograph": {
@@ -53,7 +57,18 @@ DEFAULTS: dict = {
                     "field_table_step_s": 10.0,   # field tabulated along the orbit every N s (0 = evaluate directly)
                     # solar radiation pressure (v0.5): flat-plate reflectivities of every box face (assumed,
                     # from gg_sim.py), Sun from field_epoch + t unless sun_lambda_deg fixes it, cylindrical shadow
-                    "srp_specular": 0.6, "srp_diffuse": 0.2, "sun_lambda_deg": None, "srp_eclipse": True},
+                    "srp_specular": 0.6, "srp_diffuse": 0.2, "sun_lambda_deg": None, "srp_eclipse": True,
+                    # v0.6 -----------------------------------------------------------------------------
+                    # density_model: table (v0.5 band means) | msis (NRLMSIS 2.1 along the orbit, pymsis)
+                    "density_model": "table", "space_weather": "mid", "f107": None, "f107a": None, "ap": None,
+                    "density_table_step_s": 60.0,
+                    # aero_model: box (flat boxes, cd) | panel (Schaaf-Chambre panels with self-shadowing)
+                    "aero_model": "box", "aero_accommodation": 0.85, "wall_temp_K": 300.0,
+                    # per-surface SRP optical properties {bus|tip|boom: [specular, diffuse]}; None = srp_* above
+                    "srp_surfaces": None,
+                    # residual dipole drawn per run (log-uniform magnitude, random direction, seed = run.seed):
+                    # {min_Am2, max_Am2}; None = the fixed residual_dipole_Am2 vector
+                    "residual_dipole_dist": None},
     "control": {"type": "none", "m_max_Am2": 0.2, "kp_orbit_mult": 2.0, "kd_orbit_mult": 4.0,
                 "target": "boom_up", "target_yaw_deg": 0.0, "law": "full", "t_on_s": 0.0,
                 "dipole_comp_Am2": [0.0, 0.0, 0.0],   # residual-dipole estimate the controller cancels
@@ -63,7 +78,16 @@ DEFAULTS: dict = {
     # required_end: which end must point up for pointing compliance. auto = the controller's target
     # (boom_up -> tip zenith, boom_down -> tip nadir), or either end when there is no controller.
     "outcomes": {"theta_req_deg": 10.0, "p_req": 0.95, "eval_delay_orbits": 1.0, "required_end": "auto"},
-    "run": {"orbits": 20.0, "rtol": 1e-10, "atol": 1e-12, "max_step_s": 60.0, "output_step_s": 30.0, "method": "DOP853"},
+    "run": {"orbits": 20.0, "rtol": 1e-10, "atol": 1e-12, "max_step_s": 60.0, "output_step_s": 30.0, "method": "DOP853",
+            "seed": 0},
+    # v0.6: hysteresis damping rods, Flatley-Henretty model. Apparent (shape-corrected) loop values for a
+    # 1 mm x 95 mm HyMu-80 rod as used in the CubeSat literature (assumed; measure the flight rods).
+    "rods": {"enabled": False, "Hc_Apm": 12.0, "Br_T": 0.004, "Bs_T": 0.025,
+             "rods": [{"axis": [1.0, 0.0, 0.0], "d_m": 0.001, "L_m": 0.095},
+                      {"axis": [0.0, 1.0, 0.0], "d_m": 0.001, "L_m": 0.095}]},
+    # v0.6: quasi-static thermal bending of the boom in sunlight (a bound: no thermal lag). dT is the
+    # temperature difference across the boom depth (assumed); PLA expansion ~68e-6 /K, Al 23e-6 /K.
+    "thermal": {"enabled": False, "dT_K": 2.0, "alpha_per_K": 68e-6, "tau_s": 600.0, "depth_inplane_m": None, "depth_outplane_m": None},
     "flex": {"enabled": False, "mode": "dynamic", "n_modes": 12, "f_max_hz": None, "damping_ratio": 0.005,
              "elements_per_half_link": 2, "pin_E_Pa": 200e9, "joint_k_trans_Npm": None, "joint_k_rock_Nmprad": None,
              "joint_fit_factor": 1.0, "actuator_k_Npm": 1.0e6, "pin_clearance_m": 50e-6,

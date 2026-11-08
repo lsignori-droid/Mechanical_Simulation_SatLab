@@ -14,7 +14,8 @@ from . import frames as F
 from . import environment as env
 from .control import MagnetorquerPD
 from .massprops import MassModel, SlideModel
-from .orbit import CircularOrbit
+from .orbit import make_orbit
+from .aeropanel import PanelAero
 from .pantograph import FixedProfile, QuinticProfile
 from .torques import gg_potential_dalpha, gravity_gradient, srp_box_forces
 
@@ -39,7 +40,12 @@ class Model:
     def __init__(self, cfg: dict):
         self.cfg = cfg
         o = cfg["orbit"]
-        self.orbit = CircularOrbit(o["alt_km"], o["inc_deg"], o["raan_deg"], o["u0_deg"])
+        # run length (for propagated orbits and time tables): coast + deployment + evaluation orbits
+        a_m = 6378.137e3 + float(o["alt_km"]) * 1e3
+        P_est = 2 * np.pi * np.sqrt(a_m**3 / 3.986004418e14)
+        d0 = cfg["deploy"]
+        self.t_end_est = float(cfg["run"]["orbits"]) * P_est * 1.01 + (float(d0["t_start_s"]) + float(d0["duration_s"]) if d0["enabled"] else 0.0) + 120.0
+        self.orbit = make_orbit(o, self.t_end_est)
         self.mm = SlideModel(cfg) if cfg["geometry"]["type"] == "slide" else MassModel(cfg)
         tq = cfg["torques"]
         self.gg_on = bool(tq["gravity_gradient"])
@@ -49,21 +55,49 @@ class Model:
         e = cfg["environment"]
         self.env = e
         self.rho = env.density(o["alt_km"], e["density_case"]) if tq["aero"] else None
+        self._rho_tab = None
+        if tq["aero"] and e.get("density_model", "table") == "msis":
+            # NRLMSIS 2.1 along the actual orbit (day/night, latitude, altitude), tabulated once per run
+            f107, f107a, ap = env.space_weather(e)
+            self._rho_dt = float(e.get("density_table_step_s", 60.0))
+            tg = np.arange(0.0, self.t_end_est + 2 * self._rho_dt, self._rho_dt)
+            self._rho_tab, _ = env.msis_density_table(self.orbit, tg, e.get("field_epoch", "2027-01-01"), f107, f107a, ap)
+            self.rho = float(np.mean(self._rho_tab))
+        self.panel = None
+        if tq["aero"] and e.get("aero_model", "box") == "panel":
+            self.panel = PanelAero(self.mm.drag_boxes(self.mm.a_final), sigma=float(e.get("aero_accommodation", 0.85)),
+                                   wall_T=float(e.get("wall_temp_K", 300.0)), cd_fallback=float(e["cd"]))
         self.field = None
-        if tq["magnetic"] or cfg["control"]["type"] == "magnetorquer_pd":
+        if tq["magnetic"] or cfg["control"]["type"] == "magnetorquer_pd" or (cfg.get("rods", {}) or {}).get("enabled"):
             # The orbit is circular and fixed, so the inertial field along it depends on time only:
             # tabulate it every 10 s over the run and interpolate linearly (relative error ~1e-5).
             fld = env.make_field(e, self.orbit.r)
             self._Bfun = fld
             self._Bdt = float(e.get("field_table_step_s", 10.0))
             if self._Bdt > 0:
-                T = float(cfg["run"]["orbits"]) * self.orbit.period + 60.0
+                T = self.t_end_est + 60.0
                 tg = np.arange(0.0, T + self._Bdt, self._Bdt)
                 self._Btab = np.array([fld(self.orbit.state(ti)[0], ti) for ti in tg])
                 self.field = self._field_tab
             else:
                 self.field = fld
         self.m_res = np.array(e["residual_dipole_Am2"], float)
+        dist = e.get("residual_dipole_dist")
+        if dist:
+            # residual dipole drawn per run: log-uniform magnitude, uniformly random direction (seed = run.seed)
+            rng = np.random.default_rng(int(cfg["run"].get("seed", 0)) + 7919)
+            mag = np.exp(rng.uniform(np.log(float(dist["min_Am2"])), np.log(float(dist["max_Am2"]))))
+            v = rng.normal(size=3); self.m_res = mag * v / np.linalg.norm(v)
+        # hysteresis damping rods (Flatley-Henretty 1995 model), one state (rod flux density B) per rod
+        rc = cfg.get("rods", {}) or {}
+        self.rods = None
+        if rc.get("enabled"):
+            ax = np.array([np.asarray(r["axis"], float) / np.linalg.norm(r["axis"]) for r in rc["rods"]])
+            vol = np.array([np.pi * (float(r["d_m"]) / 2) ** 2 * float(r["L_m"]) for r in rc["rods"]])
+            Hc, Br, Bs = float(rc["Hc_Apm"]), float(rc["Br_T"]), float(rc["Bs_T"])
+            self.rods = {"axis": ax, "vol": vol, "Hc": Hc, "Bs": Bs, "k": np.tan(np.pi * Br / (2 * Bs)) / Hc}
+        th = cfg.get("thermal", {}) or {}
+        self.thermal = th if th.get("enabled") else None
         c = cfg["control"]
         self.ctrl = MagnetorquerPD(c, self.mm.props(self.mm.a_final).I, self.orbit.n) if c["type"] == "magnetorquer_pd" else None
         self.ctrl_t_on = float(c["t_on_s"])
@@ -119,7 +153,7 @@ class Model:
         if self.aero_on:
             cm = self.mm.props(s.a).cm
             Ta = np.zeros(3)
-            for c, Fb in self.aero_forces(r_I, v_I, C_IB, s.a):
+            for c, Fb in self.aero_forces(r_I, v_I, C_IB, s.a, t):
                 Ta += F.cross3(c - cm, Fb)
             out["aero"] = Ta
         if self.srp_on:
@@ -136,6 +170,10 @@ class Model:
             C_BL = C_IB.T @ F.lvlh_dcm(r_I, v_I)
             out["damper"] = -self.visc * (w - C_BL @ np.array([0.0, -self.orbit.n, 0.0]))
         m_cmd = np.zeros(3)
+        if self.rods is not None and getattr(self, "_rodB", None) is not None:
+            B_B = C_IB.T @ self.field(r_I, t)
+            m_rod = (self._rodB * self.rods["vol"] / (4e-7 * np.pi)) @ self.rods["axis"]
+            out["hysteresis_rods"] = F.cross3(m_rod, B_B)
         if self.mag_on or self.ctrl is not None:
             B_B = C_IB.T @ self.field(r_I, t)
             if self.mag_on:
@@ -146,11 +184,24 @@ class Model:
                 out["magnetorquer"] = F.cross3(m_cmd, B_B)
         return out, m_cmd
 
-    def aero_forces(self, r_I, v_I, C_IB, a):
+    def rho_at(self, t):
+        if self._rho_tab is None or t is None:
+            return self.rho
+        u = t / self._rho_dt; i = int(u)
+        if i >= len(self._rho_tab) - 1:
+            return float(self._rho_tab[-1])
+        f = u - i
+        return float(self._rho_tab[i] * (1 - f) + self._rho_tab[i + 1] * f)
+
+    def aero_forces(self, r_I, v_I, C_IB, a, t=None):
         """Drag force (B frame) on each exposed box, as (box center, force) in drag_boxes order."""
         vw = C_IB.T @ env.wind_I(r_I, v_I, self.env["corotation"])
         vn = np.linalg.norm(vw); vh = vw / vn
-        q = 0.5 * self.rho * vn * vn * self.env["cd"]
+        rho = self.rho_at(t)
+        if self.panel is not None and abs(a - self.mm.a_final) < 1e-9:
+            # panel model (Schaaf-Chambre hyperthermal, self-shadowing) tabulated by flow direction
+            return self.panel.forces(vh, 0.5 * rho * vn * vn)
+        q = 0.5 * rho * vn * vn * self.env["cd"]
         out = []
         for c, d in self.mm.drag_boxes(a):
             area = abs(vh[0]) * d[1] * d[2] + abs(vh[1]) * d[0] * d[2] + abs(vh[2]) * d[0] * d[1]
@@ -159,8 +210,15 @@ class Model:
 
     def srp_forces(self, s_B, a):
         """Solar radiation pressure force (B frame) on each lit face of the exposed boxes."""
-        return srp_box_forces(self.mm.drag_boxes(a), s_B, env.P_SUN,
-                              float(self.env["srp_specular"]), float(self.env["srp_diffuse"]))
+        boxes = self.mm.drag_boxes(a)
+        surf = self.env.get("srp_surfaces")
+        if not surf:
+            return srp_box_forces(boxes, s_B, env.P_SUN, float(self.env["srp_specular"]), float(self.env["srp_diffuse"]))
+        out = []
+        for name, box in zip(("bus", "tip", "boom"), boxes):     # drag_boxes order: bus, tip, boom
+            sp, df = surf.get(name, [self.env["srp_specular"], self.env["srp_diffuse"]])
+            out += srp_box_forces([box], s_B, env.P_SUN, float(sp), float(df))
+        return out
 
     def modal_force(self, t, C_IB, eta):
         """Generalized forces on the boom modes from the tidal (gravity-gradient) field and drag."""
@@ -173,7 +231,9 @@ class Model:
             A = -(3.986004418e14 / r**3) * (np.eye(3) - 3.0 * np.outer(rh, rh))
             Q += np.einsum("ab,abk->k", A, H["C_gg"]) + np.einsum("ab,abkl->kl", A, H["D_gg"]) @ eta
         if self.aero_on:
-            fb = self.aero_forces(r_I, v_I, C_IB, self.mm.a_final)
+            fb = self.aero_forces(r_I, v_I, C_IB, self.mm.a_final, t)
+            if self.panel is not None:
+                fb = PanelAero.as_boxes(fb, len(self.mm.drag_boxes(self.mm.a_final)))
             Q += H["Phi_hub"].T @ fb[0][1] + H["Phi_top"][:3].T @ fb[1][1]
             if len(fb) > 2:
                 Q += self._pg_modal(fb[2][1])
@@ -189,12 +249,96 @@ class Model:
         parts, _ = self.torque_parts(t, C_IB, np.zeros(3) if w is None else w, s)
         return sum(parts.values()) if parts else np.zeros(3)
 
+    @property
+    def n_core(self):
+        return 7 + (2 * self.flex["m"] if self.flex is not None and self.flex["dynamic"] else 0)
+
+    @property
+    def n_rods(self):
+        return 0 if self.rods is None else len(self.rods["vol"])
+
     def rhs(self, t, y):
-        if self.flex is not None and self.flex["dynamic"]:
-            return self.rhs_flex(t, y)
+        nc = self.n_core
+        nr = self.n_rods
+        has_extra = len(y) > nc
+        has_rods = self.rods is not None and has_extra
+        self._rodB = np.asarray(y[nc:nc + nr], float) if has_rods else None
+        self._heat = float(y[nc + nr]) if (self.thermal is not None and has_extra) else None
+        if self.flex is not None and self.flex["dynamic"] and len(y) >= nc:
+            core = self.rhs_flex(t, y[:nc])
+        else:
+            core = self._rhs_rigid(t, y[:7])
+        extra = []
+        if has_rods:
+            extra.append(self.rod_rates(t, y))
+        if self.thermal is not None and has_extra:
+            # first-order thermal lag: the gradient builds and decays with time constant tau after eclipse transitions
+            r_I, _ = self.orbit.state(t)
+            lit = 0.0 if env.in_shadow(r_I, env.sun_I(t, self._epoch, self.env.get("sun_lambda_deg"))) else 1.0
+            extra.append(np.array([(lit - self._heat) / float(self.thermal.get("tau_s", 600.0))]))
+        return np.concatenate([core, *extra]) if extra else core
+
+    def thermal_offset(self, t, C_IB, s):
+        """Quasi-static thermal bending of the boom in sunlight (bound, no thermal lag): the sunlit side grows
+        by alpha dT, the boom curves away from the Sun with curvature alpha dT / depth, and the tip moves
+        kappa L^2 / 2. Returns the inertia change (B, about the CM) from moving the tip mass."""
+        th = self.thermal
+        r_I, _ = self.orbit.state(t)
+        s_I = env.sun_I(t, self._epoch, self.env.get("sun_lambda_deg"))
+        heat = self._heat if getattr(self, "_heat", None) is not None else (0.0 if env.in_shadow(r_I, s_I) else 1.0)
+        if heat <= 0.0:
+            return np.zeros((3, 3))
+        s_B = C_IB.T @ s_I
+        P = self.mm.props(s.a)
+        L = float(P.tip_pos[2] - self.mm.root[2])
+        s_perp = s_B - s_B[2] * np.array([0.0, 0.0, 1.0])
+        sp = np.linalg.norm(s_perp)
+        if sp < 1e-9 or L <= 0:
+            return np.zeros((3, 3))
+        Rm = getattr(self.mm, "R", np.eye(3))
+        x_in, n_out = Rm[:, 0], Rm[:, 1]
+        d_in = th.get("depth_inplane_m") or self.mm.pg.l * np.sin(s.a)
+        d_out = th.get("depth_outplane_m") or 2.0 * self.mm.pg.t
+        u = s_perp / sp
+        d_eff = abs(u @ x_in) * d_in + abs(u @ n_out) * d_out
+        kappa = float(th["alpha_per_K"]) * float(th["dT_K"]) / max(d_eff, 1e-6)
+        delta = -0.5 * kappa * L * L * s_perp * heat     # magnitude scales with sin(angle Sun-boom) and the lag state
+        p = P.tip_pos - P.cm
+        q = p + delta
+        m = self.mm.m_tip
+        return m * ((q @ q) * np.eye(3) - np.outer(q, q) - (p @ p) * np.eye(3) + np.outer(p, p))
+
+    def rod_rates(self, t, y):
+        """Flatley-Henretty hysteresis: dB/dH follows the limiting loop B = (2 Bs / pi) atan(k (H -/+ Hc)),
+        weighted by how far the rod state is from the opposite branch, so minor loops are traced."""
+        R = self.rods
+        q, w = y[:4], y[4:7]
+        Brod = np.asarray(y[self.n_core:self.n_core + self.n_rods], float)
+        C_IB = F.q_to_dcm(q)
+        r_I, _ = self.orbit.state(t)
+        B_I = self.field(r_I, t)
+        if getattr(self, "_Btab", None) is not None and self._Bdt > 0:
+            i = min(max(int(t / self._Bdt), 0), len(self._Btab) - 2)
+            dB_I = (self._Btab[i + 1] - self._Btab[i]) / self._Bdt
+        else:
+            h = 1.0
+            dB_I = (self.field(self.orbit.state(t + h)[0], t + h) - self.field(self.orbit.state(t - h)[0], t - h)) / (2 * h)
+        B_B = C_IB.T @ B_I
+        dB_B = C_IB.T @ dB_I - F.cross3(w, B_B)
+        mu0 = 4e-7 * np.pi
+        H = R["axis"] @ B_B / mu0
+        Hd = R["axis"] @ dB_B / mu0
+        from .hysteresis import dB_dt
+        return dB_dt(Brod, H, Hd, R["Hc"], R["Bs"], R["k"])
+
+
+    def _rhs_rigid(self, t, y):
         q, w = y[:4], y[4:7]
         C_IB = F.q_to_dcm(q)
         s = self.shape(t)
+        if self.thermal is not None:
+            import dataclasses
+            s = dataclasses.replace(s, I=s.I + self.thermal_offset(t, C_IB, s))
         T = self.ext_torque(t, C_IB, s.I, w, s)
         wdot = np.linalg.solve(s.I, T - s.Idot @ w - s.hdot - F.cross3(w, s.I @ w + s.h))
         qdot = 0.5 * F.qmul(q, np.array([0.0, *w]))
@@ -271,6 +415,12 @@ class Model:
                 return out
             e0, e1 = _pad(fc["init_eta"]), _pad(fc["init_eta_dot"])
             y = np.concatenate([y, e0, e1])
+        if self.rods is not None:
+            y = np.concatenate([y, np.zeros(len(self.rods["vol"]))])     # rods start demagnetized
+        if self.thermal is not None:
+            r_I0, _ = self.orbit.state(0.0)
+            lit = 0.0 if env.in_shadow(r_I0, env.sun_I(0.0, self._epoch, self.env.get("sun_lambda_deg"))) else 1.0
+            y = np.concatenate([y, [lit]])
         return y
 
     def kinetic_energy(self, t, y):
@@ -284,7 +434,7 @@ class Model:
         return F.q_to_dcm(y[:4]) @ (s.I @ w + s.h)
 
     def jacobi(self, t, y, I=None):
-        """Rev C eq. 11 (valid for a fixed shape, circular orbit, GG only)."""
+        """Rev C eq. 11 (valid for a fixed shape, circular orbit, GG only; not conserved with J2 or eccentricity)."""
         q, w = y[:4], y[4:7]
         if I is None:
             I = self.shape(t).I

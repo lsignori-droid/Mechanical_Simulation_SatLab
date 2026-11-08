@@ -1,0 +1,10 @@
+{
+	"autodeskProduct": "Fusion",
+	"type": "script",
+	"author": "18-873 mechanical team (ggsim)",
+	"description": {
+		"": "Build or update the pantograph gravity-gradient boom from ggsim's cad_params.json and write cad_massprops.json"
+	},
+	"supportedOS": "windows|mac",
+	"editEnabled": true
+}

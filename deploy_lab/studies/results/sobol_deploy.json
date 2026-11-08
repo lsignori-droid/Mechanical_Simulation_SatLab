@@ -1,0 +1,129 @@
+{
+ "n_runs": 384,
+ "seed": 2026,
+ "problem": {
+  "num_vars": 5,
+  "names": [
+   "spring_scale",
+   "mu",
+   "link_E_hi",
+   "top_kg",
+   "link_su"
+  ],
+  "bounds": [
+   [
+    0.9,
+    1.1
+   ],
+   [
+    0.2,
+    0.35
+   ],
+   [
+    1200000000.0,
+    3500000000.0
+   ],
+   [
+    0.5,
+    0.7
+   ],
+   [
+    31500000.0,
+    38200000.0
+   ]
+  ],
+  "sample_scaled": true
+ },
+ "indices": {
+  "deploy_time_s": {
+   "S1": {
+    "spring_scale": 0.0338,
+    "mu": 0.9843,
+    "link_E_hi": 0.0,
+    "top_kg": 0.0388,
+    "link_su": 0.0
+   },
+   "ST": {
+    "spring_scale": 0.0278,
+    "mu": 1.0082,
+    "link_E_hi": 0.0,
+    "top_kg": 0.0456,
+    "link_su": 0.0
+   },
+   "S1_conf": {
+    "spring_scale": 0.0704,
+    "mu": 0.5026,
+    "link_E_hi": 0.0,
+    "top_kg": 0.115,
+    "link_su": 0.0
+   },
+   "ST_conf": {
+    "spring_scale": 0.0143,
+    "mu": 0.3683,
+    "link_E_hi": 0.0,
+    "top_kg": 0.0202,
+    "link_su": 0.0
+   }
+  },
+  "latch_speed_cm_s": {
+   "S1": {
+    "spring_scale": 0.1935,
+    "mu": 0.7264,
+    "link_E_hi": 0.0,
+    "top_kg": 0.1893,
+    "link_su": 0.0
+   },
+   "ST": {
+    "spring_scale": 0.1731,
+    "mu": 0.7547,
+    "link_E_hi": 0.0,
+    "top_kg": 0.1859,
+    "link_su": 0.0
+   },
+   "S1_conf": {
+    "spring_scale": 0.2179,
+    "mu": 0.4645,
+    "link_E_hi": 0.0,
+    "top_kg": 0.2396,
+    "link_su": 0.0
+   },
+   "ST_conf": {
+    "spring_scale": 0.0984,
+    "mu": 0.3359,
+    "link_E_hi": 0.0,
+    "top_kg": 0.0789,
+    "link_su": 0.0
+   }
+  },
+  "strength_margin": {
+   "S1": {
+    "spring_scale": 0.0421,
+    "mu": 0.3028,
+    "link_E_hi": 0.5847,
+    "top_kg": 0.013,
+    "link_su": 0.1243
+   },
+   "ST": {
+    "spring_scale": 0.0294,
+    "mu": 0.1227,
+    "link_E_hi": 0.5462,
+    "top_kg": 0.0014,
+    "link_su": 0.0982
+   },
+   "S1_conf": {
+    "spring_scale": 0.0684,
+    "mu": 0.1882,
+    "link_E_hi": 0.2773,
+    "top_kg": 0.0249,
+    "link_su": 0.1506
+   },
+   "ST_conf": {
+    "spring_scale": 0.0175,
+    "mu": 0.0387,
+    "link_E_hi": 0.2353,
+    "top_kg": 0.0006,
+    "link_su": 0.0464
+   }
+  }
+ }
+}

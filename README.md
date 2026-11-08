@@ -4,9 +4,35 @@ Attitude simulator for a 2U CubeSat that deploys a tip mass on a pantograph boom
 boom team). It implements the requirements in `GG_Boom_Sim_Requirements_RevC.pdf`.
 **How the model works, its equations, verification and limits: [`docs/MODEL.md`](docs/MODEL.md).**
 
+## Getting started
+
+| What | How to get it | Needs |
+|---|---|---|
+| **Deployment Lab** (spring-driven deployment, strength, ECSS/NASA motorization margins) | Double-click `deploy_lab/Deployment Lab.html` (Chrome, Edge, Firefox or Safari). Set link material, pin material and joint type in the right-hand panel; every other input is under **Design**. | Nothing to install; works offline. |
+| **ggsim** (attitude simulator) | Mac: double-click `Run ggsim.command` (first run builds `.venv`, a few minutes, needs internet), then pick from the menu. Any OS: commands below. | Python 3.10 or newer |
+| **Bench tests** | `testing/README.md`: procedures 01-06, CSV templates and fit scripts. `python testing/apply_measurements.py` writes `testing/measured/deploy_lab_params.json` (load it in the Lab under Design, "Load measured parameters") and `config/measured.yaml` for ggsim. | Same Python environment |
+
+Command line (Mac or Linux):
+
+```bash
+git clone https://github.com/lsignori-droid/Mechanical_Simulation_SatLab.git
+cd Mechanical_Simulation_SatLab
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+ggsim run config/prototype_assembly1.yaml      # results in runs/latest/ (8 orbits, about 30 s)
+pytest -q                                      # about 100 tests, under a minute
+```
+
+Windows (PowerShell): `py -m venv .venv`, then `.venv\Scripts\Activate.ps1`, then the same `pip install` and `ggsim` lines.
+Other commands: `ggsim --help` (`screen`, `modes`, `budget`, `export-cad`, `compare-cad`). Engine checks for the Lab: `node deploy_lab/tests/check_engine.js`.
+
+The Lab's material and friction defaults are placeholders (printed PLA links, stainless 304 pins, steel pin in a printed hole, dry). Set them to the hardware you built before reading the margins.
+
 This is also the home of the team repository `Mechanical_Simulation_SatLab`: since v0.5 ggsim replaces
 the earlier `gg_sim.py` simulator, whose features were merged in (see "Added 8 Oct 2026" below). The
-original files are kept unchanged in [`legacy/`](legacy/). Quick start for a first look:
+original files are kept unchanged in [`legacy/`](legacy/). Easiest way to run it on a Mac: double-click `Run ggsim.command` in Finder (first run sets up
+Python in `.venv`, then a menu offers the dashboard, a simulation, the spring-force study, the
+disturbance budget, the notebook and the tests). Quick start for a first look:
 `jupyter lab notebooks/boom_sim.ipynb`, or open `dashboard/pantograph-boom-simulator.html` in a browser.
 
 ## Status (v0.5, 8 Oct 2026)
@@ -21,13 +47,53 @@ original files are kept unchanged in [`legacy/`](legacy/). Quick start for a fir
 
 Not built yet, on purpose:
 
-- Actuator-driven deployment (motor or spring law as input, alpha(t) as output). Rev C eq. 15 defines
-  the equation; it gets implemented only after the prescribed mode is trusted. `deploy.mode` other
-  than `prescribed` raises an error.
-- J2, eccentric orbits, a hardware damper model (hysteresis rods; the viscous damper is an ideal
-  placeholder), sensor noise in the controller, thermal boom bending, self-shadowing between boxes for
-  drag and SRP.
-- Counter-boom base mass (P4).
+- Actuator-driven deployment inside ggsim (spring law as input, alpha(t) as output): the spring-driven deployment
+  is simulated in the Deployment Lab (`deploy_lab/`), whose deploy time feeds ggsim's prescribed profile.
+- Sensor noise in the controller; counter-boom base mass (P4).
+
+## Added 7 Nov 2026 (v0.6): accuracy upgrades from the simulation-stack review
+
+From the review in the project ("Simulation stack accuracy review"). Every new model is off by default in
+`config/base.yaml` so the verification cases stay as they were; `config/prototype_assembly1.yaml` (the printed
+prototype, 20 stages, PLA) turns them on.
+
+| What | Config | Why |
+|---|---|---|
+| J2 orbit, eccentricity, SGP4/TLE | `orbit.model: j2` (+ `ecc`, `argp_deg`) or `tle` | node drift -4.6 deg/day at 550 km; eccentricity forces pitch by about e rad |
+| NRLMSIS 2.1 along the orbit | `environment.density_model: msis`, `space_weather: low/mid/high/storm` | day-night and latitude variation; the v0.5 "nominal" table is about 5x the 2027-28 mid-activity density |
+| Panel aerodynamics with self-shadowing | `environment.aero_model: panel`, `aero_accommodation` | Schaaf-Chambre gas-surface model on sub-panels, shadowing by ray casting (ADBSat approach), `src/ggsim/aeropanel.py` |
+| Residual dipole drawn per run | `environment.residual_dipole_dist: {min_Am2, max_Am2}` + `run.seed` | the most influential single input; log-uniform magnitude, random direction |
+| Per-surface SRP optical properties | `environment.srp_surfaces` | 0.6 specular everywhere overstated SRP for a cell-covered bus |
+| Hysteresis rods (Flatley-Henretty) | `rods.enabled` | a real passive damper instead of the ideal viscous placeholder; one state per rod, minor loops traced |
+| Thermal bending of the boom | `thermal.enabled`, `dT_K`, `alpha_per_K`, `tau_s` | quasi-static bound with a thermal lag; the top anomaly of flown gravity-gradient booms |
+| Inversion count | metrics `inversions`, `inverted_fraction` | flips were the main flight failure (OV1-10, NRL 163/164, Polar BEAR) |
+| Reproducibility record | `res["meta"]`: seed, dipole used, git commit, models | NASA-STD-7009B |
+| PLA material | `pantograph.material: PLA` | 1240 kg/m^3, E 2.5 GPa (sweep 1.2-3.5), 31.5 MPa weakest direction |
+
+Studies and checks added:
+
+- `studies/reliability_mc.py`: 59+ independent runs with demonstrated reliability at 95% confidence
+  (`--dipole 0.001 0.1`, `--capture` for random post-deployment states and inversions). 8 failure-free runs only
+  demonstrate 69%; 59 demonstrate 95%; 299 demonstrate 99%. `studies/altitude_510_590.py` now runs 60 per case.
+- `studies/basilisk_crosscheck.py`: the same case in Basilisk 2.12 (`pip install bsk`). Gravity-gradient
+  libration of the rigid deployed prototype agrees to 0.05 deg over 3 orbits.
+- `studies/boom_modes_E_sweep.py`: boom modes across the PLA modulus band (first cantilever mode 0.07-0.12 Hz).
+- `studies/export_inertia_history.py`: mass-property history of the deployment for MATLAB's Spacecraft Dynamics
+  block or Basilisk's prescribed-motion effector.
+- `src/ggsim/lgvi.py`: Lie group variational integrator as a reference for the conservative case.
+- Tests: `tests/test_v06_models.py` (J2 node rate, MSIS, panel aero, dipole draw, hysteresis loop, reliability,
+  LGVI vs DOP853), `tests/test_v06_properties.py` (Hypothesis properties, pint units).
+- `testing/`: the six ground tests (friction, spring, PLA coupons, residual dipole, flat deployment with V&V 20
+  comparison, latch accelerometer), with templates and scripts that feed both simulations.
+
+## Added 21 Oct 2026: Fusion model from the sim
+
+`ggsim export-cad CONFIG` writes `cad/cad_params.json`; the Fusion script `fusion/GGSimBoom` builds
+(or updates) the bus, top section and pantograph from it, with the sim's numbers as Fusion User
+Parameters and the links placed by the sim's own kinematics (`src/ggsim/cadgeom.py`). It measures the
+model at the stowed and deployed angles and writes `cad/cad_massprops.json`; `ggsim compare-cad`
+checks those mass properties against the sim. Setup and details: [`fusion/README.md`](fusion/README.md).
+Tests: `tests/test_cad_export.py`.
 
 ## Added 8 Oct 2026 (v0.5): merged Mechanical_Simulation_SatLab
 
@@ -152,6 +218,8 @@ ggsim screen config/base.yaml                                    # P0 screening 
 ggsim modes config/base.yaml -n 6                                # boom vibration modes, free-play, 1 g sag
 ggsim budget config/side_pocket.yaml                             # worst-case disturbance torques and tilts
 ggsim run config/side_pocket.yaml --out runs/side_pocket         # current design, all torques, magnetorquers
+ggsim export-cad config/side_pocket.yaml                         # cad/cad_params.json for fusion/GGSimBoom
+ggsim compare-cad cad/cad_massprops.json                         # Fusion mass properties vs the sim
 python -m pytest                     # fast suite (~25 s)
 python -m pytest -m slow             # 30-day Jacobi run (~30 s)
 python diagnostics/run_diagnostics.py                            # full diagnostic campaign (~25 min)
@@ -201,6 +269,8 @@ src/ggsim/
   structures.py  STR-01..07 screening (STR-05/06 from the FE model)
   flex.py        boom vibration: FE linkage model, modes, hybrid-coordinate coupling, free-play, sag
   screening.py   P0 report
+  cad.py         export-cad (params for Fusion) and compare-cad (Fusion mass properties vs the sim)
+  cadgeom.py     pure-Python kinematics and mass-property math shared with the Fusion script
   sim.py, cli.py, plots.py
 tests/           VER-01, VER-02 (fast + slow), VER-03, VER-07, VER-08..12 (flex), energy, screening, frames
 docs/MODEL.md    how the model works
@@ -209,6 +279,8 @@ notebooks/       boom_sim.ipynb: quick-look notebook (stability, pitch checks, b
 config/          base.yaml, deploy_prescribed.yaml, side_pocket.yaml (the current design)
 legacy/          gg_sim.py and boom_sim.ipynb from Mechanical_Simulation_SatLab, unchanged, for reference
 dashboard/       browser simulator (JavaScript port of the model), build.py and validate.js
+fusion/          GGSimBoom Fusion script (builds the CAD from cad/cad_params.json) and its README
+cad/             cad_params.json from export-cad, cad_massprops.json from the Fusion script
 ```
 
 ## Verification results (6 Oct 2026)
@@ -225,3 +297,7 @@ dashboard/       browser simulator (JavaScript port of the model), build.py and 
 | VER-10 | hybrid-coordinate equations vs free-free modes | 1e-6 |
 | VER-11 | modal linear momentum zero; angular momentum conserved | 1e-9 |
 | VER-12 | quasi-static vs dynamic modal response | 2.4e-5 |
+
+## Deployment Lab
+
+`deploy_lab/Deployment Lab.html` simulates the pantograph deploying under a constant-force spring (pin friction, link masses, latch impact, spring sizer). Open it directly or choose 7 in `Run ggsim.command`. See `deploy_lab/README.md`.

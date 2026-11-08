@@ -1,0 +1,9 @@
+spring_id,direction,extension_mm,force_mN,note
+A,out,5,10.5,example row - replace with measurements
+A,out,15,14.2,example row
+A,out,40,14.4,example row
+A,out,110,14.5,example row
+A,in,110,12.9,example row
+A,in,40,12.8,example row
+A,in,15,12.4,example row
+A,in,5,9.1,example row

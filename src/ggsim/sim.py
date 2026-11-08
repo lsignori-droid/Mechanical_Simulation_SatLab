@@ -33,7 +33,7 @@ def run(cfg: dict) -> dict:
         ts.append(t); Ys.append(Y)
     t = np.concatenate(ts); Y = np.vstack(Ys)
     hist = attitude_history(model, t, Y)
-    res = {"model": model, "t": t, "Y": Y, "hist": hist, "config": cfg}
+    res = {"model": model, "t": t, "Y": Y, "hist": hist, "config": cfg, "meta": run_meta(model, cfg)}
     res["metrics"] = metrics(model, t, Y, hist, cfg)
     res["metrics"].update(summary(model))
     if model.ctrl is not None or model.aero_on or model.mag_on or model.srp_on or model.visc is not None:
@@ -61,12 +61,30 @@ def run(cfg: dict) -> dict:
     return res
 
 
+def run_meta(model, cfg) -> dict:
+    """Reproducibility record (NASA-STD-7009B): seed, residual dipole used, git commit, orbit and density models."""
+    import subprocess
+    from pathlib import Path
+    try:
+        sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=5,
+                             cwd=Path(__file__).resolve().parent).stdout.strip() or None
+        dirty = bool(subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, timeout=5,
+                                    cwd=Path(__file__).resolve().parent).stdout.strip())
+    except Exception:
+        sha, dirty = None, None
+    from . import __version__ as ver
+    return {"seed": int(cfg["run"].get("seed", 0)), "residual_dipole_Am2": model.m_res.tolist(), "git": sha,
+            "git_dirty": dirty, "ggsim": ver, "orbit_model": getattr(model.orbit, "kind", "circular"),
+            "density_model": cfg["environment"].get("density_model", "table"),
+            "aero_model": cfg["environment"].get("aero_model", "box")}
+
+
 def flex_history(model, t, Y, cfg):
     """Boom modal coordinates and top-section deflection relative to the undeformed boom."""
     H = model.flex
     m = H["m"]
     if H["dynamic"]:
-        eta, etad = Y[:, 7:7 + m], Y[:, 7 + m:]
+        eta, etad = Y[:, 7:7 + m], Y[:, 7 + m:7 + 2 * m]
     else:
         eta = np.array([model.flex_quasi_static(ti, yi) for ti, yi in zip(t, Y)])
         etad = np.gradient(eta, t, axis=0)
@@ -97,6 +115,8 @@ def torque_metrics(model, t, Y, cfg):
     from . import frames as F
     for i in idx:
         s = model.shape(t[i])
+        model._rodB = Y[i, model.n_core:model.n_core + model.n_rods] if model.rods is not None else None
+        model._heat = float(Y[i, model.n_core + model.n_rods]) if model.thermal is not None else None
         parts, m = model.torque_parts(t[i], F.q_to_dcm(Y[i, :4]), Y[i, 4:7], s)
         for k, v in parts.items():
             acc.setdefault(k, []).append(np.linalg.norm(v))

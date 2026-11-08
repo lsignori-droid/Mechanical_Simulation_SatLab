@@ -1,0 +1,8 @@
+time_ms,accel_m_s2,note
+0.0,0.0,example pulse - replace with the recorded one
+0.5,40.0,
+1.0,70.0,
+1.5,80.0,
+2.0,70.0,
+2.5,40.0,
+3.0,0.0,

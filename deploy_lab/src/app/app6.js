@@ -34,10 +34,47 @@ function renderMass() {
   const tens = (rep, e, name) => `<table><thead><tr><th>${name}</th><th>x</th><th>y</th><th>z</th></tr></thead><tbody>${["x", "y", "z"].map((ax, i) => `<tr><td>${ax}</td>${rep.I[i].map((v) => `<td>${v.toExponential(4)}</td>`).join("")}</tr>`).join("")}<tr><td>principal</td>${e.vals.map((v) => `<td>${v.toExponential(4)}</td>`).join("")}</tr></tbody></table>`;
   $("#tensors").innerHTML = tens(ms, es, "Stowed") + "<div style='height:10px'></div>" + tens(md, ed, "Deployed") + `<p class="muted" style="font-size:12px;margin-top:8px">Body frame: x out of the face the boom sits on, y across the base bar (pin A to pin B), z along the boom. Origin at the centre of the ${p.bus_dims.map((v) => fx(v * 1e3, 0)).join(" × ")} mm body.</p>`;
   const tot = md.M;
-  const rows = [["Links", 2 * p.N, md.plate.m, g.links], ["Pins", 3 * p.N + 2, md.pin, g.pins], ["Top section", 1, g.top, g.top], ["Slider and spring", 1, g.slider, g.slider], ["Spacecraft body", 1, g.body, g.body]];
+  const rows = [["Links", 2 * p.N, md.plate.m, g.links], [p.cap_on ? "Pins with 2 caps each" : "Pins", 3 * p.N + 2, md.pin, g.pins], ["Top section", 1, g.top, g.top], ["Slider and spring", 1, g.slider, g.slider], ["Spacecraft body", 1, g.body, g.body]];
   $("#massBreak").innerHTML = `<table><thead><tr><th>Part</th><th>Count</th><th>Each (g)</th><th>Total (g)</th><th>Share</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${fx(r[2] * 1e3, 3)}</td><td>${fx(r[3] * 1e3, 1)}</td><td>${fx(r[3] / tot * 100, 1)}%</td></tr>`).join("")}<tr><td><b>Total</b></td><td></td><td></td><td>${fx(tot * 1e3, 1)}</td><td>100%</td></tr></tbody></table>
     <p class="muted" style="font-size:12px;margin-top:8px">Link ${fx(p.link_len * 1e3, 1)} × ${fx(p.link_w * 1e3, 1)} × ${fx(p.link_t * 1e3, 1)} mm, ${esc(p.link_mat)}, three Ø${fx(p.hole_d * 1e3, 2)} mm holes. Pin Ø${fx(p.pin_d * 1e3, 2)} × ${fx(p.pin_len * 1e3, 1)} mm ${esc(p.pin_mat)}.</p>`;
   $("#pointsTbl").innerHTML = `<table><thead><tr><th>Body</th><th>Mass (g)</th><th>x (mm)</th><th>y (mm)</th><th>z (mm)</th></tr></thead><tbody>${md.points.map((q) => `<tr><td>${esc(q.name.length < 4 && /^[PM]\d/.test(q.name) ? jointLabel(q.name) : q.name)}</td><td>${fx(q.m * 1e3, 3)}</td>${q.r.map((v) => `<td>${fx(v * 1e3, 2)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+// ------------------------------------------------------------------ solar shards
+function bindSolar() {
+  makeChart($("#cSolarBeta"), "Orbit-average power vs Sun angle", "Boom cells only, ideal attitude, by yaw of the link faces from the flight direction");
+  makeChart($("#cSolarOrbit"), "Power around one orbit", "At the Sun angle and yaw set under Design, Solar");
+}
+function linkSVG(p, lay) {
+  const L = p.link_len, W = p.link_w, l = p.pitch, k = p.solar_keep, sc = 640 / (L * 1.08), ox = 320, oy = 46;
+  const X = (x) => (ox + x * sc).toFixed(1), Y = (y) => (oy - y * sc).toFixed(1);
+  const holes = [-l / 2, 0, l / 2];
+  return `<svg viewBox="0 0 640 92" style="width:100%;max-width:760px;display:block" role="img" aria-label="Link face with solar shards">
+    <rect x="${X(-L / 2)}" y="${Y(W / 2)}" width="${(L * sc).toFixed(1)}" height="${(W * sc).toFixed(1)}" rx="${p.end_shape === "rect" ? 2 : (W * sc / 2).toFixed(1)}" fill="var(--panel-2)" stroke="var(--ink-3)" stroke-width="1"/>
+    ${holes.map((x) => `<circle cx="${X(x)}" cy="${Y(0)}" r="${(k / 2 * sc).toFixed(1)}" fill="none" stroke="var(--ink-3)" stroke-dasharray="3 3" stroke-width="0.8"/><circle cx="${X(x)}" cy="${Y(0)}" r="${(p.hole_d / 2 * sc).toFixed(1)}" fill="var(--bg)" stroke="var(--ink-2)"/>`).join("")}
+    ${lay.shards.map((s) => `<polygon points="${s.poly.map((q) => X(q[0]) + "," + Y(q[1])).join(" ")}" fill="#1f3b73" stroke="#7fa2d9" stroke-width="0.6"/>`).join("")}
+  </svg>`;
+}
+function renderSolar() {
+  const p = curParams();
+  const lay = DL.shardLayout(p, 11), e = DL.solarEstimate(p);
+  const cell = DL.SOLAR_CELLS[p.solar_cell];
+  $("#solarTop").innerHTML = `
+    <div class="panel card"><h3>Cells</h3><div class="big">${fx(e.Atotal * 1e4, 1)}<small>cm² on the boom</small></div>
+      <dl class="kv"><dt>Per link face</dt><dd>${fx(lay.area * 1e6, 0)} mm² of ${fx(lay.free * 1e6, 0)} mm² free (${fx(lay.area / lay.free * 100, 0)}%)</dd><dt>Faces</dt><dd>${2 * p.N} (one per link, ${p.N} each way)</dd><dt>Cell</dt><dd>${esc(p.solar_cell)}</dd><dt>Efficiency in space</dt><dd>${fx(p.solar_eta * 100, 1)}% at 25 °C, ${fx(p.solar_T, 0)} °C used</dd></dl>
+      ${cell ? `<p class="muted" style="font-size:12px">${esc(cell.note)}</p>` : ""}</div>
+    <div class="panel card"><h3>Full Sun on one side</h3><div class="big">${fx(e.Pnormal, 2)}<small>W</small></div>
+      <dl class="kv"><dt>Power density</dt><dd>${fx(e.Pd, 0)} W/m² of cell</dd><dt>Both sides can't face the Sun at once</dt><dd>one layer's cells at a time</dd></dl></div>
+    <div class="panel card"><h3>Orbit average</h3><div class="big">${fx(e.avg, 2)}<small>W</small></div>
+      <dl class="kv"><dt>Sun angle (beta)</dt><dd>${fx(p.solar_beta_deg, 0)}°</dd><dt>Yaw of the faces</dt><dd>${fx(p.solar_yaw_deg, 0)}°</dd><dt>Peak</dt><dd>${fx(e.peak, 2)} W</dd><dt>In Earth's shadow</dt><dd>${fx(e.eclipse * 100, 0)}% of the orbit</dd></dl></div>`;
+  $("#solarLink").innerHTML = linkSVG(p, lay);
+  $("#solarLinkNote").textContent = `Dashed circles: ${fx(p.solar_keep * 1e3, 1)} mm keep-out around each hole (cap plus margin). Blue: working shards covering ${fx(p.solar_fill * 100, 0)}% of the free face (set under Design). Shapes are illustrative; the area is what the power uses.`;
+  const betas = []; for (let b = 0; b <= 80; b += 2.5) betas.push(b);
+  const yaws = [0, 30, 60, 90];
+  drawChart($("#cSolarBeta"), { x: { label: "Sun angle beta (°)", unit: "°" }, y: { label: "W", unit: "W", min: 0 },
+    series: yaws.map((y, i) => ({ name: "yaw " + y + "°", x: betas, y: betas.map((b) => DL.solarEstimate(p, b, y).avg), color: "--s" + (i + 1) })) });
+  const ang = e.trace.map((_, i) => i * 360 / e.trace.length);
+  drawChart($("#cSolarOrbit"), { x: { label: "position in orbit (° from the Sun-side noon)", unit: "°" }, y: { label: "W", unit: "W", min: 0 }, series: [{ name: "boom power", x: ang, y: e.trace, color: "--s1" }] });
 }
 
 // ------------------------------------------------------------------ design form
@@ -46,14 +83,31 @@ const FIELDS = [
   ["Linkage", [
     ["N", "Stages", "", 1, 1], ["pitch", "Pin pitch, hole to hole", "mm", MM, 0.01], ["link_len", "Link length", "mm", MM, 0.1], ["link_w", "Link width", "mm", MM, 0.1],
     ["link_t", "Link thickness", "mm", MM, 0.1], ["hole_d", "Hole diameter", "mm", MM, 0.01], ["end_shape", "Link ends", "select", null, null, { rect: "Square", round: "Rounded" }],
-    ["layer_gap", "Gap between the two layers", "mm", MM, 0.1], ["alpha_stow_deg", "Stowed link angle", "deg", 1, 0.01, null, "From the boom axis; 90 is flat"], ["alpha_final_deg", "Deployed (latched) angle", "deg", 1, 0.1],
+    ["layer_gap", "Gap between the two layers", "mm", MM, 0.1, null, "Rough estimate 5 to 9 mm"], ["alpha_stow_deg", "Stowed link angle", "deg", 1, 0.01, null, "From the boom axis; 90 is flat"], ["alpha_final_deg", "Deployed (latched) angle", "deg", 1, 0.1],
+    ["env_len", "Envelope the stowed boom must fit", "mm", MM, 1, null, "2U = 227 mm"], ["stow_clear", "Clearance between parallel links", "mm", MM, 0.1, null, "Sets the closest stow angle"],
   ]],
   ["Link material", [
     ["link_mat", "Preset", "select", null, null, "MAT"], ["link_rho", "Density", "kg/m³", 1, 1], ["link_E", "Young's modulus, nominal", "GPa", 1e9, 0.1], ["link_E_lo", "Modulus, low end (buckling)", "GPa", 1e9, 0.1], ["link_E_hi", "Modulus, high end (latch stiffness)", "GPa", 1e9, 0.1],
     ["link_sy", "Yield strength, weakest direction", "MPa", 1e6, 0.1], ["link_su", "Ultimate strength, weakest direction", "MPa", 1e6, 0.1], ["bearing_k", "Bearing allowable / yield", "×", 1, 0.05],
   ]],
   ["Pins", [
-    ["pin_d", "Pin diameter", "mm", MM, 0.01], ["pin_len", "Pin length", "mm", MM, 0.1], ["pin_mat", "Pin material", "select", null, null, "PMAT"], ["pin_sy", "Pin yield strength", "MPa", 1e6, 1], ["pin_rho", "Pin density", "kg/m³", 1, 1], ["pin_E", "Pin Young's modulus", "GPa", 1e9, 1], ["washer_kg", "Washers and clips per pin", "g", G, 0.01],
+    ["pin_d", "Pin diameter", "mm", MM, 0.01], ["pin_len", "Pin length", "mm", MM, 0.1, null, "Blank = 2 link thicknesses + gap"], ["pin_mat", "Pin material", "select", null, null, "PMAT"], ["pin_sy", "Pin yield strength", "MPa", 1e6, 1], ["pin_rho", "Pin density", "kg/m³", 1, 1], ["pin_E", "Pin Young's modulus", "GPa", 1e9, 1], ["washer_kg", "Washers and clips per pin", "g", G, 0.01],
+  ]],
+  ["Caps (sleeves holding the pins)", [
+    ["cap_on", "Caps", "select", null, null, { "true": "On: link hole holds a cap", "false": "Off: pin straight in the link hole" }],
+    ["cap_mat", "Cap material", "select", null, null, "CMAT"], ["cap_od", "Cap outside diameter", "mm", MM, 0.1, null, "Also the link hole size"], ["cap_len", "Cap length in the link", "mm", MM, 0.1],
+    ["cap_protrude", "Cap sticks out into the gap", "mm", MM, 0.1, null, "Each side; the clear gap between caps is the layer gap minus twice this"],
+    ["cap_sy", "Cap yield strength", "MPa", 1e6, 0.1], ["cap_E", "Cap Young's modulus", "GPa", 1e9, 0.01], ["cap_rho", "Cap density", "kg/m³", 1, 1],
+    ["rot_at", "Where it slides", "select", null, null, { pin: "Pin turns inside its caps", cap: "Caps turn inside the links" }],
+  ]],
+  ["Solar shards", [
+    ["solar_on", "Show on the boom", "select", null, null, { "true": "On", "false": "Off" }], ["solar_cell", "Cell type", "select", null, null, "SCELL"],
+    ["solar_eta", "Efficiency in space (AM0, 25 °C)", "%", 0.01, 0.1], ["solar_tc", "Power change per °C", "%/°C", 0.01, 0.01], ["solar_T", "Cell temperature", "°C", 1, 1],
+    ["solar_fill", "Free face covered by working shards", "%", 0.01, 1, null, "Shards are irregular and some don't work"], ["solar_keep", "Keep-out around each hole", "mm", MM, 0.1, null, "Diameter; blank = cap + 2 mm"],
+    ["solar_alt_km", "Orbit altitude", "km", 1, 1], ["solar_beta_deg", "Sun angle to the orbit plane (beta)", "deg", 1, 1, null, "Changes over the year; unknown until the launch is"], ["solar_yaw_deg", "Yaw of the link faces from the flight direction", "deg", 1, 1],
+  ]],
+  ["Kickoff spring", [
+    ["kick_F", "Force at the stowed position", "mN", 1e-3, 1, null, "Pushes pin B toward pin A, falling to zero over its stroke"], ["kick_stroke", "Stroke", "mm", MM, 0.1],
   ]],
   ["Top section and body", [
     ["top_kg", "Top section mass", "g", G, 1], ["top_dims.0", "Top section width (y)", "mm", MM, 1], ["top_dims.1", "Top section depth (x)", "mm", MM, 1], ["top_dims.2", "Top section thickness (z)", "mm", MM, 1],
@@ -62,6 +116,8 @@ const FIELDS = [
   ["Environment", [
     ["env", "Where it deploys", "select", null, null, { orbit: "In orbit, free-floating", ground_horizontal: "Bench, flat on air table", ground_vertical: "Bench, vertical in 1 g", offload: "Vertical with counterweight" }],
     ["table_mu", "Table friction (flat bench)", "μ", 1, 0.01, null, "0 for an air table"], ["counterweight_kg", "Counterweight", "g", G, 1, null, "For the counterweight option"],
+    ["spin_degps", "Body turning when deployment starts", "°/s", 1, 0.1, null, "In orbit only. 0 = still (after detumble). Up to 10 °/s at release"],
+    ["spin_axis", "Turning about", "select", null, null, { x: "x: boom swings end over end in its own plane", y: "y: boom swings end over end across its plane", z: "z: spin about the boom" }],
   ]],
   ["Constant-force spring", [
     ["spring_F", "Rated force", "mN", 1e-3, 0.1], ["spring_tol", "Force tolerance (±)", "%", 0.01, 1], ["spring_retract", "Delivered force factor", "%", 0.01, 1, null, "Hysteresis and drum friction"],
@@ -96,12 +152,12 @@ function renderDesign() {
       return `<div class="fld wide ${changed ? "changed" : ""}" style="grid-template-columns:1fr"><label for="${id}">${label}</label><textarea id="${id}" data-key="${key}" data-orig="${esc(txt)}" rows="4" style="font-family:var(--f-mono);background:var(--panel-2);border:1px solid var(--rule);border-radius:4px;padding:5px 7px;width:100%">${esc(txt)}</textarea>${hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
     }
     if (unit === "select") {
-      const o = opts === "JOINT" ? Object.assign({}, ...Object.keys(DL.JOINTS).map((k) => ({ [k]: k })), { Custom: "Custom" }) : opts === "MAT" ? Object.assign({}, ...Object.keys(DL.MATERIALS).map((k) => ({ [k]: k })), { Custom: "Custom" }) : opts === "PMAT" ? Object.assign({}, ...Object.keys(DL.PIN_MATERIALS).map((k) => ({ [k]: k })), { Custom: "Custom" }) : opts;
+      const o = opts === "JOINT" ? Object.assign({}, ...Object.keys(DL.JOINTS).map((k) => ({ [k]: k })), { Custom: "Custom" }) : opts === "MAT" ? Object.assign({}, ...Object.keys(DL.MATERIALS).map((k) => ({ [k]: k })), { Custom: "Custom" }) : opts === "PMAT" ? Object.assign({}, ...Object.keys(DL.PIN_MATERIALS).map((k) => ({ [k]: k })), { Custom: "Custom" }) : opts === "CMAT" ? Object.assign({}, ...Object.keys(DL.CAP_MATERIALS).map((k) => ({ [k]: k })), { Custom: "Custom" }) : opts === "SCELL" ? Object.assign({}, ...Object.keys(DL.SOLAR_CELLS).map((k) => ({ [k]: k })), { Custom: "Custom" }) : opts;
       return `<div class="fld wide ${changed ? "changed" : ""}"><label for="${id}">${label}${hint ? `<span class="hint" style="display:block">${hint}</span>` : ""}</label><select id="${id}" data-key="${key}" data-orig="${esc(String(val))}">${Object.entries(o).map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>`;
     }
-    const nullable = key === "stop_k" || key === "latch_v_limit" || key === "FS_u";
+    const nullable = key === "stop_k" || key === "latch_v_limit" || key === "FS_u" || key === "pin_len" || key === "solar_keep";
     const shown = nullable && !(STATE.U[key] > 0) ? "" : +((val / scale).toPrecision(6));
-    return `<div class="fld ${changed ? "changed" : ""}"><label for="${id}">${label}</label><input id="${id}" type="number" step="${step}" data-key="${key}" data-scale="${scale}" data-orig="${shown}" value="${shown}" ${nullable ? `placeholder="auto ${key === "stop_k" ? sig(p.stop_k, 3) : key === "FS_u" ? p.FS_u : ""}"` : ""}><span class="u">${unit}</span>${hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
+    return `<div class="fld ${changed ? "changed" : ""}"><label for="${id}">${label}</label><input id="${id}" type="number" step="${step}" data-key="${key}" data-scale="${scale}" data-orig="${shown}" value="${shown}" ${nullable ? `placeholder="auto ${key === "stop_k" ? sig(p.stop_k, 3) : key === "FS_u" ? p.FS_u : key === "pin_len" ? fx(p.pin_len * 1e3, 1) : key === "solar_keep" ? fx(p.solar_keep * 1e3, 1) : ""}"` : ""}><span class="u">${unit}</span>${hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
   }).join("")}</fieldset>`).join("");
   host.querySelectorAll("[data-key]").forEach((el) => el.addEventListener("change", () => { el.closest(".fld").classList.add("changed"); $("#dMsg").textContent = "Changed. Press Run this design."; }));
 }
@@ -118,7 +174,7 @@ function readDesign() {
       return;
     }
     if (el.tagName === "SELECT") v = el.value === "true" ? true : el.value === "false" ? false : (key === "pin_fric_k" ? +el.value : el.value);
-    else if (el.value === "" ) v = (k === "stop_k" || k === "latch_v_limit" || k === "FS_u") ? null : undefined;
+    else if (el.value === "" ) v = (k === "stop_k" || k === "latch_v_limit" || k === "FS_u" || k === "pin_len" || k === "solar_keep") ? null : undefined;
     else v = (+el.value) * (+el.dataset.scale);
     if (v === undefined || (typeof v === "number" && !isFinite(v))) return;
     if (k === "N") v = Math.max(1, Math.round(v));
@@ -127,7 +183,7 @@ function readDesign() {
   });
   // editing a material property switches the preset to Custom
   const p = curParams();
-  for (const [mk, props] of [["link_mat", ["link_rho", "link_E", "link_E_lo", "link_E_hi", "link_sy", "link_su", "bearing_k", "link_metal"]], ["pin_mat", ["pin_sy", "pin_rho", "pin_E"]], ["joint", ["mu_pin", "mu_pin_s", "mu_slot", "mu_slot_s", "mu_lo", "mu_hi"]]]) {
+  for (const [mk, props] of [["link_mat", ["link_rho", "link_E", "link_E_lo", "link_E_hi", "link_sy", "link_su", "bearing_k", "link_metal"]], ["pin_mat", ["pin_sy", "pin_rho", "pin_E"]], ["cap_mat", ["cap_sy", "cap_rho", "cap_E"]], ["solar_cell", ["solar_eta", "solar_tc"]], ["joint", ["mu_pin", "mu_pin_s", "mu_slot", "mu_slot_s", "mu_lo", "mu_hi"]]]) {
     const mat = over[mk] !== undefined ? over[mk] : p[mk];
     if (mat !== p[mk] && mat !== "Custom") { props.forEach((q) => { over[q] = undefined; }); continue; }   // new preset: its own values
     if (props.some((q) => over[q] !== undefined) || mat === "Custom") {
@@ -138,6 +194,8 @@ function readDesign() {
   if (over.stop_k === null) over.stop_k = undefined;
   if (over.latch_v_limit === null) over.latch_v_limit = undefined;
   if (over.FS_u === null) over.FS_u = undefined;
+  if (over.pin_len === null) over.pin_len = undefined;
+  if (over.solar_keep === null) over.solar_keep = undefined;
   return over;
 }
 function bindDesign() {
@@ -177,6 +235,7 @@ function renderValidation() {
     ["CAD", "Link mass properties match Assembly 1.step", `Volume ${fx(vol, 3)} mm³ (CAD 4393.971), in-plane inertia ${fx(izz, 1)} mm⁵ (CAD 2,969,288.6) for the 90 × 10 × 5 mm link with three Ø3 mm holes.`, Math.abs(vol / 4393.971 - 1) < 1e-4 ? "good" : "warn"],
     ["Physics", "Pin forces agree with the equation of motion", "On the bench, the stage-by-stage Newton-Euler sweep gives the same link acceleration as Lagrange's equation with the exact generalized mass, to 6 decimal places, with and without friction. In orbit see the live force-balance check.", "good"],
     ["Physics", "Static lever law", "With gravity on the top section only, the force needed at pin B equals the top-section weight times N·tan α, as the hand calculation predicts.", "good"],
+    ["Code", "Verification suite (Nov 2026)", "verification/run_all.py: 36 tests against references written separately from this code. Joint positions, Jacobians and the generalized mass (base fixed and free floating) match a SymPy derivation to 1e-15; a 125-equation Newton-Euler solve matches the pin forces to 1e-14 and, with Coulomb friction, the acceleration to 2e-9; frictionless deploy time and latch speed match energy quadrature to 1e-8; breakaway, friction share, latch impact, lever law, strength checks and ECSS/NASA margins match hand or independent calculations. It found and fixed: linear interpolation of the orbit mass table (3e-6), a loose friction-iteration tolerance, a rounded-link inertia term (2.3%), and material properties being overwritten by the preset.", "good"],
     ["Code", "Independent Python twin", "A separate Python implementation that solves all pin forces in one simultaneous system (with its own Newton-type friction solve) matches this engine on 12 shared golden states: 1e-14 without friction, 3e-6 with friction. The shared states caught a non-converged friction iteration in the Python twin near 15°, now fixed.", "good"],
     ["Code", "Whole deployment, two codes", "Bench case, 2 N spring, no top section: link angle over time agrees within 0.011°, latch time 5.504 s here vs 5.489 s in Python (fixed-step RK4, 0.3%).", "good"],
     ["Numerics", "Step-size independence and order", "Latch speed changes by less than 0.01% between maximum steps of 0.25 s and 3 s. With fixed steps the Dormand-Prince stepper shows an observed order of 4.7 (theory 5).", "good"],
@@ -191,7 +250,7 @@ function renderValidation() {
   }
   const cred = [
     ["Data pedigree", "Link geometry and mass from Assembly 1.step (exact match); link and pin strength from handbook or published coupon values", "Friction, spring curve, link material confirmed (coupons if printed), residual dipole", "warn"],
-    ["Verification", "Python twin agrees to 1e-14 (frictionless) and 3e-6 (friction); energy balance 0.08%; observed integrator order about 5; golden states in both test suites", "None blocking", "good"],
+    ["Verification", "36 independent tests pass (verification/run_all.py): exact derivations to 1e-15, Newton-Euler forces to 1e-14, deploy time to 1e-8 against energy quadrature; Python twin and golden states in both suites", "None blocking", "good"],
     ["Validation", "None against hardware", "Flat deployment test with video and latch accelerometer, compared with ASME V&V 20", "bad"],
     ["Development technical review", "Independent code review (2026-11-07), fixes applied", "Review by a mechanisms engineer", "warn"],
     ["Development process and product management", "Source in git, tests (node check, pytest), versioned builds", "Formal defect log", "warn"],

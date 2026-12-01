@@ -95,9 +95,17 @@ function buildCraft(p, joints) {
   const matP = new T.MeshStandardMaterial({ color: isMetal ? 0xb7c0c9 : 0xe4e7ea, roughness: isMetal ? 0.35 : 0.75, metalness: isMetal ? 0.7 : 0.0 });
   const matM = new T.MeshStandardMaterial({ color: isMetal ? 0x8fa3b8 : 0x8fb0cf, roughness: isMetal ? 0.35 : 0.75, metalness: isMetal ? 0.7 : 0.0 });
   G3.links = [];
+  const shardMat = new T.MeshStandardMaterial({ color: 0x1f3b73, roughness: 0.25, metalness: 0.55, side: T.DoubleSide });
+  const shardGeo = (seed) => {        // one link face's shards as a single geometry (layout from the engine)
+    const lay = DL.shardLayout(p, seed), gs = lay.shards.map((s) => { const sh = new T.Shape(); s.poly.forEach((q, i) => i ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1])); return new T.ShapeGeometry(sh); });
+    return gs;
+  };
   for (let k = 0; k < p.N; k++) for (const sg of [1, -1]) {
     const m = new T.Mesh(lg, sg > 0 ? matP : matM); m.userData = { k, sg };
     m.position.z = (sg > 0 ? -1 : 1) * (t + gap) / 2; boom.add(m); G3.links.push(m);
+    if (p.solar_on) for (const g of shardGeo(1 + 2 * k + (sg > 0 ? 0 : 1))) {     // outward face: away from the other layer
+      const s = new T.Mesh(g, shardMat); s.position.z = (sg > 0 ? -1 : 1) * (t / 2 + 0.0002); m.add(s);
+    }
   }
   const pg = new T.CylinderGeometry(p.pin_d / 2, p.pin_d / 2, p.pin_len, 14); pg.rotateX(Math.PI / 2);
   G3.pins = {};

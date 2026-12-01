@@ -101,7 +101,7 @@ function enterPresent() { attachGL($("#glHostP")); gotoScene(SC.i); }
 
 // ------------------------------------------------------------------ routing and boot
 let VIEW = "deploy";
-const VIEWS = ["deploy", "spring", "mass", "design", "validation", "present"];
+const VIEWS = ["deploy", "spring", "mass", "solar", "design", "validation", "present"];
 function route() {
   const h = (location.hash || "#deploy").slice(1), v = VIEWS.includes(h) ? h : "deploy";
   const prev = VIEW; VIEW = v;
@@ -115,6 +115,7 @@ function route() {
   }
   if (v === "spring") requestAnimationFrame(enterSpring);
   if (v === "mass") requestAnimationFrame(renderMass);
+  if (v === "solar") requestAnimationFrame(renderSolar);
   if (v === "design") renderDesign();
   if (v === "validation") renderValidation();
   if (v === "present") enterPresent();
@@ -124,7 +125,7 @@ function boot() {
   try { const s = localStorage.getItem("deploylab-U"); if (s) STATE.U = JSON.parse(s) || {}; } catch (e) { STATE.U = {}; }
   const glOK = initGL();
   if (!glOK) $$(".stage-host").forEach((h) => { h.innerHTML = '<div class="nogl"><p>The 3D view needs WebGL and the three.js library. The simulation, charts and verdicts still work.</p></div>'; });
-  initDeployCharts(); bindQuick(); bindSpring(); bindMass(); bindDesign();
+  initDeployCharts(); bindQuick(); bindSpring(); bindMass(); bindSolar(); bindDesign();
   $("#scPrev").addEventListener("click", () => gotoScene(SC.i - 1));
   $("#scNext").addEventListener("click", () => gotoScene(SC.i + 1));
   window.addEventListener("hashchange", route);

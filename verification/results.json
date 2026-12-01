@@ -1,0 +1,855 @@
+{
+ "passed": 46,
+ "total": 46,
+ "seconds": 744,
+ "python": "3.13.18",
+ "git": "",
+ "results": [
+  {
+   "id": "D1",
+   "name": "Joint positions, constraint construction vs Lab",
+   "measured": 2.220446049250313e-16,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "max error over 62 joints x 41 angles; stack 328.6 mm stowed, 1522.5 mm deployed (CAD 329 / 1523 mm)",
+   "detail": {
+    "max_err_m": 2.220446049250313e-16
+   }
+  },
+  {
+   "id": "D2",
+   "name": "Velocity and acceleration Jacobians of every body",
+   "measured": 5.745009183053851e-15,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "relative to pitch; J 4.3e-15, H 5.7e-15, link rate 0.0e+00; reference self-check by 5-point differences 5.2e-12",
+   "detail": {
+    "J": 4.308756887290388e-15,
+    "H": 5.745009183053851e-15,
+    "kth": 0.0,
+    "cm": 2.220446049250313e-16,
+    "fd_selfcheck": 5.2179045905086595e-12
+   }
+  },
+  {
+   "id": "D3",
+   "name": "Generalized mass M(alpha) and dM/dalpha",
+   "measured": 4.433847244201133e-15,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "base fixed: M 6.0e-16, dM 4.4e-15; link mass and inertia 1.4e-16; free floating (independent energy minimisation over bus velocities) 1.4e-15; Lab's interpolation table 9.4e-13 (M), 7.3e-10 (dM)",
+   "detail": {
+    "M_ground": 5.998585369903617e-16,
+    "dM_ground": 4.433847244201133e-15,
+    "mass": 1.4156135112000182e-16,
+    "M_orbit": 1.3647688309038517e-15,
+    "M_table": 9.353535352898254e-13,
+    "dM_table": 7.294375598509767e-10
+   }
+  },
+  {
+   "id": "D3c",
+   "name": "Link plate area and polar inertia, both end shapes, by integrating the outline",
+   "measured": 1.917509968665947e-15,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "rect: area 1.2e-16, inertia 1.8e-16; round: area 2.5e-16, inertia 1.9e-15. Rounded ends were off by 2.3% before the fix (semicircle centroid term missing)",
+   "detail": {
+    "rows": [
+     [
+      "rect",
+      1.2337383556998387e-16,
+      1.7829037809245827e-16
+     ],
+     [
+      "round",
+      2.529240853883297e-16,
+      1.917509968665947e-15
+     ]
+    ]
+   }
+  },
+  {
+   "id": "D4a",
+   "name": "Equation of motion vs SciPy integration of the reference Lagrangian, base fixed",
+   "measured": 3.051547903254459e-11,
+   "tolerance": 1e-06,
+   "pass": true,
+   "level": 2,
+   "note": "max |alpha_lab - alpha_ref| over 159 samples; latch time ref 83.7503 s",
+   "detail": {
+    "max_dalpha": 3.051547903254459e-11,
+    "t_latch_ode": 83.75029016430035
+   }
+  },
+  {
+   "id": "D4b",
+   "name": "Equation of motion vs SciPy integration of the reference Lagrangian, free floating",
+   "measured": 1.012415429268998e-10,
+   "tolerance": 1e-06,
+   "pass": true,
+   "level": 2,
+   "note": "max |alpha_lab - alpha_ref| over 140 samples; latch time ref 73.4366 s",
+   "detail": {
+    "max_dalpha": 1.012415429268998e-10,
+    "t_latch_ode": 73.43661157653271
+   }
+  },
+  {
+   "id": "D5a",
+   "name": "Energy and deploy time, no friction, base fixed",
+   "measured": 2.5095518646202326e-08,
+   "tolerance": 0.001,
+   "pass": true,
+   "level": 2,
+   "note": "quadrature 83.7503 s, top 4.93082 cm/s; Lab 83.7503 s, 4.93082 cm/s; energy error along the Lab trajectory 1.3e-10 of the final energy",
+   "detail": {
+    "t_ref": 83.75029016417787,
+    "v_ref": 0.049308238655315015,
+    "t_lab": 83.7502901680421,
+    "v_lab": 0.04930823741789919,
+    "energy_drift": 1.267564298747924e-10
+   }
+  },
+  {
+   "id": "D5b",
+   "name": "Energy and deploy time, no friction, free floating",
+   "measured": 6.603831828317736e-09,
+   "tolerance": 0.001,
+   "pass": true,
+   "level": 2,
+   "note": "quadrature 73.4366 s, top 5.61919 cm/s; Lab 73.4366 s, 5.61919 cm/s; energy error along the Lab trajectory 1.1e-10 of the final energy",
+   "detail": {
+    "t_ref": 73.4366115760003,
+    "v_ref": 0.05619192026248516,
+    "t_lab": 73.4366115768712,
+    "v_lab": 0.056191919891403166,
+    "energy_drift": 1.1238836857954112e-10
+   }
+  },
+  {
+   "id": "D6",
+   "name": "Free floating: total linear and angular momentum stay zero",
+   "measured": 2.936823876109332e-15,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "Lab bus rate in the reference momentum sum; linear 2.9e-15, angular 1.5e-17 of the largest part momentum",
+   "detail": {
+    "P": 2.936823876109332e-15,
+    "H": 1.5228147957951213e-17
+   }
+  },
+  {
+   "id": "D7a",
+   "name": "Pin forces, global Newton-Euler vs Lab sweep (ground vertical)",
+   "measured": 4.05165258241205e-15,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "125 equations solved at once vs the Lab's stage-by-stage sweep; force error 4.1e-15 of the largest pin load, slider closure residual 1.5e-15",
+   "detail": {
+    "force": 4.05165258241205e-15,
+    "resid": 1.4736204674434454e-15
+   }
+  },
+  {
+   "id": "D7b",
+   "name": "Pin forces, global Newton-Euler vs Lab sweep (ground horizontal)",
+   "measured": 8.649661372935002e-15,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "125 equations solved at once vs the Lab's stage-by-stage sweep; force error 8.6e-15 of the largest pin load, slider closure residual 2.7e-15",
+   "detail": {
+    "force": 8.649661372935002e-15,
+    "resid": 2.7366160275952548e-15
+   }
+  },
+  {
+   "id": "D7c",
+   "name": "Orbit: forces the planar sweep leaves out (bus rotation terms)",
+   "measured": 0.0015911959423586216,
+   "tolerance": 0.01,
+   "pass": true,
+   "level": 1,
+   "note": "largest omitted inertial force on any part / largest pin load = 1.6e-03 (at t = 216 s, alpha 18.5 deg); the equation of motion itself is exact (D3, D6); only the pin loads that set friction carry this approximation",
+   "detail": {
+    "ratio": 0.0015911959423586216
+   }
+  },
+  {
+   "id": "D8a",
+   "name": "Friction generalized force by virtual work (ground vertical)",
+   "measured": 2.0305047550186937e-16,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "Lagrange alpha_ddot with Q_f = sum tau |relative rotation| + slot force |slide rate| equals the Newton-Euler alpha_ddot",
+   "detail": {
+    "rel": 2.0305047550186937e-16
+   }
+  },
+  {
+   "id": "D8b",
+   "name": "Friction generalized force by virtual work (ground horizontal)",
+   "measured": 1.314355367084029e-13,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "Lagrange alpha_ddot with Q_f = sum tau |relative rotation| + slot force |slide rate| equals the Newton-Euler alpha_ddot",
+   "detail": {
+    "rel": 1.314355367084029e-13
+   }
+  },
+  {
+   "id": "D9a",
+   "name": "Coulomb friction, full nonlinear solve vs Lab (ground vertical, mu 0.3)",
+   "measured": 4.74648830964267e-09,
+   "tolerance": 1e-06,
+   "pass": true,
+   "level": 2,
+   "note": "Newton on all 125 equations with continuation in mu vs the Lab's Anderson iteration; alpha_ddot 3.3e-10, forces 4.7e-09; at 11.0 deg both find no sliding solution (Painleve jam, reference residual floor 1.6e-04)",
+   "detail": {
+    "rows": [
+     {
+      "alpha_deg": 77.0,
+      "add_lab": 7.264284522363906,
+      "add_ref": 7.2642845228125745,
+      "rel": 6.176364050348644e-11,
+      "force_rel": 2.3605322107812014e-09,
+      "ref_residual": 3.997213833478145e-15
+     },
+     {
+      "alpha_deg": 60.0,
+      "add_lab": 7.982404351126882,
+      "add_ref": 7.982404350390304,
+      "rel": 9.227519396969092e-11,
+      "force_rel": 4.74648830964267e-09,
+      "ref_residual": 1.0014377014347538e-15
+     },
+     {
+      "alpha_deg": 40.0,
+      "add_lab": 10.709142807261525,
+      "add_ref": 10.709142807381035,
+      "rel": 1.1159598633683422e-11,
+      "force_rel": 1.8887529453784954e-09,
+      "ref_residual": 8.037848379396473e-16
+     },
+     {
+      "alpha_deg": 20.0,
+      "add_lab": 21.89432077194707,
+      "add_ref": 21.894320764716092,
+      "rel": 3.302672315804038e-10,
+      "force_rel": 4.610420037168754e-09,
+      "ref_residual": 1.1657341758564144e-15
+     },
+     {
+      "alpha_deg": 11.0,
+      "lab": "jam",
+      "ref_min_residual": 0.00016499702594536693,
+      "agree": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "id": "D9b",
+   "name": "Coulomb friction, full nonlinear solve vs Lab (ground horizontal, mu 0.3)",
+   "measured": 2.0930322463785318e-09,
+   "tolerance": 1e-06,
+   "pass": true,
+   "level": 2,
+   "note": "Newton on all 125 equations with continuation in mu vs the Lab's Anderson iteration; alpha_ddot 2.1e-09, forces 1.1e-09",
+   "detail": {
+    "rows": [
+     {
+      "alpha_deg": 77.0,
+      "add_lab": -9.715745502478927e-06,
+      "add_ref": -9.715745502807047e-06,
+      "rel": 3.377200801325871e-11,
+      "force_rel": 5.327678482696613e-11,
+      "ref_residual": 1.4586889111708576e-18
+     },
+     {
+      "alpha_deg": 60.0,
+      "add_lab": -0.00014800947225773498,
+      "add_ref": -0.00014800947256752358,
+      "rel": 2.0930322463785318e-09,
+      "force_rel": 1.0566625108360738e-09,
+      "ref_residual": 3.0405058278693413e-18
+     },
+     {
+      "alpha_deg": 40.0,
+      "add_lab": -0.0006597238905137809,
+      "add_ref": -0.0006597238905273283,
+      "rel": 2.0535001991559586e-11,
+      "force_rel": 5.466611383870257e-11,
+      "ref_residual": 1.9373926522196495e-18
+     },
+     {
+      "alpha_deg": 20.0,
+      "add_lab": -0.0034497694774114065,
+      "add_ref": -0.0034497694769580604,
+      "rel": 1.3141345560240033e-10,
+      "force_rel": 1.5495008868158198e-10,
+      "ref_residual": 1.5399191329981189e-18
+     },
+     {
+      "alpha_deg": 11.0,
+      "add_lab": -0.00959365730114144,
+      "add_ref": -0.009593657300919399,
+      "rel": 2.3144576516903545e-11,
+      "force_rel": 3.596571369550297e-11,
+      "ref_residual": 2.151073256776798e-18
+     }
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "name": "Breakaway threshold with static friction and pin preload (limit equilibrium)",
+   "measured": 1.2275649958579716e-13,
+   "tolerance": 0.005,
+   "pass": true,
+   "level": 2,
+   "note": "smallest spring that breaks away at the stowed angle, 2 mN preload per pin, static mu 0.345: Lab 394.32 mN, reference 394.32 mN",
+   "detail": {
+    "lab_F": 0.39432310335485804,
+    "ref_F": 0.39432310335490645
+   }
+  },
+  {
+   "id": "D11",
+   "name": "Friction share along the stroke and the self-locking friction",
+   "measured": 9.252117960656392e-10,
+   "tolerance": 1e-06,
+   "pass": true,
+   "level": 2,
+   "note": "phi = friction / spring generalized force, Lab vs reference at mu 0.1, 0.3, 0.5 and four angles; mu 0.1 at 77 deg: 0.5268, mu 0.3 at 77 deg: 0.9305, mu 0.5 at 77 deg: 0.9931; Lab self-locking mu (phi 0.999) 0.617",
+   "detail": {
+    "table": [
+     [
+      0.1,
+      77.0,
+      0.5268206025430034,
+      0.5268206030379597
+     ],
+     [
+      0.1,
+      60.0,
+      0.27395434622487463,
+      0.2739543462244006
+     ],
+     [
+      0.1,
+      40.0,
+      0.19167911698804146,
+      0.19167911702552115
+     ],
+     [
+      0.1,
+      20.0,
+      0.1944734659086133,
+      0.19447346590860104
+     ],
+     [
+      0.3,
+      77.0,
+      0.9305348227856242,
+      0.9305348227846304
+     ],
+     [
+      0.3,
+      60.0,
+      0.6522501923205019,
+      0.6522501923766756
+     ],
+     [
+      0.3,
+      40.0,
+      0.49351849536840914,
+      0.49351849535519426
+     ],
+     [
+      0.3,
+      20.0,
+      0.4853206401965759,
+      0.4853206402949158
+     ],
+     [
+      0.5,
+      77.0,
+      0.9931036780980113,
+      0.9931036781391541
+     ],
+     [
+      0.5,
+      60.0,
+      0.8521938301930861,
+      0.8521938299400798
+     ],
+     [
+      0.5,
+      40.0,
+      0.7005377895058272,
+      0.7005377885806154
+     ],
+     [
+      0.5,
+      20.0,
+      0.6826904585896117,
+      0.6826904585060267
+     ]
+    ],
+    "mu_lock_lab": 0.616693796958317
+   }
+  },
+  {
+   "id": "D12",
+   "name": "Latch impact peak force: contact ODE vs the Lab's formula",
+   "measured": 9.967118557366112e-07,
+   "tolerance": 0.01,
+   "pass": true,
+   "level": 2,
+   "note": "top 1.0 cm/s: Lab 9.639 N, ODE 9.639 N; top 3.4 cm/s: Lab 33.126 N, ODE 33.126 N; top 8.0 cm/s: Lab 77.019 N, ODE 77.019 N. Same stop stiffness in both; the stiffness itself is a model input (pin bending + chain stretch)",
+   "detail": {
+    "rows": [
+     [
+      0.01,
+      9.639292245908337,
+      9.639301853514775,
+      9.639301853524234
+     ],
+     [
+      0.0344,
+      33.12598132592467,
+      33.12598411885518,
+      33.12598411883754
+     ],
+     [
+      0.08,
+      77.01913796726669,
+      77.01913916816386,
+      77.01913916821927
+     ]
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "name": "Bench in 1 g: lever law F_B = m_top g N tan(alpha)",
+   "measured": 1.5079477624461244e-13,
+   "tolerance": 0.001,
+   "pass": true,
+   "level": 2,
+   "note": "20 deg: Lab 42.832 N, hand 42.832 N; 45 deg: Lab 117.680 N, hand 117.680 N; 70 deg: Lab 323.323 N, hand 323.323 N",
+   "detail": {
+    "rows": [
+     [
+      20,
+      -42.8319443744063,
+      42.83194437439984
+     ],
+     [
+      45,
+      -117.67980000001772,
+      117.67979999999999
+     ],
+     [
+      70,
+      -323.3225932259847,
+      323.322593225936
+     ]
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "name": "Strength checks recomputed by hand (pin shear and bending, bearing, shear-out, net section, buckling)",
+   "measured": 0.0,
+   "tolerance": 0.0001,
+   "pass": true,
+   "level": 2,
+   "note": "at the latch impact (spring +10%, 3.44 cm/s): governing check link stress -18.1% (Lab: link stress -18.1%); pin shear +339%, pin bending +14%, hole bearing +137%, hole shear-out +342%, link stress -18%, link buckling +1016%",
+   "detail": {
+    "hand": {
+     "pin shear": 3.394922469481248,
+     "pin bending": 0.14252750506444922,
+     "hole bearing": 1.368134512272006,
+     "hole shear-out": 3.418070683911732,
+     "link stress": -0.1810782949897234,
+     "link buckling": 10.160421670996884
+    },
+    "lab": {
+     "margin": -0.1810782949897234,
+     "what": "link stress",
+     "where": "P0"
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "name": "Numerical convergence of deploy time and latch speed",
+   "measured": 4.718170651390114e-06,
+   "tolerance": 0.001,
+   "pass": true,
+   "level": 2,
+   "note": "vs rtol 1e-10: rtol 1e-06: time 3.2e-08, speed 3.4e-06 (877 steps); rtol 1e-07: time 3.4e-09, speed 4.7e-06 (879 steps); rtol 1e-08: time 1.4e-09, speed 3.5e-08 (2186 steps); rtol 1e-09: time 1.6e-11, speed 2.1e-07 (4366 steps); converged values 218.013 s, 3.4401 cm/s (Lab default rtol 1e-7)",
+   "detail": {
+    "runs": [
+     {
+      "rtol": 1e-06,
+      "hmax": 0.25,
+      "t": 218.01325126331744,
+      "v": 0.03440099840738734,
+      "steps": 877
+     },
+     {
+      "rtol": 1e-07,
+      "hmax": 0.25,
+      "t": 218.01324502612889,
+      "v": 0.034400953288312004,
+      "steps": 879
+     },
+     {
+      "rtol": 1e-08,
+      "hmax": 0.1,
+      "t": 218.01324458366554,
+      "v": 0.0344011168181141,
+      "steps": 2186
+     },
+     {
+      "rtol": 1e-09,
+      "hmax": 0.05,
+      "t": 218.01324427385882,
+      "v": 0.03440112277231614,
+      "steps": 4366
+     },
+     {
+      "rtol": 1e-10,
+      "hmax": 0.02,
+      "t": 218.01324427731143,
+      "v": 0.034401115598646,
+      "steps": 10906
+     }
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "name": "ECSS and NASA motorization margins from the published equations",
+   "measured": 0.0,
+   "tolerance": 1e-06,
+   "pass": true,
+   "level": 2,
+   "note": "25 angles; worst-case ECSS -86.6%, NASA -66.5%; NASA Table 1 factors (FSv 3.0 on friction, FSf 1.5 on fixed) confirmed against the approved standard",
+   "detail": {
+    "ecss": -0.8660314223051852,
+    "nasa": -0.6650785557629629
+   }
+  },
+  {
+   "id": "D17",
+   "name": "Reliability bound, run counts and Monte Carlo sampling",
+   "measured": 2.19824158875781e-14,
+   "tolerance": 0.0001,
+   "pass": true,
+   "level": 2,
+   "note": "Clopper-Pearson vs scipy beta: 2.2e-14; success-run counts [29, 59, 299] (exact); KS uniformity p = 0.38 (mu), 0.62 (spring)",
+   "detail": {
+    "lb_err": 2.19824158875781e-14,
+    "ks_mu": 0.380420494481459,
+    "ks_f": 0.6191695797451534
+   }
+  },
+  {
+   "id": "G1",
+   "name": "Gravity-gradient torque vs exact point-mass sum",
+   "measured": 2.9530261980852828e-08,
+   "tolerance": 1e-06,
+   "pass": true,
+   "level": 1,
+   "note": "20 random bodies up to ~1 m across at 550 km: largest difference 3.0e-08 of the torque scale 3 mu |I| / r^3, and halving the body size halves it (ratio 2.000 to 2.000), so the formula is the exact leading term and only the O(size/r) term is dropped; Basilisk's gravity-gradient effector agrees to 4e-12 deg over 3 orbits (G10)",
+   "detail": {}
+  },
+  {
+   "id": "G2",
+   "name": "Libration frequencies: nonlinear model vs closed form",
+   "measured": 9.4756704192832e-10,
+   "tolerance": 0.005,
+   "pass": true,
+   "level": 2,
+   "note": "deployed prototype inertia; periods 249.8, 55.4, 47.9 min (closed form) vs 249.8, 55.4, 47.9 min (simulated)",
+   "detail": {
+    "w_num": [
+     0.0004192946475324027,
+     0.001890083019563477,
+     0.0021854954334323863
+    ],
+    "w_lin": [
+     0.0004192946479297125,
+     0.0018900830207809025,
+     0.0021854954334910672
+    ]
+   }
+  },
+  {
+   "id": "G3",
+   "name": "Jacobi integral conserved (circular orbit, gravity gradient)",
+   "measured": 7.475344670159723e-14,
+   "tolerance": 1e-08,
+   "pass": true,
+   "level": 2,
+   "note": "10 orbits, deployed prototype, large libration; relative drift 7.5e-14",
+   "detail": {}
+  },
+  {
+   "id": "G4",
+   "name": "Torque-free rigid body: exact solution and conservation",
+   "measured": 3.65509816740127e-12,
+   "tolerance": 1e-08,
+   "pass": true,
+   "level": 2,
+   "note": "axisymmetric closed form 1.6e-12; asymmetric body energy 1.8e-12, inertial angular momentum 3.7e-12",
+   "detail": {}
+  },
+  {
+   "id": "G5",
+   "name": "Quaternion kinematics vs exact constant-rate rotation",
+   "measured": 3.0042119376786974e-13,
+   "tolerance": 1e-10,
+   "pass": true,
+   "level": 2,
+   "note": "1000 s at 3.5 deg/s; 3.0e-13",
+   "detail": {}
+  },
+  {
+   "id": "G6",
+   "name": "Deployment with changing inertia: angular momentum conserved",
+   "measured": 3.3098479702921904e-10,
+   "tolerance": 1e-08,
+   "pass": true,
+   "level": 2,
+   "note": "200 s deployment, roll inertia grows x27; drift 3.3e-10",
+   "detail": {}
+  },
+  {
+   "id": "G7",
+   "name": "Orbit: two-body invariants and J2 node rate",
+   "measured": 0.004154880911150998,
+   "tolerance": 0.005,
+   "pass": true,
+   "level": 2,
+   "note": "two-body energy and angular momentum over 1 day 1.4e-11; J2 node drift -4.653 deg/day vs secular formula -4.633 (0.42%)",
+   "detail": {}
+  },
+  {
+   "id": "G8",
+   "name": "Environment models vs IGRF-14, NRLMSIS 2.1 and flat-plate formulas",
+   "measured": 5.4517883916281505e-05,
+   "tolerance": 0.001,
+   "pass": true,
+   "level": 3,
+   "note": "IGRF shell vs direct IGRF-14 (ppigrf) 0.001 nT max; MSIS table vs direct NRLMSIS with exact geodetic altitude 0.005%; panel drag vs Schaaf-Chambre by hand 3.6e-16; SRP vs Vallado flat plate 2.1e-16",
+   "detail": {
+    "igrf_nT": 0.0006937245864384073,
+    "rho": 5.4517883916281505e-05,
+    "aero": 3.59420203836253e-16,
+    "srp": 2.0919043573725712e-16
+   }
+  },
+  {
+   "id": "G9",
+   "name": "Independent geometric integrator (LGVI) vs DOP853",
+   "measured": 0.0002674424653563393,
+   "tolerance": 0.05,
+   "pass": true,
+   "level": 2,
+   "note": "3 orbits: attitude difference 1.07e-03 deg at h = 2 s, 2.67e-04 deg at h = 1 s; observed order 2.00 (nominal 2)",
+   "detail": {}
+  },
+  {
+   "id": "G10",
+   "name": "Whole simulator vs Basilisk 2.12 (gravity gradient; + residual dipole)",
+   "measured": 0.021506112173597103,
+   "tolerance": 0.1,
+   "pass": true,
+   "level": 3,
+   "note": "gravity gradient, rigid deployed prototype: 4.0e-12 deg max over 3.0 orbits (Basilisk step 0.5 s); gravity gradient + 0.01 A m^2 residual dipole, centred dipole field: 2.2e-02 deg max over 3.0 orbits (Basilisk step 0.002 s). Earlier 2.5% gap: sample-time misalignment in the comparison script, ggsim's linear field table, and Basilisk's once-per-step field update (error proportional to its step)",
+   "detail": {
+    "scenarios": [
+     {
+      "scenario": "gravity gradient, rigid deployed prototype",
+      "orbits": 2.990071699533179,
+      "samples": 287,
+      "basilisk_step_s": 0.5,
+      "max_abs_diff_deg": {
+       "yaw": 3.751665644813329e-12,
+       "pitch": 3.183231456205249e-12,
+       "roll": 3.950617610826157e-12
+      },
+      "amplitude_deg": {
+       "yaw": 14.17557347738682,
+       "pitch": 9.024778134938153,
+       "roll": 6.935561167190529
+      }
+     },
+     {
+      "scenario": "gravity gradient + 0.01 A m^2 residual dipole, centred dipole field",
+      "orbits": 2.990071699533179,
+      "samples": 287,
+      "basilisk_step_s": 0.002,
+      "max_abs_diff_deg": {
+       "yaw": 0.021506112173597103,
+       "pitch": 0.005119637721520576,
+       "roll": 0.005085723872639392
+      },
+      "amplitude_deg": {
+       "yaw": 179.6116306248928,
+       "pitch": 19.971173837133662,
+       "roll": 20.139385192447037
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "G11",
+   "name": "Beam finite elements: cantilever modes vs Euler-Bernoulli",
+   "measured": 2.0976240320033953e-06,
+   "tolerance": 0.01,
+   "pass": true,
+   "level": 2,
+   "note": "first two bending modes, 20 elements: 2.1e-06; 10 vs 20 elements first mode 8.0e-07; first mode 0.5097 Hz",
+   "detail": {}
+  },
+  {
+   "id": "G12",
+   "name": "Hysteresis rod (Flatley-Henretty): coercive field and remanence",
+   "measured": 8.125354989535483e-09,
+   "tolerance": 0.01,
+   "pass": true,
+   "level": 2,
+   "note": "large-amplitude loop: H at B = 0 12.000 A/m (Hc 12.0), B at H = 0 4.0000 mT (Br 4.0 mT); energy per cycle 1.107 J/m^3",
+   "detail": {}
+  },
+  {
+   "id": "N1",
+   "name": "Closest stow angle (polygon contact search) and stowed length (outline extent)",
+   "measured": 9.44232346632311e-14,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "contact at 82.118202 deg vs Lab 82.118202 deg; stowed length 256.350 mm vs 256.350 mm; 20 stages need 256 mm, 17 fit in 227 mm",
+   "detail": {
+    "a_contact": 82.11820215581074,
+    "a_lab": 82.11820215580224,
+    "L_ref": 0.2563498538185445,
+    "L_lab": 0.25634985381854486,
+    "nFit": 17
+   }
+  },
+  {
+   "id": "N2",
+   "name": "Pin bending between the caps vs a beam finite-element model (clamped / guided)",
+   "measured": 1.7843254159143513e-10,
+   "tolerance": 1e-09,
+   "pass": true,
+   "level": 2,
+   "note": "gap 7.0 mm, 3.5 mm pin, E 0.50 GPa: deflection 7.761 um/N, end moment 3.500 N mm/N, stiffness 1.289e+05 N/m (all match to 1.8e-10)",
+   "detail": {}
+  },
+  {
+   "id": "N3",
+   "name": "Kickoff spring: linear over its stroke, and the sized force is the threshold (3% above deploys, 3% below does not)",
+   "measured": 0.0,
+   "tolerance": 0.0,
+   "pass": true,
+   "level": 2,
+   "note": "needed 2.991 mN at the stow limit with the weakest spring and highest friction; +3%: deploys, -3%: stalls; force at 0, 1/2, 1 stroke 1.000, 0.500, 0.000",
+   "detail": {}
+  },
+  {
+   "id": "N4",
+   "name": "Shard layout: areas by rasterising, inside the face and keep-outs, no overlaps, fill reached; free area in ggsim = Lab",
+   "measured": 0.00031181958925781015,
+   "tolerance": 0.01,
+   "pass": true,
+   "level": 2,
+   "note": "5 layouts: worst area error 3.1e-04 (25 um raster), corners outside 0, overlapping raster cells 0; free area 551.7 mm2 in both programs",
+   "detail": {}
+  },
+  {
+   "id": "N5",
+   "name": "Orbit-average boom power vs closed forms (beta 0 and 80) and Lab vs ggsim at five Sun/yaw cases",
+   "measured": 0.6619230848025437,
+   "tolerance": 1.0,
+   "pass": true,
+   "level": 2,
+   "note": "beta 0 yaw 0: 0.5888 W vs exact 0.5880 W (1.3e-03, 720-point orbit); beta 80 yaw 90 6.6e-15; yaw 90 at beta 0 gives 3.6e-17 W; ggsim = Lab to 6.7e-15 of full-Sun power. Measured is the worst error over its own limit",
+   "detail": {
+    "errs": {
+     "beta0_yaw0": 0.0013238461696050874,
+     "beta0_yaw90": 3.6052238176060636e-17,
+     "beta80_yaw90": 6.630480412093903e-15
+    },
+    "cross": 6.697177965154518e-15
+   }
+  },
+  {
+   "id": "N6",
+   "name": "Shading by the body (ray cast vs box geometry by hand) and the albedo view factor vs closed forms",
+   "measured": 8.55659442770053e-06,
+   "tolerance": 0.0001,
+   "pass": true,
+   "level": 2,
+   "note": "Sun from the body side: 0.8528 of the faces' points lit vs 0.8528 by hand; from the other side 1.0000; view factor facing nadir 0.847386 vs 1/H^2 0.847379, edge-on 0.257774 vs 0.257773, facing zenith 0.0e+00",
+   "detail": {}
+  },
+  {
+   "id": "N7",
+   "name": "B-dot in a constant field: momentum along B conserved, momentum across B removed",
+   "measured": 1.4376384921301163e-09,
+   "tolerance": 1e-08,
+   "pass": true,
+   "level": 2,
+   "note": "along B drifts 1.4e-09 of |H|; across B 4.38e-03 -> 2.12e-05 N m s in half an orbit; energy 3.90e-04 -> 1.51e-04 J",
+   "detail": {}
+  },
+  {
+   "id": "N8",
+   "name": "Mission integrator (fixed-step RK4) vs DOP853, 3000 s tumbling at 5 deg/s with gravity gradient",
+   "measured": 9.65705618025044e-08,
+   "tolerance": 1e-06,
+   "pass": true,
+   "level": 2,
+   "note": "attitude differs by 1.99e-02 arcsec, rate by 2.0e-09 relative",
+   "detail": {}
+  },
+  {
+   "id": "N9",
+   "name": "Momentum through a deployment that starts while tumbling (10 deg/s, no torques)",
+   "measured": 4.731559514297358e-10,
+   "tolerance": 1e-08,
+   "pass": true,
+   "level": 2,
+   "note": "|H| constant to 4.7e-10 with 0.01 rad steps (2e-8 at the 0.03 rad default, RK4 error); body rate 10.00 -> 6.51 deg/s as the boom opens (inertia grows)",
+   "detail": {}
+  },
+  {
+   "id": "N10",
+   "name": "Deploying while turning: latch time, speed and energy from the rotation vs energy quadrature (reference inertia)",
+   "measured": 3.8200552163699614e-08,
+   "tolerance": 0.001,
+   "pass": true,
+   "level": 2,
+   "note": "x 10 deg/s: 26.67 s / 7.330 cm/s vs 26.67 s / 7.330 cm/s, 0.593 mJ from the rotation; y 10 deg/s: 26.53 s / 7.360 cm/s vs 26.53 s / 7.360 cm/s, 0.605 mJ from the rotation; z 10 deg/s: 73.68 s / 5.620 cm/s vs 73.68 s / 5.620 cm/s, 0.000 mJ from the rotation; x 2 deg/s: 62.25 s / 5.698 cm/s vs 62.25 s / 5.698 cm/s, 0.024 mJ from the rotation",
+   "detail": {}
+  }
+ ]
+}

@@ -64,7 +64,8 @@ def link_plate(p):
         A_r = s * W; A_c = math.pi * (W / 2) ** 2
         I_r = A_r * (s * s + W * W) / 12.0
         # full disc split into two halves centred at +/- s/2: polar inertia about own centre + parallel axis
-        I_c = A_c * (W / 2) ** 2 / 2.0 + A_c * (s / 2) ** 2
+        # each semicircle's centroid sits 4R/(3 pi) outboard of its flat edge (term added with the engine fix)
+        I_c = A_c * (W / 2) ** 2 / 2.0 + A_c * (s / 2) ** 2 + 2 * A_c * (s / 2) * 4 * (W / 2) / (3 * math.pi)
         A, I_area = A_r + A_c, I_r + I_c
     a_h = math.pi * (d / 2) ** 2
     I_h = 3 * a_h * (d / 2) ** 2 / 2.0 + 2 * a_h * (l / 2) ** 2

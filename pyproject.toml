@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ggsim"
-version = "0.6.0"
+version = "0.6.2"
 description = "Gravity-gradient boom (pantograph) attitude simulator for a 2U CubeSat, CMU 18-873"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,7 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 tle = ["sgp4>=2.20"]                      # orbit.model: tle
 crosscheck = ["bsk>=2.12"]                # studies/basilisk_crosscheck.py (Basilisk)
-dev = ["pytest>=8.0", "hypothesis>=6.0", "pint>=0.23", "SALib>=1.4", "sgp4>=2.20"]
+dev = ["pytest>=8.0", "sympy>=1.12", "mpmath>=1.3", "hypothesis>=6.0", "pint>=0.23", "SALib>=1.4", "sgp4>=2.20"]
 notebook = ["jupyterlab>=4.0"]
 
 [project.scripts]

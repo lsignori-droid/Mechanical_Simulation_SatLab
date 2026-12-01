@@ -7,7 +7,8 @@ Target frame T: LVLH with +Z_B toward zenith ("boom_up": the bottom of the bus f
 toward nadir ("boom_down"). Desired torque tau = -Kp e - Kd w_rel; the magnetorquers can only make
 torque perpendicular to B, so the commanded dipole is m = (B x tau) / |B|^2. If any axis exceeds m_max
 the whole vector is scaled down so the largest axis equals m_max (this keeps its direction; v0.3 docs
-said "clipped per axis", diagnostic G04).
+said "clipped per axis", diagnostic G04). control.kd_boom_axis_mult (v0.6.2) sets the rate damping about the
+boom as a multiple of the transverse damping.
 
 Residual-dipole compensation: `control.dipole_comp_Am2` is the controller's estimate of the
 spacecraft's residual dipole (from a ground measurement or in-flight estimation). It is subtracted
@@ -27,6 +28,12 @@ class MagnetorquerPD:
         kp, kd = float(ccfg["kp_orbit_mult"]), float(ccfg["kd_orbit_mult"])
         self.Kp = Id * (kp * n) ** 2          # proportional: stiffness equal to a (kp n)^2 oscillator
         self.Kd = Id * (kd * n)               # derivative: rate damping time constant 1 / (kd n)
+        # v0.6.2: damping about the boom (body z) scaled from the transverse axes instead of the boom's own small
+        # inertia. The magnetorquers cannot make pure transverse torque (only torque normal to B), so the leftover
+        # z torque spins the craft about the boom (seen up to 8 deg/s after deployment); None keeps the old gain.
+        sm = ccfg.get("kd_boom_axis_mult")
+        if sm is not None:
+            self.Kd[2, 2] = float(sm) * 0.5 * (self.Kd[0, 0] + self.Kd[1, 1])
         flip = F.rot(0, np.pi) if ccfg["target"] == "boom_up" else np.eye(3)
         self.C_TL = F.rot(2, np.radians(ccfg["target_yaw_deg"])) @ flip   # yaw about the boom
         self.n = n

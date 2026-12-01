@@ -62,6 +62,7 @@ class Model:
             self._rho_dt = float(e.get("density_table_step_s", 60.0))
             tg = np.arange(0.0, self.t_end_est + 2 * self._rho_dt, self._rho_dt)
             self._rho_tab, _ = env.msis_density_table(self.orbit, tg, e.get("field_epoch", "2027-01-01"), f107, f107a, ap)
+            self._lnrho_tab = np.log(self._rho_tab)
             self.rho = float(np.mean(self._rho_tab))
         self.panel = None
         if tq["aero"] and e.get("aero_model", "box") == "panel":
@@ -125,12 +126,18 @@ class Model:
             self.profile = FixedProfile(self.mm.a_final)
 
     def _field_tab(self, r_I, t):
+        """Field along the orbit from the 10 s table, 4-point cubic (Lagrange) interpolation: error ~1e-10
+        relative. Linear interpolation (before v0.6.1) erred ~1e-5, enough to move a spinning case by 3 deg
+        over 3 orbits against the exact field (verification G10)."""
         u = t / self._Bdt
         i = int(u)
-        if i < 0 or i >= len(self._Btab) - 1:
+        if i < 1 or i >= len(self._Btab) - 2:
             return self._Bfun(r_I, t)
         f = u - i
-        return self._Btab[i] * (1.0 - f) + self._Btab[i + 1] * f
+        w0 = -f * (f - 1) * (f - 2) / 6; w1 = (f + 1) * (f - 1) * (f - 2) / 2
+        w2 = -(f + 1) * f * (f - 2) / 2; w3 = (f + 1) * f * (f - 1) / 6
+        T = self._Btab
+        return w0 * T[i - 1] + w1 * T[i] + w2 * T[i + 1] + w3 * T[i + 2]
 
     # ---- shape ----
     def shape(self, t: float) -> ShapeState:
@@ -185,13 +192,21 @@ class Model:
         return out, m_cmd
 
     def rho_at(self, t):
+        """Density along the orbit from the NRLMSIS table: 4-point cubic interpolation of log(rho) (density is
+        close to exponential in time between nodes). Linear interpolation of rho (before v0.6.1) erred 0.28%
+        at mid-interval against direct NRLMSIS (verification G8)."""
         if self._rho_tab is None or t is None:
             return self.rho
         u = t / self._rho_dt; i = int(u)
-        if i >= len(self._rho_tab) - 1:
-            return float(self._rho_tab[-1])
+        n = len(self._rho_tab)
+        if i < 1 or i >= n - 2:
+            i = min(max(i, 0), n - 2); f = min(max(u - i, 0.0), 1.0)
+            return float(self._rho_tab[i] * (1 - f) + self._rho_tab[i + 1] * f)
         f = u - i
-        return float(self._rho_tab[i] * (1 - f) + self._rho_tab[i + 1] * f)
+        w0 = -f * (f - 1) * (f - 2) / 6; w1 = (f + 1) * (f - 1) * (f - 2) / 2
+        w2 = -(f + 1) * f * (f - 2) / 2; w3 = (f + 1) * f * (f - 1) / 6
+        L = self._lnrho_tab
+        return float(np.exp(w0 * L[i - 1] + w1 * L[i] + w2 * L[i + 1] + w3 * L[i + 2]))
 
     def aero_forces(self, r_I, v_I, C_IB, a, t=None):
         """Drag force (B frame) on each exposed box, as (box center, force) in drag_boxes order."""
@@ -317,9 +332,12 @@ class Model:
         C_IB = F.q_to_dcm(q)
         r_I, _ = self.orbit.state(t)
         B_I = self.field(r_I, t)
-        if getattr(self, "_Btab", None) is not None and self._Bdt > 0:
-            i = min(max(int(t / self._Bdt), 0), len(self._Btab) - 2)
-            dB_I = (self._Btab[i + 1] - self._Btab[i]) / self._Bdt
+        if getattr(self, "_Btab", None) is not None and self._Bdt > 0 and 1 <= int(t / self._Bdt) < len(self._Btab) - 2:
+            # derivative of the same cubic used by _field_tab
+            u = t / self._Bdt; i = int(u); f = u - i; T = self._Btab
+            d0 = -(3 * f * f - 6 * f + 2) / 6; d1 = (3 * f * f - 4 * f - 1) / 2
+            d2 = -(3 * f * f - 2 * f - 2) / 2; d3 = (3 * f * f - 1) / 6
+            dB_I = (d0 * T[i - 1] + d1 * T[i] + d2 * T[i + 1] + d3 * T[i + 2]) / self._Bdt
         else:
             h = 1.0
             dB_I = (self.field(self.orbit.state(t + h)[0], t + h) - self.field(self.orbit.state(t - h)[0], t - h)) / (2 * h)

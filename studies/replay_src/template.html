@@ -1,0 +1,333 @@
+<title>Boom Tumble Replay</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a ground-station console. 3D view and telemetry side by side, a shared timeline with four strips below. */
+:root {
+  --bg: #eef1f4; --panel: #ffffff; --panel-2: #f5f7f9; --line: #d5dbe2; --ink: #17202b; --ink-2: #4a5666; --ink-3: #7c8796;
+  --accent: #1f6fd1;
+  --sun: #d99a10; --field: #2f7fd6; --dipole: #d4452f; --zenith: #2e9e6a;
+  --ph0: #e0663a; --ph1: #7a52c7; --ph2: #2a6fdb;
+  --sky-top: #dfe6ee; --sky-bot: #c9d3df; --earth: #3c6e8f;
+  --f-head: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1218; --panel: #151c25; --panel-2: #1a232e; --line: #2a3542; --ink: #e6ecf2; --ink-2: #a9b4c1; --ink-3: #75818f;
+  --accent: #5ea2f0; --sun: #f2b84a; --field: #5ea2f0; --dipole: #f06a52; --zenith: #4cc38a;
+  --ph0: #f08a5e; --ph1: #a688e8; --ph2: #5ea2f0; --sky-top: #0b1017; --sky-bot: #121a24; --earth: #24506d; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d1218; --panel: #151c25; --panel-2: #1a232e; --line: #2a3542; --ink: #e6ecf2; --ink-2: #a9b4c1; --ink-3: #75818f;
+  --accent: #5ea2f0; --sun: #f2b84a; --field: #5ea2f0; --dipole: #f06a52; --zenith: #4cc38a;
+  --ph0: #f08a5e; --ph1: #a688e8; --ph2: #5ea2f0; --sky-top: #0b1017; --sky-bot: #121a24; --earth: #24506d; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.45 }
+.wrap { max-width: 1320px; margin: 0 auto; padding-block: 18px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 20px }
+h1 { font-family: var(--f-head); font-weight: 600; font-size: 26px; letter-spacing: .01em; margin: 0; text-wrap: balance }
+.sub { color: var(--ink-2); margin: 2px 0 0; max-width: 70ch }
+.cases { display: flex; gap: 6px; flex-wrap: wrap }
+.cases button, .ctl button, .ctl select { font: 500 13px var(--f-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer }
+.cases button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+button:focus-visible, select:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr) } }
+.view { position: relative; background: linear-gradient(var(--sky-top), var(--sky-bot)); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 10; max-width: 100%; min-height: 300px }
+.view canvas { display: block; width: 100%; height: 100% }
+.legend { position: absolute; left: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; font: 12px var(--f-mono); color: var(--ink-2); background: color-mix(in srgb, var(--panel) 80%, transparent); padding: 6px 9px; border-radius: 6px; max-width: calc(100% - 20px) }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px }
+.frame-note { position: absolute; right: 10px; top: 10px; font: 11.5px var(--f-mono); color: var(--ink-3); text-align: right }
+.tele { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 10px; align-content: start; min-width: 0 }
+.clock { font: 500 28px var(--f-mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em }
+.clock small { font-size: 13px; color: var(--ink-3); margin-left: 6px }
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--f-body); text-transform: uppercase; letter-spacing: .06em; padding: 4px 9px; border-radius: 99px; color: #fff }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 }
+dt { color: var(--ink-2); font-size: 13px }
+dd { margin: 0; text-align: right; font: 13px var(--f-mono); font-variant-numeric: tabular-nums }
+.eyebrow { font: 600 11px var(--f-body); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 4px 0 -2px }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ctl label { font-size: 13px; color: var(--ink-2); display: flex; gap: 6px; align-items: center }
+.strips { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 12px; min-width: 0 }
+.strips canvas { display: block; width: 100%; height: 300px; cursor: crosshair; touch-action: none }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px }
+.notes section { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0 }
+.notes h2 { font: 600 15px var(--f-head); margin: 0 0 4px; letter-spacing: .02em }
+.notes p { margin: 0; color: var(--ink-2); font-size: 13px }
+.kbd { font: 12px var(--f-mono); color: var(--ink-3) }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Boom Tumble Replay</h1>
+      <p class="sub">ggsim run of the prototype from release: tumbling with the boom stowed, B-dot detumble on three magnetorquers, deployment once the rate stays low, then the boom pulled to zenith. Seen from orbit axes: up is away from Earth, right is the flight direction.</p>
+    </div>
+    <div class="cases" id="cases" role="group" aria-label="Case"></div>
+  </header>
+
+  <div class="main">
+    <div class="view" id="view">
+      <div class="frame-note" id="fnote">orbit frame<br>drag to turn the camera</div>
+      <div class="legend">
+        <span><i style="background:var(--sun)"></i>Sun</span>
+        <span><i style="background:var(--field)"></i>magnetic field</span>
+        <span><i style="background:var(--dipole)"></i>magnetorquer dipole</span>
+        <span><i style="background:var(--zenith)"></i>zenith</span>
+      </div>
+    </div>
+    <aside class="tele" aria-live="off">
+      <div class="clock" id="clock">0:00:00<small>orbit 0.00</small></div>
+      <div><span class="pill" id="phase">detumble</span></div>
+      <div class="eyebrow">Attitude</div>
+      <dl>
+        <dt>Body rate</dt><dd id="r_rate">-</dd>
+        <dt>Boom from zenith</dt><dd id="r_tilt">-</dd>
+        <dt>Link angle</dt><dd id="r_alpha">-</dd>
+      </dl>
+      <div class="eyebrow">Magnetics</div>
+      <dl>
+        <dt>Field</dt><dd id="r_B">-</dd>
+        <dt>Dipole x, y, z</dt><dd id="r_m">-</dd>
+        <dt>Largest axis</dt><dd id="r_mmax">-</dd>
+      </dl>
+      <div class="eyebrow">Power</div>
+      <dl>
+        <dt>Boom cells</dt><dd id="r_P">-</dd>
+        <dt>Sun</dt><dd id="r_sun">-</dd>
+      </dl>
+      <div class="ctl">
+        <button id="play" type="button">Pause</button>
+        <label for="speed">Speed
+          <select id="speed">
+            <option value="60">60×</option><option value="300">300×</option><option value="1200" selected>1200×</option><option value="4800">4800×</option>
+          </select></label>
+      </div>
+      <p class="kbd">Space plays or pauses. Click or drag the strips to jump. Strip time axis: orbits since release (one orbit is 95.6 min).</p>
+    </aside>
+  </div>
+
+  <div class="strips">
+    <canvas id="strip" tabindex="0" aria-label="Time history: body rate, boom tilt, dipole, solar power. Click to jump."></canvas>
+  </div>
+
+  <div class="notes" id="notes"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const DATA = /*DATA*/null;
+const NOTES = /*NOTES*/null;
+const PHASES = ["detumble", "deploy", "capture"];
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const $ = (s) => document.querySelector(s);
+let C = null, F = null, COL = null, cur = 0, playing = true, simT = 0, last = performance.now();
+
+// ---------------------------------------------------------------- 3D scene
+const view = $("#view");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(38, 1.6, 0.01, 100);
+cam.position.set(2.2, 1.4, 2.6);
+const orbit = new THREE.OrbitControls(cam, renderer.domElement);
+orbit.target.set(0, 0.45, 0); orbit.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.75));
+const sunLight = new THREE.DirectionalLight(0xffffff, 0.9); scene.add(sunLight); scene.add(sunLight.target);
+
+// Earth below (not to scale) and the zenith axis, both fixed in the orbit frame
+const earth = new THREE.Mesh(new THREE.SphereGeometry(30, 64, 32), new THREE.MeshStandardMaterial({ color: 0x3c6e8f, roughness: 1 }));
+earth.position.set(0, -32.4, 0); scene.add(earth);
+let zen = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-0.9, -0.25, -0.6), 0.45, 0x2e9e6a, 0.08, 0.04); scene.add(zen);
+const flight = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-0.9, -0.25, -0.6), 0.35, 0x888888, 0.07, 0.035); scene.add(flight);
+
+// orbit frame L (x flight, y minus orbit normal, z nadir) drawn with up = zenith
+const L = new THREE.Group(); L.matrixAutoUpdate = false;
+L.matrix.makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0)); scene.add(L);
+const body = new THREE.Group(); L.add(body);
+let parts = null;
+
+function buildCraft(g) {
+  while (body.children.length) body.remove(body.children[0]);
+  const mBus = new THREE.MeshStandardMaterial({ color: 0x9aa6b2, roughness: 0.6, metalness: 0.3 });
+  const mTop = new THREE.MeshStandardMaterial({ color: 0xc0c7cf, roughness: 0.4, metalness: 0.6 });
+  const mP = new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.8 }), mM = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 0.8 });
+  const mCell = new THREE.MeshStandardMaterial({ color: 0x1f3b73, roughness: 0.25, metalness: 0.5 });
+  const bus = new THREE.Mesh(new THREE.BoxGeometry(...g.bus), mBus); body.add(bus);
+  const panto = new THREE.Group(); panto.matrixAutoUpdate = false;
+  const R = g.R, m = new THREE.Matrix4();
+  m.set(R[0][0], R[0][1], R[0][2], g.root[0], R[1][0], R[1][1], R[1][2], g.root[1], R[2][0], R[2][1], R[2][2], g.root[2], 0, 0, 0, 1);
+  panto.matrix.copy(m); body.add(panto);
+  const links = [];
+  const lg = new THREE.BoxGeometry(g.L, g.w, g.t), cg = new THREE.BoxGeometry(g.L * 0.68, g.w * 0.8, 0.0006);
+  for (let k = 0; k < g.N; k++) for (const s of [1, -1]) {
+    const mesh = new THREE.Mesh(lg, s > 0 ? mP : mM); mesh.matrixAutoUpdate = false;
+    const cell = new THREE.Mesh(cg, mCell); cell.position.z = s * (g.t / 2 + 0.0004); mesh.add(cell);
+    panto.add(mesh); links.push({ mesh, k, s });
+  }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(...g.tip), mTop); body.add(top);
+  // body axes, short
+  const ax = [[1, 0, 0, 0xc24a3a], [0, 1, 0, 0x3a9a5a], [0, 0, 1, 0x3a6ac2]].map(([x, y, z, c]) => {
+    const a = new THREE.ArrowHelper(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 0, 0), 0.16, c, 0.03, 0.015); body.add(a); return a; });
+  const sun = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 0.5, 0xd99a10, 0.08, 0.04);
+  const fld = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 0.4, 0x2f7fd6, 0.07, 0.035);
+  const dip = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 0.3, 0xd4452f, 0.07, 0.035);
+  body.add(sun, fld, dip);
+  parts = { links, top, panto, sun, fld, dip, g };
+}
+
+const _m = new THREE.Matrix4(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+function placeBoom(aDeg) {
+  const g = parts.g, a = aDeg * Math.PI / 180, h = g.l * Math.cos(a), off = (g.t + g.gap) / 2;
+  for (const { mesh, k, s } of parts.links) {
+    _e.set(s * Math.sin(a), 0, Math.cos(a)); _n.set(0, s, 0); _w.crossVectors(_n, _e);
+    _m.makeBasis(_e, _w, _n); _m.setPosition(0, s * off, (k + 0.5) * h); mesh.matrix.copy(_m);
+  }
+  const R = g.R, Lb = g.N * h, tz = Lb + g.tip[2] / 2;
+  const p = [R[0][2] * tz + g.root[0] + g.tip_offset[0], R[1][2] * tz + g.root[1] + g.tip_offset[1], R[2][2] * tz + g.root[2] + g.tip_offset[2]];
+  parts.top.position.set(...p);
+}
+function setArrow(arr, v, len) {
+  const n = Math.hypot(v[0], v[1], v[2]);
+  if (n < 1e-9 || len < 1e-4) { arr.visible = false; return; }
+  arr.visible = true; arr.setDirection(new THREE.Vector3(v[0] / n, v[1] / n, v[2] / n)); arr.setLength(len, Math.min(0.08, len * 0.35), Math.min(0.04, len * 0.18));
+}
+
+// ---------------------------------------------------------------- data
+function col(name) { return COL[name]; }
+function frameAt(t) {
+  let lo = 0, hi = F.length - 1;
+  if (t <= F[0][0]) return [0, 0, 0];
+  if (t >= F[hi][0]) return [hi, hi, 0];
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (F[mid][0] <= t) lo = mid; else hi = mid; }
+  return [lo, hi, (t - F[lo][0]) / (F[hi][0] - F[lo][0])];
+}
+const fmtT = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60); return `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`; };
+const f = (v, d) => Number(v).toFixed(d);
+
+function update(t) {
+  const [i, j, u] = frameAt(t), A = F[i], B = F[j], c = COL;
+  _q.set(A[c.qx], A[c.qy], A[c.qz], A[c.qw]); _q2.set(B[c.qx], B[c.qy], B[c.qz], B[c.qw]);
+  if (_q.dot(_q2) < 0) _q2.set(-_q2.x, -_q2.y, -_q2.z, -_q2.w);
+  body.quaternion.copy(_q).slerp(_q2, u);
+  const lerp = (k) => A[k] + (B[k] - A[k]) * u;
+  placeBoom(lerp(c.alpha_deg));
+  const dark = A[c.dark] === 1;
+  setArrow(parts.sun, [A[c.sx], A[c.sy], A[c.sz]], dark ? 0 : 0.55);
+  setArrow(parts.fld, [A[c.bx], A[c.by], A[c.bz]], 0.42);
+  const mv = [A[c.mx], A[c.my], A[c.mz]], mn = Math.hypot(...mv);
+  setArrow(parts.dip, mv, 0.5 * mn / DATA[C].m_max);
+  // light from the Sun direction (body to world)
+  const sw = new THREE.Vector3(A[c.sx], A[c.sy], A[c.sz]).applyQuaternion(body.quaternion).applyMatrix4(L.matrix);
+  sunLight.position.copy(sw.multiplyScalar(5)); sunLight.intensity = dark ? 0.08 : 0.95;
+  const ph = PHASES[A[c.phase]], P = DATA[C].period_s;
+  $("#clock").innerHTML = `${fmtT(t)}<small>orbit ${f(t / P, 2)}</small>`;
+  const pill = $("#phase"); pill.textContent = ph; pill.style.background = css("--ph" + A[c.phase]);
+  $("#r_rate").textContent = f(lerp(c.rate_degps), lerp(c.rate_degps) < 1 ? 3 : 2) + " °/s";
+  $("#r_tilt").textContent = f(lerp(c.tilt_deg), 1) + "°";
+  $("#r_alpha").textContent = f(lerp(c.alpha_deg), 1) + "° (" + (A[c.alpha_deg] > 70 ? "stowed" : A[c.alpha_deg] < 10.5 ? "latched" : "opening") + ")";
+  $("#r_B").textContent = f(A[c.B_uT], 1) + " µT";
+  $("#r_m").textContent = mv.map((x) => (x >= 0 ? "+" : "") + f(x, 3)).join(" ");
+  $("#r_mmax").textContent = f(Math.max(...mv.map(Math.abs)), 3) + " of " + f(DATA[C].m_max, 2) + " A·m²";
+  $("#r_P").textContent = f(lerp(c.power_W), 2) + " W";
+  $("#r_sun").textContent = dark ? "Earth's shadow" : "in sunlight";
+  drawCursor(t);
+}
+
+// ---------------------------------------------------------------- strips
+const strip = $("#strip");
+let base = null, stripBox = null;
+const ROWS = [
+  { key: "rate_degps", label: "body rate °/s", log: true, min: 0.05, max: 20, color: "--ink" },
+  { key: "tilt_deg", label: "boom from zenith °  (line: 10°)", min: 0, max: 180, ticks: [0, 90, 180], color: "--zenith" },
+  { key: "m", label: "dipole A·m²", min: 0, max: null, color: "--dipole" },
+  { key: "power_W", label: "boom solar W", min: 0, max: null, color: "--sun" },
+];
+function drawStrips() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = strip.clientWidth, H = strip.clientHeight;
+  strip.width = W * dpr; strip.height = H * dpr;
+  const g = strip.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const padL = 40, padR = 8, padB = 22, gapR = 6, rh = (H - padB - gapR * 3) / 4;
+  const T0 = F[0][0], T1 = F[F.length - 1][0], P = DATA[C].period_s, c = COL;
+  const X = (t) => padL + (t - T0) / (T1 - T0) * (W - padL - padR);
+  stripBox = { padL, padR, W, H, T0, T1, X, rh, gapR, padB };
+  g.font = `11px ${css("--f-mono")}`;
+  // phase bands
+  let s = 0;
+  for (let i = 1; i <= F.length; i++) if (i === F.length || F[i][c.phase] !== F[s][c.phase]) {
+    g.fillStyle = css("--ph" + F[s][c.phase]); g.globalAlpha = 0.09;
+    g.fillRect(X(F[s][0]), 0, X(F[Math.min(i, F.length - 1)][0]) - X(F[s][0]), H - padB); g.globalAlpha = 1; s = i;
+  }
+  ROWS.forEach((r, k) => {
+    const y0 = k * (rh + gapR), vals = F.map((fr) => r.key === "m" ? Math.hypot(fr[c.mx], fr[c.my], fr[c.mz]) : fr[c[r.key]]);
+    let mx = r.max ?? Math.max(1e-6, ...vals) * 1.08;
+    if (r.key === "m") mx = Math.max(mx, DATA[C].m_max * 1.0);
+    const Y = r.log ? (v) => y0 + rh - (Math.log10(Math.max(r.min, v)) - Math.log10(r.min)) / (Math.log10(r.max) - Math.log10(r.min)) * rh
+                    : (v) => y0 + rh - (v - r.min) / (mx - r.min) * rh;
+    g.strokeStyle = css("--line"); g.lineWidth = 1; g.strokeRect(padL + 0.5, y0 + 0.5, W - padL - padR - 1, rh - 1);
+    const ticks = r.log ? [0.1, 1, 10] : (r.ticks || [0, mx / 1.08 / 2, mx / 1.08]);
+    g.fillStyle = css("--ink-3");
+    for (const v of ticks) { const yy = Y(v); g.fillText(v >= 10 ? f(v, 0) : v >= 1 ? f(v, 1) : f(v, 2), padL - 6, Math.min(y0 + rh - 2, Math.max(y0 + 10, yy + 4)));
+      g.strokeStyle = css("--line"); g.setLineDash([2, 3]); g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke(); g.setLineDash([]); }
+    if (r.key === "tilt_deg") { g.strokeStyle = css("--zenith"); g.globalAlpha = .6; g.beginPath(); g.moveTo(padL, Y(10)); g.lineTo(W - padR, Y(10)); g.stroke(); g.globalAlpha = 1; }
+    g.strokeStyle = css(r.color); g.lineWidth = 1.1; g.beginPath();
+    const step = Math.max(1, Math.floor(F.length / ((W - padL) * 2)));
+    for (let i = 0; i < F.length; i += step) { const xx = X(F[i][0]), yy = Y(vals[i]); i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
+    g.stroke();
+    g.font = `500 11px ${css("--f-body")}`; const tw = g.measureText(r.label).width;
+    g.fillStyle = css("--panel"); g.globalAlpha = 0.85; g.fillRect(padL + 4, y0 + 3, tw + 8, 15); g.globalAlpha = 1;
+    g.fillStyle = css("--ink-2"); g.textAlign = "left"; g.fillText(r.label, padL + 8, y0 + 14);
+    g.font = `11px ${css("--f-mono")}`; g.textAlign = "right";
+  });
+  g.fillStyle = css("--ink-3"); g.textAlign = "center";
+  const span = (T1 - T0) / P, stepO = (W < 600 || span > 6) ? 1 : 0.5;
+  for (let o = 0; o <= span + 1e-9; o += stepO) g.fillText(String(o), X(T0 + o * P), H - 6);
+  base = g.getImageData(0, 0, strip.width, strip.height);
+}
+function drawCursor(t) {
+  if (!base) return;
+  const g = strip.getContext("2d"); g.putImageData(base, 0, 0);
+  const x = stripBox.X(t); g.strokeStyle = css("--accent"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, stripBox.H - stripBox.padB); g.stroke();
+}
+function seek(ev) {
+  const r = strip.getBoundingClientRect(), x = ev.clientX - r.left, b = stripBox;
+  simT = Math.min(b.T1, Math.max(b.T0, b.T0 + (x - b.padL) / (b.W - b.padL - b.padR) * (b.T1 - b.T0))); update(simT);
+}
+let drag = false;
+strip.addEventListener("pointerdown", (e) => { drag = true; strip.setPointerCapture(e.pointerId); seek(e); });
+strip.addEventListener("pointermove", (e) => { if (drag) seek(e); });
+strip.addEventListener("pointerup", () => { drag = false; });
+strip.addEventListener("keydown", (e) => { const P = DATA[C].period_s; if (e.key === "ArrowRight") { simT += P / 50; update(simT); } if (e.key === "ArrowLeft") { simT = Math.max(F[0][0], simT - P / 50); update(simT); } });
+
+// ---------------------------------------------------------------- cases, notes, loop
+function load(name) {
+  C = name; const d = DATA[name]; F = d.frames; COL = {}; d.cols.forEach((k, i) => { COL[k] = i; });
+  buildCraft(d.geom); simT = F[0][0]; drawStrips(); update(simT);
+  document.querySelectorAll("#cases button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.case === name)));
+  $("#notes").innerHTML = (NOTES[name] || []).map(([h, p]) => `<section><h2>${h}</h2><p>${p}</p></section>`).join("");
+}
+$("#cases").innerHTML = Object.keys(DATA).map((k) => `<button type="button" data-case="${k}">${DATA[k].label}</button>`).join("");
+$("#cases").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) load(b.dataset.case); });
+$("#play").addEventListener("click", () => { playing = !playing; $("#play").textContent = playing ? "Pause" : "Play"; });
+document.addEventListener("keydown", (e) => { if (e.code === "Space" && !/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName)) { e.preventDefault(); $("#play").click(); } });
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+if (reduce.matches) { playing = false; $("#play").textContent = "Play"; }
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  if (F) { drawStrips(); drawCursor(simT); }
+}
+new ResizeObserver(resize).observe(view);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (F) { drawStrips(); drawCursor(simT); } });
+new MutationObserver(() => { if (F) { drawStrips(); drawCursor(simT); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing && F) { simT += dt * Number($("#speed").value); if (simT > F[F.length - 1][0]) simT = F[0][0]; update(simT); }
+  orbit.update(); renderer.render(scene, cam); requestAnimationFrame(loop);
+}
+load(Object.keys(DATA)[0]); resize(); requestAnimationFrame(loop);
+</script>

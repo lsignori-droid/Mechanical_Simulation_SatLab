@@ -4,6 +4,7 @@
     <a href="#deploy" data-view="deploy">Deploy</a>
     <a href="#spring" data-view="spring">Spring sizer</a>
     <a href="#mass" data-view="mass">Mass &amp; inertia</a>
+    <a href="#solar" data-view="solar">Solar</a>
     <a href="#design" data-view="design">Design</a>
     <a href="#validation" data-view="validation">Validation</a>
     <a href="#present" data-view="present">Present</a>
@@ -67,6 +68,11 @@
         <div class="row"><label for="qLink">Link material</label><select id="qLink" style="width:190px"></select></div>
         <div class="row"><label for="qPin">Pin material</label><select id="qPin" style="width:190px"></select></div>
         <div class="row"><label for="qJoint">Joint (sets friction)</label><select id="qJoint" style="width:190px"></select></div>
+        <div class="row"><label for="qCap">Cap material</label><select id="qCap" style="width:190px"></select></div>
+        <div class="row"><label for="qStow">Stowed link angle (°)</label><input type="number" id="qStow" step="0.1" min="30" max="89.9"></div>
+        <div class="row"><label for="qKick">Kickoff spring (mN)</label><input type="number" id="qKick" step="1" min="0"></div>
+        <p class="muted" id="qStowNote" style="font-size:12px;margin:0 0 4px"></p>
+        <div class="row" style="justify-content:flex-end;gap:6px"><button id="qStowMax" class="ghost" type="button">Stow at the limit</button><button id="qKickSize" class="ghost" type="button">Size kickoff spring</button></div>
         <div class="row"><label for="qMu">Pin friction μ (kinetic)</label><input type="number" id="qMu" step="0.01" min="0"></div>
         <p class="muted" id="qMatNote" style="font-size:12px;margin:0 0 4px"></p>
         <div class="row"><label for="qTop">Top section mass (g)</label><input type="number" id="qTop" step="10" min="0"></div>
@@ -162,6 +168,20 @@
     <div class="panel card"><h3>Mass breakdown</h3><div class="tbl" id="massBreak"></div></div>
   </div>
   <details class="panel card" style="margin-top:14px"><summary style="cursor:pointer"><b>Inertial points, deployed</b> <span class="muted">(every body, its mass and CM position)</span></summary><div class="tbl" id="pointsTbl"></div></details>
+</section>
+
+<!-- ============================== SOLAR -->
+<section class="view wrap" id="v-solar" data-viewname="solar" hidden>
+  <div class="head">
+    <h2>Solar shards on the boom</h2>
+    <p class="lede">Cells on the outward face of every link, both layers, so one side of the stack faces the Sun whenever the Sun is off the boom's plane. Boom only: the body's own panels are not counted. Orbit numbers here use an ideal attitude (boom to zenith, faces yawed from the flight direction) and ignore shading by the body and the top section. ggsim's solar study adds both, Earth albedo, and the simulated attitude: there the magnetorquers hold the boom vertical but not its yaw, so the yaw wanders and the result falls between the yaw curves (about 0.44 W at beta 30°, 0.71 W at 75°, prototype geometry). Holding yaw 0° below beta 35° and 90° above it would give the upper envelope.</p>
+  </div>
+  <div class="cols3" id="solarTop"></div>
+  <div class="panel card" style="margin-top:14px"><h3>One link, outward face</h3><div id="solarLink"></div><p class="muted" id="solarLinkNote" style="font-size:12.5px"></p></div>
+  <div class="cols" style="margin-top:14px">
+    <div class="panel chart" id="cSolarBeta"></div>
+    <div class="panel chart" id="cSolarOrbit"></div>
+  </div>
 </section>
 
 <!-- ============================== DESIGN -->

@@ -1,32 +1,34 @@
 [
  {
   "scenario": "gravity gradient, rigid deployed prototype",
-  "orbits": 3.0,
+  "orbits": 2.990071699533179,
   "samples": 287,
+  "basilisk_step_s": 0.5,
   "max_abs_diff_deg": {
-   "yaw": 0.022174419674115597,
-   "pitch": 0.045610215214026084,
-   "roll": 0.03803672567798344
+   "yaw": 3.751665644813329e-12,
+   "pitch": 3.183231456205249e-12,
+   "roll": 3.950617610826157e-12
   },
   "amplitude_deg": {
-   "yaw": 14.175831951816491,
-   "pitch": 9.025424982893181,
-   "roll": 6.936680510937625
+   "yaw": 14.17557347738682,
+   "pitch": 9.024778134938153,
+   "roll": 6.935561167190529
   }
  },
  {
   "scenario": "gravity gradient + 0.01 A m^2 residual dipole, centred dipole field",
-  "orbits": 3.0,
+  "orbits": 2.990071699533179,
   "samples": 287,
+  "basilisk_step_s": 0.002,
   "max_abs_diff_deg": {
-   "yaw": 8.743287934878822,
-   "pitch": 2.2061886995790303,
-   "roll": 2.189519996434967
+   "yaw": 0.021506112173597103,
+   "pitch": 0.005119637721520576,
+   "roll": 0.005085723872639392
   },
   "amplitude_deg": {
-   "yaw": 179.47039572991085,
-   "pitch": 20.131497187170513,
-   "roll": 20.13006812458611
+   "yaw": 179.6116306248928,
+   "pitch": 19.971173837133662,
+   "roll": 20.139385192447037
   }
  }
 ]

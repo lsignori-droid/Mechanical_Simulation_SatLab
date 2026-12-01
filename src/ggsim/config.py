@@ -74,7 +74,9 @@ DEFAULTS: dict = {
                 "dipole_comp_Am2": [0.0, 0.0, 0.0],   # residual-dipole estimate the controller cancels
                 # control.type "viscous" (v0.5, from gg_sim.py): idealized passive damper, torque
                 # -c (w - w_LVLH); a placeholder for a real damper (hysteresis rods, fluid ring)
-                "damping_Nms": 1.0e-3},
+                "damping_Nms": 1.0e-3,
+                # v0.6.2: rate damping about the boom as a multiple of the transverse damping (None = own inertia)
+                "kd_boom_axis_mult": None},
     # required_end: which end must point up for pointing compliance. auto = the controller's target
     # (boom_up -> tip zenith, boom_down -> tip nadir), or either end when there is no controller.
     "outcomes": {"theta_req_deg": 10.0, "p_req": 0.95, "eval_delay_orbits": 1.0, "required_end": "auto"},
@@ -92,6 +94,11 @@ DEFAULTS: dict = {
              "elements_per_half_link": 2, "pin_E_Pa": 200e9, "joint_k_trans_Npm": None, "joint_k_rock_Nmprad": None,
              "joint_fit_factor": 1.0, "actuator_k_Npm": 1.0e6, "pin_clearance_m": 50e-6,
              "init_eta": None, "init_eta_dot": None},
+    # v0.6.2: solar-cell shards on the outward link faces (ggsim.solar). eta/tc_per_K None = the cell preset's;
+    # link_overall_m None = pin pitch + width; cell_area_per_face_m2 None = fill x the free area between keep-outs
+    "solar": {"cell": "silicon_scrap", "eta": None, "tc_per_K": None, "T_C": 40.0, "fill": 0.6,
+              "link_overall_m": None, "keep_d_m": 0.008, "edge_m": 0.0005, "layer_gap_m": 0.007,
+              "cell_area_per_face_m2": None, "albedo": 0.30, "shading": True, "points_along": 9, "points_across": 2},
     "packaging": {"allocated_box_m": [0.098, 0.098, 0.10], "clearance_m": 0.0005,
                   "cg_limits_m": [0.02, 0.02, 0.045], "max_mass_kg": 4.0},
     "structures": {"design_tip_load_N": None, "ground_factor": 1.5, "fos": 2.0, "buckling_K": 1.0,

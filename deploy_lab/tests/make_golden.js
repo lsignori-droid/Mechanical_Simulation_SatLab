@@ -1,6 +1,12 @@
 // Writes golden_states.json: accelerations and pin forces at fixed states, the shared reference for the JS
 // engine (check_engine.js regression) and the independent Python twin (test_golden.py).
 const D = require(require('path').join(__dirname, '..', 'src', 'engine.js'));
+// These checks were built on the Assembly 1 prototype (steel pins in printed holes, no caps); run them on it.
+const P = (o) => {
+  const base = Object.assign({}, D.PRESETS["Assembly 1 (7 Nov 2026)"]);
+  if (o && ["mu_pin", "mu_pin_s", "mu_slot", "mu_slot_s", "mu_lo", "mu_hi"].some((k) => k in o)) delete base.joint;   // explicit friction wins
+  return D.params(Object.assign(base, o || {}));
+};
 const cases = [
   { env: 'ground_vertical', top_kg: 0.6, spring_F: 40, mu_pin: 0.3, mu_slot: 0.3 },
   { env: 'ground_horizontal', top_kg: 0, spring_F: 2, mu_pin: 0.3, mu_slot: 0.25 },
@@ -9,7 +15,7 @@ const cases = [
 ];
 const out = [];
 for (const c of cases) {
-  const p = D.params(Object.assign({ spring_tol: 0, spring_retract: 1, top_off: [0, 0.01, 0] }, c));
+  const p = P(Object.assign({ spring_tol: 0, spring_retract: 1, top_off: [0, 0.01, 0] }, c));
   for (const [adeg, ad] of [[70, -0.4], [40, -1.2], [15, -2.5]]) {
     const S = D.makeModel(p);
     const a = adeg * Math.PI / 180;

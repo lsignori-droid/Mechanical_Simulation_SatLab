@@ -66,6 +66,9 @@ class IGRFShell:
         self.Br = np.asarray(Br).reshape(shp) * 1e-9
         self.Bt = np.asarray(Bt).reshape(shp) * 1e-9
         self.Bp = np.asarray(Bp).reshape(shp) * 1e-9
+        # bicubic splines on the 1 deg grid: 0.0x nT against direct IGRF; bilinear (v0.6) erred up to 6 nT (verification G8)
+        from scipy.interpolate import RectBivariateSpline
+        self._sp = [RectBivariateSpline(self.th, self.ph, A, kx=3, ky=3) for A in (self.Br, self.Bt, self.Bp)]
 
     def _interp(self, A, i, j, fi, fj):
         return ((1 - fi) * (1 - fj) * A[i, j] + fi * (1 - fj) * A[i + 1, j]
@@ -78,12 +81,7 @@ class IGRFShell:
         r = np.sqrt(x * x + y * y + z * z)
         theta = np.degrees(np.arccos(np.clip(z / r, -1.0, 1.0)))
         phi = np.degrees(np.arctan2(y, x))
-        ui, uj = theta / self.step, (phi + 180.0) / self.step
-        i = min(int(ui), len(self.th) - 2); j = min(int(uj), len(self.ph) - 2)
-        fi, fj = ui - i, uj - j
-        br = self._interp(self.Br, i, j, fi, fj)
-        bt = self._interp(self.Bt, i, j, fi, fj)
-        bp = self._interp(self.Bp, i, j, fi, fj)
+        br, bt, bp = (float(sp(theta, phi, grid=False)) for sp in self._sp)
         st, ct = np.sin(np.radians(theta)), np.cos(np.radians(theta))
         sp, cp = np.sin(np.radians(phi)), np.cos(np.radians(phi))
         # spherical unit vectors in the Earth-fixed frame
@@ -166,11 +164,19 @@ def msis_density_table(orbit, t_grid, epoch, f107=100.0, f107a=100.0, ap=10.0, v
     x = np.cos(th) * R[:, 0] + np.sin(th) * R[:, 1]
     y = -np.sin(th) * R[:, 0] + np.cos(th) * R[:, 1]
     z = R[:, 2]
-    rn = np.linalg.norm(R, axis=1)
-    lat_c = np.arcsin(z / rn)
-    lat_g = np.arctan(np.tan(lat_c) / (1 - _FLAT) ** 2)
-    r_surf = _RE_EQ * (1 - _FLAT * np.sin(lat_c) ** 2)
-    alt_km = (rn - r_surf) / 1e3
+    # exact geodetic latitude and height above the WGS84 ellipsoid (Bowring iteration; converges to < 1 mm in
+    # 5 passes). The surface-point approximation used before (v0.6) put the height 23 m off and the density
+    # 0.07% off (verification G8).
+    e2 = _FLAT * (2 - _FLAT)
+    p = np.hypot(x, y)
+    lat = np.arctan2(z, p * (1 - e2))
+    for _ in range(6):
+        Nn = _RE_EQ / np.sqrt(1 - e2 * np.sin(lat) ** 2)
+        h = p / np.cos(lat) - Nn
+        lat = np.arctan2(z, p * (1 - e2 * Nn / (Nn + h)))
+    Nn = _RE_EQ / np.sqrt(1 - e2 * np.sin(lat) ** 2)
+    alt_km = (p / np.cos(lat) - Nn) / 1e3
+    lat_g = lat
     lon = np.degrees(np.arctan2(y, x))
     d0 = np.datetime64(_dt.datetime.fromisoformat(str(epoch)))
     dates = d0 + (t_grid * 1e3).astype("timedelta64[ms]")

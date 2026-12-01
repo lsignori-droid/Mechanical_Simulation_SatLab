@@ -59,6 +59,7 @@ self.onmessage = function (e) {
       case "lock": out = D.lockMu(p); break;
       case "mumot": out = D.muForMotorization(p); break;
       case "mumove": out = D.muForPhi(p, 0.999); break;
+      case "kick": out = D.kickNeeded(p); break;
       case "track": out = D.massTrack(p, a.n || 40); break;
       case "grid": out = D.sizerGrid(p, a.n, a.vlim); break;
       case "point": out = D.sizerPoint(p, a.F, a.vlim); break;

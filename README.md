@@ -4,30 +4,6 @@ Attitude simulator for a 2U CubeSat that deploys a tip mass on a pantograph boom
 boom team). It implements the requirements in `GG_Boom_Sim_Requirements_RevC.pdf`.
 **How the model works, its equations, verification and limits: [`docs/MODEL.md`](docs/MODEL.md).**
 
-## Getting started
-
-| What | How to get it | Needs |
-|---|---|---|
-| **Deployment Lab** (spring-driven deployment, strength, ECSS/NASA motorization margins) | Double-click `deploy_lab/Deployment Lab.html` (Chrome, Edge, Firefox or Safari). Set link material, pin material and joint type in the right-hand panel; every other input is under **Design**. | Nothing to install; works offline. |
-| **ggsim** (attitude simulator) | Mac: double-click `Run ggsim.command` (first run builds `.venv`, a few minutes, needs internet), then pick from the menu. Any OS: commands below. | Python 3.10 or newer |
-| **Bench tests** | `testing/README.md`: procedures 01-06, CSV templates and fit scripts. `python testing/apply_measurements.py` writes `testing/measured/deploy_lab_params.json` (load it in the Lab under Design, "Load measured parameters") and `config/measured.yaml` for ggsim. | Same Python environment |
-
-Command line (Mac or Linux):
-
-```bash
-git clone https://github.com/lsignori-droid/Mechanical_Simulation_SatLab.git
-cd Mechanical_Simulation_SatLab
-python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-ggsim run config/prototype_assembly1.yaml      # results in runs/latest/ (8 orbits, about 30 s)
-pytest -q                                      # about 100 tests, under a minute
-```
-
-Windows (PowerShell): `py -m venv .venv`, then `.venv\Scripts\Activate.ps1`, then the same `pip install` and `ggsim` lines.
-Other commands: `ggsim --help` (`screen`, `modes`, `budget`, `export-cad`, `compare-cad`). Engine checks for the Lab: `node deploy_lab/tests/check_engine.js`.
-
-The Lab's material and friction defaults are placeholders (printed PLA links, stainless 304 pins, steel pin in a printed hole, dry). Set them to the hardware you built before reading the margins.
-
 This is also the home of the team repository `Mechanical_Simulation_SatLab`: since v0.5 ggsim replaces
 the earlier `gg_sim.py` simulator, whose features were merged in (see "Added 8 Oct 2026" below). The
 original files are kept unchanged in [`legacy/`](legacy/). Easiest way to run it on a Mac: double-click `Run ggsim.command` in Finder (first run sets up
@@ -301,3 +277,6 @@ cad/             cad_params.json from export-cad, cad_massprops.json from the Fu
 ## Deployment Lab
 
 `deploy_lab/Deployment Lab.html` simulates the pantograph deploying under a constant-force spring (pin friction, link masses, latch impact, spring sizer). Open it directly or choose 7 in `Run ggsim.command`. See `deploy_lab/README.md`.
+
+Verification: `python verification/run_all.py` runs 46 tests of both programs against independent references (about 11 minutes; see `verification/README.md`).
+Solar shards on the boom: `python studies/solar_boom.py`. Release to capture (tumble, B-dot detumble, deployment, capture): `python studies/mission_detumble.py`.

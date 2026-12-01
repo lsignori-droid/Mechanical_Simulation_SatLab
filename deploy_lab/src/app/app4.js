@@ -80,6 +80,10 @@ function verdictList(B) {
       : { st: v <= vlim ? (v <= 0.8 * vlim ? "good" : "warn") : "bad", lab: "Speed at the latch", val: fx(v * 100, 2) + " cm/s", note: "Limit " + fx(vlim * 100, 2) + " cm/s (weakest part at its allowable, FS " + p.FS + ")" });
   }
   out.push({ st: s.minMargin >= 0.2 ? "good" : s.minMargin >= 0 ? "warn" : "bad", lab: "Weakest part", val: "margin " + pct(s.minMargin), note: whatLabel(s.minWhat) });
+  { const si = DL.stowInfo(p);
+    out.push({ st: si.collides ? "bad" : si.fits ? "good" : "bad", lab: "Fits when stowed", val: fx(si.L * 1e3, 0) + " mm", note: si.collides ? "Links in the same layer overlap above " + fx(si.aMax, 2) + "°" : "Envelope " + fx(si.env * 1e3, 0) + " mm. " + (si.aFit !== null ? "Fits from " + fx(si.aFit, 2) + "°" : p.N + " stages never fit (links touch at " + fx(si.aMax, 2) + "°, " + fx(si.Lmin * 1e3, 0) + " mm); " + si.nFit + " stages would") }); }
+  if (s.impact && p.cap_on) { const pb = DL.pinBend(p, s.impact.maxPin);
+    out.push({ st: "info", lab: "Pin bending at the latch", val: sig(pb.delta * 1e6, 3) + " µm", note: "Offset between the two layers over the " + fx(pb.clear * 1e3, 1) + " mm gap between caps (" + esc(p.pin_mat) + " Ø" + fx(p.pin_d * 1e3, 2) + " mm, " + sig(s.impact.maxPin, 3) + " N)" }); }
   if (s.impact) out.push({ st: "info", lab: "Latch impact", val: sig(s.impact.Fstop, 3) + " N at pin B", note: "Peak pin load " + sig(s.impact.maxPin, 3) + " N, " + jointLabel(s.impact.maxPinName) + ". Stop " + sig(p.stop_k / 1e3, 3) + " kN/m gives " + sig(s.impact.comp * 1e6, 2) + " µm" });
   if (B.mot) {
     out.push({ st: B.mot.ecss >= 0 ? "good" : "bad", lab: "Motorization, ECSS-E-ST-33-01C Rev.2", val: pct(B.mot.ecss), note: B.mot.ks + " × weakest spring vs 2 × (" + B.mot.kf + " × friction at μ " + B.mot.muWorst + "). Friction share peaks at " + fx(B.mot.phiNomMax * 100, 0) + "% (nominal μ)" + (B.mumot !== null && B.mumot !== undefined ? ". Passes below μ " + fx(B.mumot, 3) : "") });
@@ -89,9 +93,13 @@ function verdictList(B) {
     const mu = B.lock.mu, cur = Math.max(p.mu_pin, p.mu_slot);
     out.push({ st: !isFinite(mu) ? "good" : cur < mu / 1.5 ? "good" : cur < mu ? "warn" : "bad", lab: "Restart after a stop", val: isFinite(mu) ? "fails above μ " + fx(mu, 3) : "always restarts", note: isFinite(mu) ? "If it stopped near " + fx(B.lock.atDeg, 0) + "°, the spring could not restart it above that friction. Assumed μ " + fx(cur, 2) : "" });
   } else out.push({ st: "pending", lab: "Restart after a stop", val: "..." });
+  if (s.spin) {
+    const sp = s.spin, share = s.Wsp > 0 ? sp.released / s.Wsp : 0, axl = { x: "end over end in the boom's plane", y: "end over end across the boom's plane", z: "about the boom" }[p.spin_axis] || p.spin_axis;
+    out.push({ st: "info", lab: "Turning when it starts", val: fx(sp.rate0, 1) + " °/s", note: "Turning " + axl + ". The rotation hands the mechanism " + sig(sp.released * 1e3, 3) + " mJ (" + fx(share * 100, 0) + "% of the spring's work) and slows to " + sig(sp.rate1, 3) + " °/s as the boom opens. The turn axis is held fixed in the body (no nutation)." });
+  }
   if (p.env === "orbit" && s.attitudeDeg) {
     const a = s.attitudeDeg;
-    out.push({ st: "info", lab: "Body rotation during deploy", val: fx(Math.hypot(a[0], a[1], a[2]), 2) + "°", note: "x " + fx(a[0], 2) + "°, y " + fx(a[1], 2) + "°, z " + fx(a[2], 2) + "° (momentum conserved)" });
+    out.push({ st: "info", lab: "Body rotation during deploy", val: fx(Math.hypot(a[0], a[1], a[2]), 2) + "°", note: "x " + fx(a[0], 2) + "°, y " + fx(a[1], 2) + "°, z " + fx(a[2], 2) + "° (momentum conserved)" + (s.spin ? ". From the opening alone; the turning it started with comes on top" : "") });
   }
   return out;
 }
@@ -170,6 +178,13 @@ function syncQuick() {
   fill("#qLink", Object.keys(DL.MATERIALS), p.link_mat);
   fill("#qPin", Object.keys(DL.PIN_MATERIALS), p.pin_mat);
   fill("#qJoint", Object.keys(DL.JOINTS), p.joint || "Custom");
+  fill("#qCap", Object.keys(DL.CAP_MATERIALS), p.cap_on ? p.cap_mat : "No caps");
+  $("#qStow").value = +p.alpha_stow_deg.toFixed(2); $("#qKick").value = +(p.kick_F * 1e3).toFixed(1);
+  const si = DL.stowInfo(p);
+  $("#qStowNote").innerHTML = `Stowed length <b>${fx(si.L * 1e3, 0)} mm</b> vs ${fx(si.env * 1e3, 0)} mm envelope (${si.fits ? "fits" : "over by " + fx((si.L - si.env) * 1e3, 0) + " mm"}). `
+    + (si.collides ? `<b>Links collide</b> above ${fx(si.aMax, 2)}°. ` : `Links touch at ${fx(si.aMax, 2)}° (${fx(si.Lmin * 1e3, 0)} mm). `)
+    + (si.aFit !== null ? `Fits from ${fx(si.aFit, 2)}°.` : `${p.N} stages cannot fit; ${si.nFit} would at the limit.`)
+    + (STATE.kickMsg ? " " + STATE.kickMsg : "");
   $("#qMatNote").textContent = `Friction band μ ${p.mu_lo} to ${p.mu_hi}. Link ${sig(p.link_sy / 1e6, 3)} MPa yield, factor ${p.FS_u} on ultimate${p.link_metal ? " (metal)" : " (non-metal)"}. Defaults are assumptions: pick what you built.`;
 }
 let runTimer = null;
@@ -197,6 +212,17 @@ function bindQuick() {
   $("#qLink").addEventListener("change", (e) => { if (e.target.value === "Custom") return; setU(Object.assign(clear(LINK_PROPS), { link_mat: e.target.value })); if (typeof renderDesign === "function") renderDesign(); scheduleRun(0); });
   $("#qPin").addEventListener("change", (e) => { if (e.target.value === "Custom") return; setU(Object.assign(clear(PIN_PROPS), { pin_mat: e.target.value })); if (typeof renderDesign === "function") renderDesign(); scheduleRun(0); });
   $("#qJoint").addEventListener("change", (e) => { if (e.target.value === "Custom") return; setU(Object.assign(clear(["mu_pin", "mu_pin_s", "mu_slot", "mu_slot_s", "mu_lo", "mu_hi"]), { joint: e.target.value })); if (typeof renderDesign === "function") renderDesign(); scheduleRun(0); });
+  $("#qCap").addEventListener("change", (e) => { const v = e.target.value; if (v === "No caps") return; setU(Object.assign(clear(["cap_rho", "cap_E", "cap_sy"]), { cap_mat: v, cap_on: true })); if (typeof renderDesign === "function") renderDesign(); scheduleRun(0); });
+  $("#qStow").addEventListener("change", (e) => { const v = +e.target.value; if (!(v > 0 && v < 90)) return; STATE.kickMsg = ""; setU({ alpha_stow_deg: v }); if (typeof renderDesign === "function") renderDesign(); scheduleRun(0); });
+  $("#qKick").addEventListener("change", (e) => { const v = +e.target.value; if (!(v >= 0)) return; setU({ kick_F: v / 1e3 }); if (typeof renderDesign === "function") renderDesign(); scheduleRun(0); });
+  $("#qStowMax").addEventListener("click", () => { const si = DL.stowInfo(curParams()); STATE.kickMsg = ""; setU({ alpha_stow_deg: Math.floor(si.aMax * 100) / 100 }); if (typeof renderDesign === "function") renderDesign(); scheduleRun(0); });
+  $("#qKickSize").addEventListener("click", () => {
+    const p = curParams(); STATE.kickMsg = "Sizing the kickoff spring..."; syncQuick(p);
+    Pool.run("kick", p, {}, 0).then((r) => {
+      STATE.kickMsg = r.F === null ? "No kickoff force up to 2 N gets it to the latch in time at the high-friction end." : !r.needed ? "No kickoff spring needed: it starts and latches in time at μ " + p.mu_hi + " with the weakest spring." : "Kickoff needed: " + sig(r.F * 1e3, 3) + " mN over " + fx(p.kick_stroke * 1e3, 1) + " mm (μ " + p.mu_hi + ", weakest spring). Set it above to use it.";
+      syncQuick(curParams());
+    });
+  });
   $("#qTop").addEventListener("change", (e) => { const v = +e.target.value; if (!(v >= 0)) return; setU({ top_kg: v / 1e3 }); scheduleRun(0); });
   $("#playBtn").addEventListener("click", togglePlay);
   $("#restartBtn").addEventListener("click", () => { $("#tgFollow").checked = true; PL.t = 0; PL.playing = true; updatePlayUI(); drawFrame(); });
@@ -228,6 +254,7 @@ function onMainPart(B, part) {
     renderVerdicts(B);
   }
   if (VIEW === "mass" && (part === "track" || part === "all")) renderMass();
+  if (VIEW === "solar" && part === "all") renderSolar();
   if (VIEW === "validation") renderValidation();
   if (VIEW === "spring") { renderSizeReq(); if (part === "mot" || part === "lock" || part === "all") renderFriction(); }
 }

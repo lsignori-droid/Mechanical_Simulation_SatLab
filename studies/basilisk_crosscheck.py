@@ -40,12 +40,12 @@ def euler_lvlh(C_BN, r, v):
     return np.degrees(F.C_BL_to_euler321(C_BL))
 
 
-def basilisk_run(m, y0, T, dt, dipole=None):
+def basilisk_run(m, y0, T, dt, dipole=None, step=0.5, gg=True):
     from Basilisk.simulation import spacecraft, GravityGradientEffector
     from Basilisk.utilities import SimulationBaseClass, macros, simIncludeGravBody, RigidBodyKinematics as rbk
     sim = SimulationBaseClass.SimBaseClass()
     proc = sim.CreateNewProcess("p")
-    step = 0.5
+    pass
     proc.addTask(sim.CreateNewTask("t", macros.sec2nano(step)))
     sc = spacecraft.Spacecraft(); sc.ModelTag = "sc"
     I = m.shape(0.0).I
@@ -55,10 +55,12 @@ def basilisk_run(m, y0, T, dt, dipole=None):
     grav = simIncludeGravBody.gravBodyFactory()
     earth = grav.createEarth(); earth.isCentralBody = True; earth.mu = MU
     grav.addBodiesTo(sc)
-    gg = GravityGradientEffector.GravityGradientEffector(); gg.ModelTag = "gg"
-    gg.addPlanetName(earth.planetName)
-    sc.addDynamicEffector(gg)
-    sim.AddModelToTask("t", sc); sim.AddModelToTask("t", gg)
+    sim.AddModelToTask("t", sc)
+    if gg:
+        gge = GravityGradientEffector.GravityGradientEffector(); gge.ModelTag = "gg"
+        gge.addPlanetName(earth.planetName)
+        sc.addDynamicEffector(gge)
+        sim.AddModelToTask("t", gge)
     r0, v0 = m.orbit.state(0.0)
     sc.hub.r_CN_NInit = r0.tolist(); sc.hub.v_CN_NInit = v0.tolist()
     C_BN = F.q_to_dcm(y0[:4]).T
@@ -97,17 +99,23 @@ def basilisk_run(m, y0, T, dt, dipole=None):
     sim.ExecuteSimulation()
     t = rec.times() * 1e-9
     E = np.array([euler_lvlh(rbk.MRP2C(s), r, v) for s, r, v in zip(rec.sigma_BN, rec.r_BN_N, rec.v_BN_N)])
+    basilisk_run.last = {"C_BN": [rbk.MRP2C(s) for s in rec.sigma_BN], "w": np.array(rec.omega_BN_B), "t": t}
     return t, E
 
 
-def compare(name, cfg, T, dt, dipole=None):
+def compare(name, cfg, T, dt, dipole=None, step=0.5):
+    # Both codes must be sampled at the same instants: ggsim's output grid is linspace(0, T, n), so T is made a
+    # whole number of output steps (before this fix the grids drifted apart by up to 2 s over 3 orbits, which
+    # showed up as a false attitude difference on a spinning body; verification G10).
+    T = dt * np.floor(T / dt + 1e-9)
     m, y0, tg, Y = ggsim_run(cfg, T, dt)
     Eg = np.array([euler_lvlh(F.q_to_dcm(y[:4]).T, *m.orbit.state(ti)) for ti, y in zip(tg, Y)])
-    tb, Eb = basilisk_run(m, y0, T, dt, dipole)
+    tb, Eb = basilisk_run(m, y0, T, dt, dipole, step=step)
     n = min(len(tg), len(tb))
+    assert np.allclose(tg[:n], tb[:n], atol=1e-6), "sample times differ"
     d = Eb[:n] - Eg[:n]
     d = (d + 180) % 360 - 180
-    out = {"scenario": name, "orbits": T / m.orbit.period, "samples": int(n),
+    out = {"scenario": name, "orbits": T / m.orbit.period, "samples": int(n), "basilisk_step_s": step,
            "max_abs_diff_deg": {k: float(np.max(np.abs(d[:, i]))) for i, k in enumerate(("yaw", "pitch", "roll"))},
            "amplitude_deg": {k: float(np.max(np.abs(Eg[:n, i]))) for i, k in enumerate(("yaw", "pitch", "roll"))}}
     print(json.dumps(out, indent=1))
@@ -116,7 +124,7 @@ def compare(name, cfg, T, dt, dipole=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--orbits", type=float, default=5.0)
+    ap.add_argument("--orbits", type=float, default=3.0)
     a = ap.parse_args(argv)
     cfg = config.load(str(ROOT / "config" / "prototype_assembly1.yaml"))
     cfg["orbit"]["model"] = "circular"; cfg["orbit"]["ecc"] = 0.0
@@ -134,7 +142,9 @@ def main(argv=None):
     c2["environment"]["dipole_tilt_deg"] = 0.0
     c2["environment"]["residual_dipole_Am2"] = [0.0, 0.01, 0.0]
     try:
-        res.append(compare("gravity gradient + 0.01 A m^2 residual dipole, centred dipole field", c2, T, 60.0, dipole=[0.0, 0.01, 0.0]))
+        # Basilisk updates the field message once per task step (first-order coupling error, verified to shrink in
+        # proportion to the step: 0.54 deg at 0.05 s, 0.11 at 0.01 s, 0.02 at 0.002 s), so this scenario runs at 2 ms
+        res.append(compare("gravity gradient + 0.01 A m^2 residual dipole, centred dipole field", c2, T, 60.0, dipole=[0.0, 0.01, 0.0], step=0.002))
     except Exception as e:
         print("scenario 2 not run:", e)
     out = ROOT / "studies" / "results" / "basilisk_crosscheck.json"

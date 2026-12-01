@@ -31,5 +31,6 @@ environment:
   srp_surfaces: {bus: [0.05, 0.05], tip: [0.10, 0.40], boom: [0.0, 0.70]}
 control:    {type: magnetorquer_pd, target: boom_up, m_max_Am2: 0.2, kp_orbit_mult: 2.0, kd_orbit_mult: 4.0}
 initial:    {euler321_deg: [10.0, 15.0, 195.0], rates_rel_lvlh_degps: [0.05, -0.05, 0.05]}
+solar:      {cell: silicon_scrap, T_C: 40, fill: 0.6, link_overall_m: 0.090, keep_d_m: 0.008, layer_gap_m: 0.007}
 outcomes:   {theta_req_deg: 10, p_req: 0.95, eval_delay_orbits: 3.0}
 run:        {orbits: 8, rtol: 1.0e-7, atol: 1.0e-9, max_step_s: 60, output_step_s: 60, seed: 0}

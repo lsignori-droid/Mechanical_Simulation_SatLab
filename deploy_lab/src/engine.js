@@ -37,11 +37,28 @@
     "Titanium Ti-6Al-4V": { rho: 4430, sy: 880e6, E: 113.8e9 },
     "Brass": { rho: 8500, sy: 200e6, E: 100e9 },
     "Aluminium 7075-T6": { rho: 2810, sy: 503e6, E: 71.7e9 },
+    // polymers (room temperature, typical data-sheet values; PTFE creeps under sustained load)
+    "PTFE": { rho: 2200, sy: 10e6, E: 0.5e9 },
+    "Acetal (Delrin)": { rho: 1410, sy: 65e6, E: 2.9e9 },
+    "PEEK": { rho: 1310, sy: 95e6, E: 3.6e9 },
+    "PLA (3D printed)": { rho: 1240, sy: 31.5e6, E: 2.5e9 },
+  };
+  // caps: the sleeves pressed into the link holes that hold the pins (team design, Nov 2026)
+  const CAP_MATERIALS = {
+    "PLA (3D printed)": { rho: 1240, sy: 31.5e6, E: 2.5e9 },
+    "PETG (3D printed)": { rho: 1270, sy: 40e6, E: 2.0e9 },
+    "PTFE": { rho: 2200, sy: 10e6, E: 0.5e9 },
+    "Acetal (Delrin)": { rho: 1410, sy: 65e6, E: 2.9e9 },
+    "PEEK": { rho: 1310, sy: 95e6, E: 3.6e9 },
+    "Aluminium 6061-T6": { rho: 2700, sy: 276e6, E: 68.9e9 },
+    "Brass": { rho: 8500, sy: 200e6, E: 100e9 },
+    "Stainless 304": { rho: 8000, sy: 215e6, E: 193e9 },
   };
 
   // Joint type sets the friction coefficient and its band (typical handbook ranges; replace with the pin-pull test).
   // mu = sliding nominal, lo/hi = band for sizing and Monte Carlo, s = static / sliding ratio.
   const JOINTS = {
+    "PTFE pin in cap, dry": { mu: 0.10, lo: 0.04, hi: 0.20, s: 1.10 },
     "Steel pin in printed hole, dry": { mu: 0.30, lo: 0.20, hi: 0.50, s: 1.15 },
     "Metal pin in metal hole, dry": { mu: 0.50, lo: 0.35, hi: 0.80, s: 1.30 },
     "Metal pin in metal hole, greased": { mu: 0.12, lo: 0.06, hi: 0.20, s: 1.20 },
@@ -51,14 +68,105 @@
     "Miniature ball bearing": { mu: 0.006, lo: 0.002, hi: 0.02, s: 1.30 },
   };
 
+  /* Solar cells embedded on the outward face of every link (team request, Nov 2026). eta = efficiency in space
+   * sunlight (AM0, 1361 W/m^2) at 25 C, tc = power change per kelvin. Shard sizes vary, so the layout below
+   * works from the fraction of free link face covered by working pieces. */
+  const SOLAR_CELLS = {
+    "Silicon scrap shards": { eta: 0.155, tc: -0.0045, note: "Broken mono/poly offcuts sold by weight, 0.5-0.6 V per piece whatever its size; about 17% at AM1.5, about 15.5% in space; test each piece" },
+    "Spectrolab TASC (triple junction)": { eta: 0.26, tc: -0.0022, note: "Triangular offcut cells, 2.277 cm2, 190 um, 0.234 g, 27% at AM1.5 (2.19 V, 28 mA)" },
+    "ANYSOLAR SolarBIT KXOB25-05X3F": { eta: 0.155, tc: -0.0045, note: "23 x 8 x 1.8 mm, 30.7 mW at 1000 W/m2" },
+  };
+  const S_SUN = 1361;
+
+  /* Shard layout on one link face, in link coordinates (x along the link from its centre, y across), metres.
+   * Free bands lie between the hole keep-outs; each band is cut into irregular pieces (deterministic) and pieces
+   * are dropped until the covered share matches solar_fill. Returns polygons and their exact total area. */
+  function shardLayout(p, seed) {
+    const L = p.link_len, W = p.link_w, l = p.pitch, k = p.solar_keep, edge = 0.0005, gap = 0.0004;
+    const cuts = [[-L / 2 + edge, -l / 2 - k / 2], [-l / 2 + k / 2, -k / 2], [k / 2, l / 2 - k / 2], [l / 2 + k / 2, L / 2 - edge]].filter((b) => b[1] - b[0] > 0.003);
+    const r = rng(seed || 7), y0 = -W / 2 + edge, y1 = W / 2 - edge;
+    const pieces = [];
+    for (const [a, b] of cuts) {
+      let x = a; const xs = [a];
+      while (x < b - 0.003) { x += 0.004 + 0.005 * r(); xs.push(Math.min(x, b)); }
+      if (xs[xs.length - 1] < b) xs.push(b);
+      // each cut is a bent line (bottom, kink, top) shared by the pieces on both sides; the band ends are straight
+      const cl = xs.map((v, i) => {
+        if (i === 0 || i === xs.length - 1) return { b: v, t: v, m: v, ym: (y0 + y1) / 2 };
+        const b = v - 0.0012 + 0.0024 * r(), t = v - 0.0012 + 0.0024 * r();
+        return { b, t, m: (b + t) / 2 - 0.0004 + 0.0008 * r(), ym: y0 + (y1 - y0) * (0.35 + 0.3 * r()) };
+      });
+      for (let i = 0; i + 1 < cl.length; i++) {
+        const c0 = cl[i], c1 = cl[i + 1], g = gap / 2;
+        const xb0 = c0.b + g, xt0 = c0.t + g, xb1 = c1.b - g, xt1 = c1.t - g;
+        const poly = [[xb0, y0 + gap], [xb1, y0 + gap], [c1.m - g, c1.ym], [xt1, y1 - gap], [xt0, y1 - gap], [c0.m + g, c0.ym]];
+        let A = 0; for (let j = 0; j < poly.length; j++) { const P = poly[j], Q = poly[(j + 1) % poly.length]; A += P[0] * Q[1] - Q[0] * P[1]; }
+        if (xb1 > xb0 && xt1 > xt0) pieces.push({ poly, area: Math.abs(A) / 2 });
+      }
+    }
+    const free = cuts.reduce((s, b) => s + (b[1] - b[0]) * (y1 - y0), 0);
+    const order = pieces.map((q, i) => [r(), i]).sort((u, v) => u[0] - v[0]).map((u) => u[1]);
+    const keep = new Set(); let A = 0;
+    for (const i of order) { if (A >= p.solar_fill * free) break; keep.add(i); A += pieces[i].area; }
+    const shards = pieces.filter((_, i) => keep.has(i));
+    return { shards, area: shards.reduce((s, q) => s + q.area, 0), free };
+  }
+  /* Quick orbit estimate with an ideal attitude: boom to zenith, the link faces (normal along body x) yawed by
+   * yawDeg from the flight direction. Sun at beta from the orbit plane; cylindrical Earth shadow. No shading by
+   * the body or the top section (ggsim's solar model adds that and the simulated attitude). Both layers' outward
+   * faces carry cells, so one side or the other faces the Sun. */
+  function solarEstimate(p, betaDeg, yawDeg) {
+    const N = p.N, lay = shardLayout(p, 11), Aside = N * lay.area;            // one layer = N links, one outward face each
+    const Pd = S_SUN * p.solar_eta * (1 + p.solar_tc * (p.solar_T - 25));       // W per m^2 of cell at normal sun
+    const b = (betaDeg === undefined ? p.solar_beta_deg : betaDeg) * Math.PI / 180, y = (yawDeg === undefined ? p.solar_yaw_deg : yawDeg) * Math.PI / 180;
+    const R = 6378.137e3 + p.solar_alt_km * 1e3, RE = 6371e3, sv = [Math.cos(b), 0, Math.sin(b)];
+    let sum = 0, peak = 0, lit = 0; const n = 720, trace = [];
+    for (let i = 0; i < n; i++) {
+      const u = 2 * Math.PI * i / n, rh = [Math.cos(u), Math.sin(u), 0], th = [-Math.sin(u), Math.cos(u), 0];
+      const d = rh[0] * sv[0] + rh[1] * sv[1], dark = d < 0 && R * Math.sqrt(Math.max(0, 1 - d * d)) < RE;
+      const xB = [Math.cos(y) * th[0], Math.cos(y) * th[1], Math.sin(y)];
+      const c = xB[0] * sv[0] + xB[1] * sv[1] + xB[2] * sv[2];
+      const P = dark ? 0 : Aside * Pd * Math.abs(c);
+      sum += P; peak = Math.max(peak, P); if (!dark) lit++; trace.push(P);
+    }
+    return { avg: sum / n, peak, eclipse: 1 - lit / n, Aside, Atotal: 2 * Aside, perLinkArea: lay.area, Pnormal: Aside * Pd, Pd, trace };
+  }
+
+  // Named configurations. "Assembly 1" is the 7 Nov 2026 prototype the CAD checks, golden states and the
+  // verification suite were built on (steel pins straight in 3 mm printed holes, no caps, no layer gap).
+  const PRESETS = {
+    "Assembly 1 (7 Nov 2026)": { cap_on: false, hole_d: 0.003, pin_d: 0.003, pin_len: 0.012, pin_mat: "Stainless 304", layer_gap: 0.0,
+      joint: "Steel pin in printed hole, dry" },
+    "PTFE pins in caps (18 Nov 2026)": {},
+  };
   const MU_KEYS = ["mu_pin", "mu_pin_s", "mu_slot", "mu_slot_s", "mu_lo", "mu_hi", "mu_unc"];
+  const LINK_KEYS = ["link_rho", "link_E", "link_E_lo", "link_E_hi", "link_sy", "link_su", "bearing_k"];
+  const PIN_KEYS = ["pin_rho", "pin_sy", "pin_E"];
 
   const DEFAULTS = {
     // linkage: prototype measured from Assembly 1.step
     N: 20, pitch: 0.0773, link_len: 0.090, link_w: 0.010, link_t: 0.005, hole_d: 0.003, end_shape: "rect",
-    layer_gap: 0.0, link_mat: "PLA (3D printed)", link_rho: 1240, link_E: 2.5e9, link_E_lo: 1.2e9, link_E_hi: 3.5e9, link_sy: 31.5e6, link_su: 31.5e6, bearing_k: 1.0,
-    pin_d: 0.003, pin_len: 0.012, pin_mat: "Stainless 304", pin_rho: 8000, pin_sy: 215e6, pin_E: 193e9, washer_kg: 0,
+    layer_gap: 0.007, link_mat: "PLA (3D printed)", link_rho: 1240, link_E: 2.5e9, link_E_lo: 1.2e9, link_E_hi: 3.5e9, link_sy: 31.5e6, link_su: 31.5e6, bearing_k: 1.0,
+    pin_d: 0.0035, pin_len: null, pin_mat: "PTFE", pin_rho: 2200, pin_sy: 10e6, pin_E: 0.5e9, washer_kg: 0,
+    // caps (Nov 2026 design): a sleeve pressed into each link hole holds the pin; the link hole is the cap's outside
+    // diameter. Sizes and material are still being tuned, so these are placeholders.
+    cap_on: true, cap_mat: "PLA (3D printed)", cap_rho: 1240, cap_sy: 31.5e6, cap_E: 2.5e9,
+    cap_od: 0.006, cap_len: 0.004, cap_protrude: 0.0,
+    rot_at: "pin",           // "pin": the pin turns inside its caps; "cap": the caps turn inside the links
     alpha_stow_deg: 77.73, alpha_final_deg: 10.0,
+    // stowing: envelope the folded boom must fit (2U = 227 mm) and the clearance kept between parallel links
+    env_len: 0.227, stow_clear: 0.0005,
+    // kickoff spring at pin B: force at the stowed position falling linearly to zero over its stroke
+    kick_F: 0.0, kick_stroke: 0.005,
+    // solar shards on the outward face of each link (both layers): cell type, share of the free face covered by
+    // working pieces, keep-out around each hole (cap plus margin), cell temperature, orbit for the quick estimate
+    solar_on: true, solar_cell: "Silicon scrap shards", solar_eta: 0.155, solar_tc: -0.0045, solar_fill: 0.6, solar_keep: null,
+    solar_T: 40, solar_alt_km: 550, solar_beta_deg: 30, solar_yaw_deg: 0,
+    // body rotation when the deployment starts (orbit only): rate and axis in the body frame. x = normal to the
+    // scissor plane (the boom swings end over end in its own plane), y = across the boom in the plane (end over end
+    // out of the plane), z = along the boom (spin about it). The spin axis is held fixed in the body (exact for a
+    // principal axis; ignores nutation otherwise) and the angular momentum is conserved.
+    spin_degps: 0, spin_axis: "x",
     // base bar (prototype)
     base_len: 0.100, base_w: 0.0127, base_t: 0.010, base_u0: -0.00635,
     // environment and loads
@@ -69,8 +177,8 @@
     spring_F: 0.0136, spring_tol: 0.10, spring_retract: 0.90, spring_D: 0.010, drum_off: 0.015, spring_len: 0.25, spring_kg: 0.0,
     // friction (assumed until measured)
     // static 15% above sliding (stick-slip data for PLA on steel: 5.6-17.6% higher); band for sizing and Monte Carlo
-    joint: "Steel pin in printed hole, dry",   // preset that fills the six friction values below; "Custom" keeps them
-    mu_pin: 0.30, mu_pin_s: 0.345, mu_slot: 0.30, mu_slot_s: 0.345, mu_lo: 0.20, mu_hi: 0.50,
+    joint: "PTFE pin in cap, dry",   // preset that fills the six friction values below; "Custom" keeps them
+    mu_pin: 0.10, mu_pin_s: 0.11, mu_slot: 0.10, mu_slot_s: 0.11, mu_lo: 0.04, mu_hi: 0.20,
     pin_fric_k: 1.0,            // 1 = new pin, 4/pi = worn pin (load spread over the contact arc)
     pin_fric_bend: false,       // add a friction term from pin bending (MotionSolve-style), sensitivity case
     pin_preload_N: 0.0,         // axial clamping preload per pin (washer/head face friction)
@@ -92,6 +200,12 @@
     // The joint preset is applied here, once, from the user's choice. Explicit friction values without a joint
     // mean Custom. finalize() never re-applies it, so internal sweeps (Monte Carlo, sizer, motorization) keep their mu.
     if (over && MU_KEYS.some((k) => k in over) && !("joint" in over)) p.joint = "Custom";
+    // Same rule for materials: an explicit property without a material name means Custom (before, the preset
+    // silently replaced it; found by verification D13).
+    if (over && LINK_KEYS.some((k) => k in over) && !("link_mat" in over)) p.link_mat = "Custom";
+    if (over && PIN_KEYS.some((k) => k in over) && !("pin_mat" in over)) p.pin_mat = "Custom";
+    if (over && ["cap_rho", "cap_sy", "cap_E"].some((k) => k in over) && !("cap_mat" in over)) p.cap_mat = "Custom";
+    if (over && ["solar_eta", "solar_tc"].some((k) => k in over) && !("solar_cell" in over)) p.solar_cell = "Custom";
     if (p.joint && JOINTS[p.joint]) {
       const j = JOINTS[p.joint];
       p.mu_pin = p.mu_slot = j.mu; p.mu_pin_s = p.mu_slot_s = +(j.mu * j.s).toFixed(4); p.mu_lo = j.lo; p.mu_hi = j.hi;
@@ -108,6 +222,13 @@
     if (p.pin_mat && PIN_MATERIALS[p.pin_mat] && !p._pin_custom) {
       const m = PIN_MATERIALS[p.pin_mat]; p.pin_rho = m.rho; p.pin_sy = m.sy; p.pin_E = m.E;
     }
+    if (p.cap_mat && CAP_MATERIALS[p.cap_mat] && !p._cap_custom) {
+      const m = CAP_MATERIALS[p.cap_mat]; p.cap_rho = m.rho; p.cap_sy = m.sy; p.cap_E = m.E;
+    }
+    if (p.cap_on) p.hole_d = p.cap_od;                       // the link hole carries the cap
+    if (p.solar_cell && SOLAR_CELLS[p.solar_cell] && !p._solar_custom) { const c = SOLAR_CELLS[p.solar_cell]; p.solar_eta = c.eta; p.solar_tc = c.tc; }
+    if (!(p.solar_keep > 0)) p.solar_keep = p.hole_d + 0.002;
+    if (!(p.pin_len > 0)) p.pin_len = 2 * p.link_t + p.layer_gap;
     if (!(p.link_su > 0)) p.link_su = p.link_sy;
     if (!(p.link_E_lo > 0)) p.link_E_lo = p.link_E;
     if (!(p.link_E_hi > 0)) p.link_E_hi = p.link_E;
@@ -127,7 +248,8 @@
    * through the linkage lever N tan(alpha_final). */
   function derivedStopK(p) {
     const I = Math.PI * Math.pow(p.pin_d, 4) / 64, Lc = Math.max(p.link_t, 1e-3);
-    const kPin = 3 * p.pin_E * I / (Lc * Lc * Lc);
+    // with caps the pin bends across the clear gap between them (fixed-guided); without, as a cantilever over one link
+    const kPin = p.cap_on ? pinBend(p, 1).k : 3 * p.pin_E * I / (Lc * Lc * Lc);
     const af = p.alpha_final_deg * Math.PI / 180;
     const kLink = (p.link_E_hi || p.link_E) * (p.link_w - p.hole_d) * p.link_t / p.pitch;   // stiff end: conservative for impact
     const kChainV = 2 * kLink * Math.cos(af) * Math.cos(af) / p.N;
@@ -143,7 +265,11 @@
     if (p.end_shape === "rect") { A = L * W; Iarea = A * (L * L + W * W) / 12; }
     else {
       const s = L - W, Ar = s * W, Ac = Math.PI * (W / 2) * (W / 2);
-      A = Ar + Ac; Iarea = Ar * (s * s + W * W) / 12 + Ac * (W / 2) * (W / 2) / 2 + Ac * (s / 2) * (s / 2);
+      // two semicircular ends of radius R = W/2 whose flat edges sit s/2 from the centre: each has polar moment
+      // pi R^4/4 about its flat-edge centre and centroid 4R/(3 pi) outboard, so together
+      // Ac R^2/2 + Ac (s/2)^2 + 2 Ac (s/2) 4R/(3 pi)   (the last term was missing before; verification D3c)
+      const R = W / 2, d2 = s / 2;
+      A = Ar + Ac; Iarea = Ar * (s * s + W * W) / 12 + Ac * R * R / 2 + Ac * d2 * d2 + 2 * Ac * d2 * 4 * R / (3 * Math.PI);
     }
     const ah = Math.PI * (d / 2) * (d / 2);
     const Ih = 3 * ah * (d / 2) * (d / 2) / 2 + 2 * ah * (l / 2) * (l / 2);
@@ -151,7 +277,48 @@
     const Iee = m * (W * W + T * T) / 12, Ipp = m * (L * L + T * T) / 12;   // out-of-plane (holes neglected)
     return { m, Iww, Iee, Ipp, area: A - 3 * ah };
   }
-  function pinMass(p) { return p.pin_rho * Math.PI * (p.pin_d / 2) * (p.pin_d / 2) * p.pin_len + p.washer_kg; }
+  function capMass(p) { return p.cap_on ? p.cap_rho * Math.PI / 4 * (p.cap_od * p.cap_od - p.pin_d * p.pin_d) * p.cap_len : 0; }
+  // everything that rides on one joint: the pin, its two caps (one in each link) and any washers
+  function pinMass(p) { return p.pin_rho * Math.PI * (p.pin_d / 2) * (p.pin_d / 2) * p.pin_len + 2 * capMass(p) + p.washer_kg; }
+
+  /* Pin between its caps. The two links push the pin in opposite directions through their caps, so the pin
+   * bends across the gap between the cap faces. Caps grip the pin (press fit), so each end is held square:
+   * fixed-guided beam, relative offset delta = F L^3 / (12 E I) over the clear span L, end moment F L / 2.
+   * Without caps the older single-shear model applies (loads at the centre of each link). */
+  function pinSpan(p) {
+    if (!p.cap_on) return { clear: Math.max(p.layer_gap, 0), arm: (p.link_t + p.layer_gap) / 2 };
+    const clear = Math.max(p.layer_gap - 2 * p.cap_protrude, 0);
+    return { clear, arm: Math.max(clear, 0.2e-3) / 2 + 0 };
+  }
+  function pinBend(p, F) {
+    const I = Math.PI * Math.pow(p.pin_d, 4) / 64, sp = pinSpan(p), L = Math.max(sp.clear, 0.2e-3);
+    const delta = F * L * L * L / (12 * p.pin_E * I);
+    const M = F * sp.arm, sigma = 32 * M / (Math.PI * Math.pow(p.pin_d, 3));
+    return { delta, M, sigma, clear: sp.clear, k: 12 * p.pin_E * I / (L * L * L) };
+  }
+
+  /* Stowing: within one layer the links of neighbouring stages are parallel, l sin(a) cos(a) apart (centre line to
+   * centre line). They touch when that equals the link width plus a clearance, which sets the closest stow angle.
+   * Stowed length = linkage height + link overhang and half-width at both ends + top section + base bar. */
+  function stowLength(p, aDeg) {
+    const a = aDeg * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), e = (p.link_len - p.pitch) / 2;
+    return p.N * p.pitch * c + 2 * (e * c + p.link_w / 2 * s) + p.top_dims[2] + p.base_w;
+  }
+  function stowInfo(p) {
+    const x = Math.min(1, 2 * (p.link_w + p.stow_clear) / p.pitch);
+    const aMax = 90 - 0.5 * Math.asin(x) * 180 / Math.PI;
+    const L = stowLength(p, p.alpha_stow_deg), Lmin = stowLength(p, aMax);
+    let aFit = null;
+    if (Lmin <= p.env_len) {                                   // smallest stow angle that fits the envelope
+      let lo = 1, hi = aMax;
+      if (stowLength(p, lo) <= p.env_len) aFit = lo;
+      else { for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (stowLength(p, m) > p.env_len) lo = m; else hi = m; } aFit = hi; }
+    }
+    // stages that fit at the collision limit with everything else unchanged
+    let nFit = 0;
+    for (let n = 1; n <= 200; n++) { if (stowLength(Object.assign({}, p, { N: n }), aMax) <= p.env_len) nFit = n; else break; }
+    return { aMax, L, Lmin, aFit, fits: L <= p.env_len, collides: p.alpha_stow_deg > aMax + 1e-9, nFit, env: p.env_len };
+  }
 
   function build(p) {
     const N = p.N, l = p.pitch, mp = pinMass(p), pl = linkPlate(p), hasTop = p.top_kg > 0;
@@ -297,28 +464,38 @@
     return { Mt, rc, Jc, IL, h, g, Mrel, Meff, items };
   }
 
-  /* Orbit terms tabulated once per model over the travel (fine grid, linear interpolation):
-   * Meff and its slope, Jc and Hc (system CM rate terms, for the base acceleration), g (body rate per alpha_dot). */
+  /* Orbit terms tabulated once per model over the travel, read back with 4-point cubic (Lagrange) interpolation:
+   * Meff and its slope, Jc and Hc (system CM rate terms, for the base acceleration), g (body rate per alpha_dot).
+   * Slopes by 4th-order central differences. Interpolation error is O(da^4): about 1e-12 relative on 2001 points
+   * (verification D3/D5; linear interpolation gave 3e-6). */
   function orbitTable(bodies, p) {
     const lo = (p.alpha_final_deg - 3) * Math.PI / 180, hi = (Math.max(p.alpha_stow_deg, p.alpha_final_deg) + 2) * Math.PI / 180;
     const n = 2001, da = (hi - lo) / (n - 1);
-    const Meff = new Float64Array(n), Jc = [], g = [], rc = [];
-    for (let i = 0; i < n; i++) { const T = orbitTerms(bodies, lo + i * da, p); Meff[i] = T.Meff; Jc.push(T.Jc); g.push(T.g); rc.push(T.rc); }
-    const dM = new Float64Array(n), Hc = [];
+    const Meff = new Float64Array(n), Jc = [], g = [], rc = [], IL = [];
+    for (let i = 0; i < n; i++) { const T = orbitTerms(bodies, lo + i * da, p); Meff[i] = T.Meff; Jc.push(T.Jc); g.push(T.g); rc.push(T.rc); if (p.spin_degps > 0) IL.push(T.IL.flat()); }
+    const d1 = (f, i) => {                       // 4th-order central difference, 3rd-order one-sided at the ends
+      if (i >= 2 && i <= n - 3) return (f(i - 2) - 8 * f(i - 1) + 8 * f(i + 1) - f(i + 2)) / (12 * da);
+      if (i < 2) return (-11 * f(i) + 18 * f(i + 1) - 9 * f(i + 2) + 2 * f(i + 3)) / (6 * da);
+      return (11 * f(i) - 18 * f(i - 1) + 9 * f(i - 2) - 2 * f(i - 3)) / (6 * da);
+    };
+    const dM = new Float64Array(n), Hc = [], dIL = [];
     for (let i = 0; i < n; i++) {
-      const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1), h = (i1 - i0) * da;
-      dM[i] = (Meff[i1] - Meff[i0]) / h;
-      Hc.push([(Jc[i1][0] - Jc[i0][0]) / h, (Jc[i1][1] - Jc[i0][1]) / h, (Jc[i1][2] - Jc[i0][2]) / h]);
+      dM[i] = d1((j) => Meff[j], i);
+      Hc.push([0, 1, 2].map((q) => d1((j) => Jc[j][q], i)));
+      if (IL.length) dIL.push([0, 1, 2, 3, 4, 5, 6, 7, 8].map((q) => d1((j) => IL[j][q], i)));
     }
-    return { lo, da, n, Meff, dM, Jc, Hc, g, rc };
+    return { lo, da, n, Meff, dM, Jc, Hc, g, rc, IL: IL.length ? IL : null, dIL: IL.length ? dIL : null };       // IL only when spinning
   }
   function tabAt(T, a) {
     let x = (a - T.lo) / T.da;
     x = Math.min(Math.max(x, 0), T.n - 1.000001);
-    const i = Math.floor(x), f = x - i;
-    const L = (arr) => arr[i] * (1 - f) + arr[i + 1] * f;
-    const V = (arr) => [arr[i][0] * (1 - f) + arr[i + 1][0] * f, arr[i][1] * (1 - f) + arr[i + 1][1] * f, arr[i][2] * (1 - f) + arr[i + 1][2] * f];
-    return { M: L(T.Meff), dM: L(T.dM), Jc: V(T.Jc), Hc: V(T.Hc), g: V(T.g), rc: V(T.rc) };
+    const i = Math.min(Math.max(Math.floor(x), 1), T.n - 3), f = x - i;
+    // Lagrange weights on nodes i-1, i, i+1, i+2
+    const w0 = -f * (f - 1) * (f - 2) / 6, w1 = (f + 1) * (f - 1) * (f - 2) / 2, w2 = -(f + 1) * f * (f - 2) / 2, w3 = (f + 1) * f * (f - 1) / 6;
+    const L = (arr) => w0 * arr[i - 1] + w1 * arr[i] + w2 * arr[i + 1] + w3 * arr[i + 2];
+    const V = (arr) => [0, 1, 2].map((q) => w0 * arr[i - 1][q] + w1 * arr[i][q] + w2 * arr[i + 1][q] + w3 * arr[i + 2][q]);
+    const V9 = (arr) => { const v = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((q) => w0 * arr[i - 1][q] + w1 * arr[i][q] + w2 * arr[i + 1][q] + w3 * arr[i + 2][q]); return [v.slice(0, 3), v.slice(3, 6), v.slice(6, 9)]; };
+    return { M: L(T.Meff), dM: L(T.dM), Jc: V(T.Jc), Hc: V(T.Hc), g: V(T.g), rc: V(T.rc), IL: T.IL ? V9(T.IL) : null, dIL: T.dIL ? V9(T.dIL) : null };
   }
   function genMass(bodies, a, p, S) {
     if (p.env !== "orbit") return genMassGround(bodies, a, p);
@@ -329,6 +506,12 @@
 
   // ------------------------------------------------------------- applied forces
   function smooth(x) { x = Math.min(Math.max(x, 0), 1); return x * x * (3 - 2 * x); }
+  // kickoff spring: pushes pin B toward pin A only over the first kick_stroke of slider travel, linear to zero
+  function kickForce(uB, p) {
+    if (!(p.kick_F > 0)) return 0;
+    const travel = p.pitch * Math.sin(p.alpha_stow_deg * Math.PI / 180) - uB;
+    return travel >= p.kick_stroke ? 0 : p.kick_F * (1 - Math.max(travel, 0) / Math.max(p.kick_stroke, 1e-9));
+  }
   function springForce(uB, p, scale) {
     const e = uB + p.drum_off;
     if (p.spring_curve && p.spring_curve.length > 1) {      // measured curve (force while the strip winds in)
@@ -336,14 +519,30 @@
       if (e <= c[0][0]) F = c[0][1] * Math.max(e, 0) / Math.max(c[0][0], 1e-9);
       else if (e >= c[c.length - 1][0]) F = c[c.length - 1][1];
       else { let i = 0; while (c[i + 1][0] < e) i++; const f = (e - c[i][0]) / (c[i + 1][0] - c[i][0]); F = c[i][1] + f * (c[i + 1][1] - c[i][1]); }
-      return F * (scale === undefined ? 1 : scale);
+      return F * (scale === undefined ? 1 : scale) + kickForce(uB, p);
     }
     const ramp = smooth(e / (1.25 * p.spring_D));
     const over = e > p.spring_len ? 0 : 1;                    // strip fully paid out: no extra force model, flagged instead
-    return p.spring_F * (scale === undefined ? 1 : scale) * p.spring_retract * ramp * over;
+    return p.spring_F * (scale === undefined ? 1 : scale) * p.spring_retract * ramp * over + kickForce(uB, p);
   }
   function gravity(p) {
     return (p.env === "ground_vertical" || p.env === "offload") ? [0, -G0] : [0, 0];
+  }
+
+  /* Smallest kickoff force (at the given stroke) for which the boom leaves the stowed position and reaches the
+   * latch within the deadline at the high end of the friction band. Bisection on full simulations. */
+  function kickNeeded(p0, opts) {
+    const o = opts || {};
+    const ok = (F) => {
+      const p = finalize(Object.assign({}, p0, { kick_F: F, mu_pin: p0.mu_hi, mu_slot: p0.mu_hi, mu_pin_s: p0.mu_hi * (p0.mu_pin_s / Math.max(p0.mu_pin, 1e-9)), mu_slot_s: p0.mu_hi * (p0.mu_slot_s / Math.max(p0.mu_slot, 1e-9)) }));
+      const r = simulate(p, { quick: true, hmax: 0.5, record: 0, Fscale: 1 - p0.spring_tol, tooSlowAt: p0.t_deploy_max, t_max: 1.05 * p0.t_deploy_max });
+      return r.deployed && r.latchT <= p0.t_deploy_max;
+    };
+    if (ok(0)) return { F: 0, needed: false };
+    let lo = 0, hi = o.hi || 2.0;
+    if (!ok(hi)) return { F: null, needed: true };
+    for (let i = 0; i < (o.iters || 18); i++) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; }
+    return { F: hi, needed: true };
   }
 
   // ------------------------------------------------------------- 2D helpers
@@ -379,7 +578,25 @@
     const p = S.p, bodies = S.bodies, N = p.N, l = p.pitch, g = S.g;
     const s = Math.sin(a), c = Math.cos(a), sgn = ad !== 0 ? Math.sign(ad) : S.dir;
     const o = {};
-    const acc = (b) => { kin(b, a, p, o); return [o.Ju * add + o.Hu * ad * ad + aBase[0], o.Jv * add + o.Hv * ad * ad + aBase[1], o.kth * add, o.u, o.v, o.kth]; };
+    const sp = S.HB ? spinState(S, a, ad) : null;
+    const acc = (b) => {
+      kin(b, a, p, o);
+      const out = [o.Ju * add + o.Hu * ad * ad + aBase[0], o.Jv * add + o.Hv * ad * ad + aBase[1], o.kth * add, o.u, o.v, o.kth, 0];
+      if (sp) {     // rotation: wd x d + w x (w x d) + 2 w x d_dot about the system CM; P (u, v) = B (y, z). Links: Euler torque about B x
+        const w = sp.w, wd = sp.wd, r = toB(p, o.u, o.v, b.w), d = [r[0] - sp.rc[0], r[1] - sp.rc[1], r[2] - sp.rc[2]];
+        const vd = [-sp.Jc[0] * ad, (o.Ju - sp.Jc[1]) * ad, (o.Jv - sp.Jc[2]) * ad];
+        const a1 = cross(wd, d), a2 = cross(w, cross(w, d)), a3 = cross(w, vd);
+        const ws = sp.ws, a4 = cross(w, cross(ws, d)), a5 = cross(ws, cross(w, d));     // cross terms with the shape-driven body rate
+        out[0] += a1[1] + a2[1] + 2 * a3[1] + a4[1] + a5[1]; out[1] += a1[2] + a2[2] + 2 * a3[2] + a4[2] + a5[2];
+        if (b.kind !== 2) {
+          const Ib = bodyInertiaB(b, a), mv = (M, v) => [0, 1, 2].map((i) => M[i][0] * v[0] + M[i][1] * v[1] + M[i][2] * v[2]);
+          const t1 = mv(Ib, wd), t2 = cross(w, mv(Ib, w)), t3 = cross(w, mv(Ib, [1, 0, 0]));
+          const t4 = cross(sp.ws, mv(Ib, w)), t5 = cross(w, mv(Ib, sp.ws));
+          out[6] = t1[0] + t2[0] + o.kth * ad * t3[0] + t4[0] + t5[0];
+        }
+      }
+      return out;
+    };
     const F = S.F;   // reuse
     let FPtop = [0, 0], FMtop = [0, 0], ND = 0, fD = 0;
     // top section (C pivot, D in a slot)
@@ -393,7 +610,7 @@
       const tqTop = (fr.tq.C || 0) * Math.sign(S.kthM * sgn) + (fr.tq.D || 0) * Math.sign(S.kthP * sgn);
       const mcw = off > 0 ? p.counterweight_kg : 0;   // rope tension m_cw (g - a_v): counterweight inertia rides with the top
       const A = [[-1, 0, 0], [0, -1, 1], [rC[1], -rC[0], rD[0]]];
-      const bb = [t.m * at[0] - t.m * g[0] + fD, (t.m + mcw) * at[1] - t.m * g[1] - off, -crs(rD, [-fD, 0]) - tqTop];
+      const bb = [t.m * at[0] - t.m * g[0] + fD, (t.m + mcw) * at[1] - t.m * g[1] - off, -crs(rD, [-fD, 0]) - tqTop + at[6]];
       const x = solveN(A, bb);
       F.C = [x[0], x[1]]; ND = x[2];
       FMtop = F.C; FPtop = [fD, -ND];
@@ -432,10 +649,10 @@
       const bb = [
         P.m * aP[0] - FPtop[0] - P.m * g[0] - tfP[0],
         P.m * aP[1] - FPtop[1] - P.m * g[1] - tfP[1],
-        P.I * aP[2] - crs(rPT, FPtop) - tP,
+        P.I * aP[2] + aP[6] - crs(rPT, FPtop) - tP,
         M.m * aM[0] - FMtop[0] - M.m * g[0] - tfM[0],
         M.m * aM[1] - FMtop[1] - M.m * g[1] - tfM[1],
-        M.I * aM[2] - crs(rMT, FMtop) - tM,
+        M.I * aM[2] + aM[6] - crs(rMT, FMtop) - tM,
       ];
       const x = solveN(A, bb);
       F["X" + k] = [x[0], x[1]];
@@ -467,10 +684,32 @@
     S.kthM = 1; S.kthP = -1;
     S.tq = {}; S.slotB = 0; S.slotD = 0;
     S.mp = pinMass(p);
-    S.innerTol = 1e-9; S.outerTol = 1e-8; S.plainIters = 6;
+    S.innerTol = 1e-9; S.outerTol = 1e-9; S.plainIters = 6;   // outer 1e-9: Coulomb pin forces to 3e-9 of the largest load (verification D9)
     S.plate = linkPlate(p);
     if (p.env === "orbit") { S.otab = orbitTable(bodies, p); bodies._otab = S.otab; }
+    S.HB = null;
+    if (p.env === "orbit" && p.spin_degps > 0) {
+      const ax = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[p.spin_axis] || [1, 0, 0], w0 = p.spin_degps * Math.PI / 180;
+      const IL0 = tabAt(S.otab, p.alpha_stow_deg * Math.PI / 180).IL;
+      S.HB = [0, 1, 2].map((i) => w0 * (IL0[i][0] * ax[0] + IL0[i][1] * ax[1] + IL0[i][2] * ax[2]));
+    }
     return S;
+  }
+
+  /* Body rotation carried through the deployment (orbit, spin_degps > 0). Angular momentum H_B is conserved and
+   * held fixed in the body, so omega = IL(a)^-1 H_B, d(omega)/dt = -IL^-1 (dIL/da a_dot) omega. Reduced to the one
+   * shape coordinate this adds the amended potential V = 1/2 H^T IL^-1 H: generalized force
+   * -dV/da = 1/2 omega^T (dIL/da) omega (the centrifugal pull that opens the boom), and the energy
+   * V(a0) - V(a) taken from the rotation goes into the mechanism. */
+  function spinState(S, a, ad) {
+    if (!S.HB) return null;
+    const T = tabAt(S.otab, a), w = solve3(T.IL, S.HB);
+    const Iw = [0, 1, 2].map((i) => T.dIL[i][0] * w[0] + T.dIL[i][1] * w[1] + T.dIL[i][2] * w[2]);
+    const wd = solve3(T.IL, Iw).map((x) => -x * ad);
+    const Q = 0.5 * (w[0] * Iw[0] + w[1] * Iw[1] + w[2] * Iw[2]);
+    const V = 0.5 * (S.HB[0] * w[0] + S.HB[1] * w[1] + S.HB[2] * w[2]);
+    const ws = [-T.g[0] * ad, -T.g[1] * ad, -T.g[2] * ad];          // body rate from the shape change (zero-momentum part)
+    return { w, wd, Q, V, rc: T.rc, Jc: T.Jc, ws };
   }
 
   // stop force on the slider (positive = pushes B away from A, i.e. resists deployment)
@@ -501,6 +740,9 @@
     const Fd = -p.damper_c * l * c * ad;
     const extB = -Fs + Fstop + Fd;
     let Q = extB * l * c;
+    const sp = spinState(S, a, ad);
+    if (sp) Q += sp.Q;
+    S._spin = sp;
     const g = S.g;
     if (g[1] !== 0 || g[0] !== 0) for (const b of S.bodies) { kin(b, a, p, o); Q += b.m * (g[0] * o.Ju + g[1] * o.Jv); }
     if (p.env === "ground_horizontal" && p.table_mu > 0) {
@@ -509,7 +751,7 @@
       S._table = qt;                        // resistive magnitude, applied with friction
     } else S._table = 0;
     S._harness = (p.harness_N || 0) * l * Math.abs(c);   // constant drag at pin B (harness, wiper): resistive, applied with friction
-    return { Q, extB, Fs, Fstop };
+    return { Q, extB, Fs, Fstop, Qspin: sp ? sp.Q : 0 };
   }
 
   function offloadQ(S, a) {
@@ -527,7 +769,7 @@
   }
 
   function frictionFrom(S, res, mu_pin, mu_slot) {
-    const p = S.p, r = p.pin_d / 2, tq = {};
+    const p = S.p, r = (p.cap_on && p.rot_at === "cap" ? p.cap_od : p.pin_d) / 2, tq = {};   // radius of the sliding surface
     const kpin = p.pin_fric_k > 0 ? p.pin_fric_k : 1;
     // bending term: the pin is loaded in single shear across the layer interface; the couple R (t+gap)/2 is reacted
     // by an extra contact pair over the hole length t, adding R (t+gap)/(2t) of normal force
@@ -673,10 +915,12 @@
     }
     const upd = (m, what, where) => { if (m < worst.margin) worst = { margin: m, what, where }; };
     upd(tauA / (maxPin / Apin + 1e-30) - 1, "pin shear", maxPinName);
-    // pin bending: single shear plane between the two layers, load centred in each link, arm (t + gap) / 2
-    const Mpin = maxPin * (p.link_t + p.layer_gap) / 2, sigPin = 32 * Mpin / (Math.PI * Math.pow(p.pin_d, 3));
+    // pin bending across the gap (pinBend: fixed-guided between caps, or single shear without caps)
+    const pb = pinBend(p, maxPin), sigPin = pb.sigma;
     upd(p.pin_sy / FS / (sigPin + 1e-30) - 1, "pin bending", maxPinName);
-    upd(brA / (maxPin / (d * T) + 1e-30) - 1, "hole bearing", maxPinName);
+    const brLen = p.cap_on ? Math.min(T, p.cap_len) : T;                 // the cap bears on the link over its engaged length
+    upd(brA / (maxPin / (d * brLen) + 1e-30) - 1, "hole bearing", maxPinName);
+    if (p.cap_on) upd(p.cap_sy / FS / (maxPin / (p.pin_d * p.cap_len) + 1e-30) - 1, "cap bearing (pin on cap)", maxPinName);
     upd(tauLink / (maxPin / Aso + 1e-30) - 1, "hole shear-out", maxPinName);
     let maxSig = 0, maxSigLink = "", maxComp = 0, maxCompLink = "";
     for (let k = 0; k < p.N; k++) for (const nm of ["_P" + k, "_M" + k]) {
@@ -694,7 +938,11 @@
     }
     upd(sA / (maxSig + 1e-30) - 1, "link stress", maxSigLink);
     upd(Pcr / FS / (maxComp + 1e-30) - 1, "link buckling", maxCompLink);
-    return { worst, maxPin, maxPinName, maxSig, maxComp, pinLoad, allow: { tau: tauA, Apin, br: brA, s: sA, Pcr: Pcr / FS, Znet, Anet, pinLoad: Math.min(tauA * Apin, brA * d * T, tauLink * Aso, p.pin_sy / FS * Math.PI * Math.pow(p.pin_d, 3) / 32 / Math.max((p.link_t + p.layer_gap) / 2, 1e-9)) } };
+    const brL = p.cap_on ? Math.min(T, p.cap_len) : T;
+    return { worst, maxPin, maxPinName, maxSig, maxComp, pinLoad, pinDefl: pb.delta, capClear: pb.clear,
+      allow: { tau: tauA, Apin, br: brA, s: sA, Pcr: Pcr / FS, Znet, Anet,
+        pinLoad: Math.min(tauA * Apin, brA * d * brL, tauLink * Aso, p.pin_sy / FS * Math.PI * Math.pow(p.pin_d, 3) / 32 / Math.max(pinSpan(p).arm, 1e-9),
+          p.cap_on ? p.cap_sy / FS * p.pin_d * p.cap_len : Infinity) } };
   }
 
   // ------------------------------------------------------------- energies and observables
@@ -726,17 +974,18 @@
     const gm = genMass(S.bodies, a, p, S);
     const meff = gm.M / Math.pow(l * c, 2), vB = Math.abs(l * c * ad);
     const Fs = springForce(l * s, p, Fscale);
+    const sp = spinState(S, a, 0), Fspin = sp ? -sp.Q / (l * c) : 0;      // centrifugal pull reflected to pin B
     const Fpeak = vB * Math.sqrt(p.stop_k * meff);
-    const Fstop = Fpeak + Math.max(Fs, 0);
+    const Fstop = Fpeak + Math.max(Fs + Fspin, 0);
     const extB = -Fs + Fstop;
-    let Q = extB * l * c; const o = {};
+    let Q = extB * l * c + (sp ? sp.Q : 0); const o = {};
     for (const b of S.bodies) { kin(b, a, p, o); Q += b.m * (S.g[0] * o.Ju + S.g[1] * o.Jv); }
     Q += offloadQ(S, a);
     const add = Q / gm.M;
     const res = sweep(S, a, 0, add, { tq: {}, slotB: 0, slotD: 0 }, extB, aBaseOrbit(S, a, 0, add));
     const st = strength(S, a, res);
     const vTop = Math.abs(p.N * l * s * ad);
-    return { Fpeak, Fstop, vB, vTop, meff, res, st, add, comp: Fpeak / p.stop_k };
+    return { Fpeak, Fstop, vB, vTop, meff, res, st, add, comp: Fpeak / p.stop_k, Fspin };
   }
 
   // ------------------------------------------------------------- integrator (Dormand-Prince 5(4))
@@ -767,6 +1016,7 @@
     let lastRec = -1e9, stuckFor = 0, settled = 0, minMargin = Infinity, minWhat = null, peakPin = 0, peakPinName = "", peakSig = 0, peakFstop = 0;
     let startOK = null, impactRes = null;
     const PE0 = gravityPE(S, a);
+    const sp0 = spinState(S, a, 0);
     let q = [1, 0, 0, 0];   // body attitude quaternion (orbit), scalar first
     let maxResid = 0;
     const rhs = (aa, aad) => { const r = accel(S, aa, aad, latched, Fscale); return r; };
@@ -887,7 +1137,11 @@
     const outcome = deployed ? (opts.tooSlowAt && latchT > opts.tooSlowAt ? "too_slow" : "deployed") : neverStarted ? "never_started" : tooSlow ? "too_slow" : (jammed ? "jammed" : "stalled");
     const ob = observe(S, a, ad);
     const att = quatToEulerDeg(q);
+    const sp1 = spinState(S, a, 0);
+    const spin = sp0 ? { w0: sp0.w.map((x) => x * 180 / Math.PI), w1: sp1.w.map((x) => x * 180 / Math.PI), released: sp0.V - sp1.V,
+      rate0: Math.hypot(...sp0.w) * 180 / Math.PI, rate1: Math.hypot(...sp1.w) * 180 / Math.PI } : null;
     return {
+      spin,
       p, H, deployed, neverStarted, stallDeg, tooSlow, outcome, maxPhi, jammed, stopDeg: a * 180 / Math.PI, latchT, latchSpeed, latchAdot, tEnd: t, steps, rejects,
       minMargin, minWhat, peakPin, peakPinName, peakSig, peakFstop, maxResid, impact: impactRes ? { comp: impactRes.comp, Fpeak: impactRes.Fpeak, Fstop: impactRes.Fstop, vB: impactRes.vB, meff: impactRes.meff, worst: impactRes.st.worst, maxPin: impactRes.st.maxPin, maxPinName: impactRes.st.maxPinName, pinLoad: impactRes.st.pinLoad } : null,
       attitudeDeg: att, finalL: ob.L, Wsp, Wfr, Wst, joints: S.joints,
@@ -1233,7 +1487,7 @@
     return { n, seed, deployed: dep / n, pass: ok / n, relDeploy95: reliabilityLB(n, dep), relPass95: reliabilityLB(n, ok), runs, vlim };
   }
 
-  const API = { DEFAULTS, MATERIALS, PIN_MATERIALS, JOINTS, params, finalize, linkPlate, pinMass, build, kin, jointPos, jointNames,
+  const API = { DEFAULTS, PRESETS, SOLAR_CELLS, spinState, shardLayout, solarEstimate, MATERIALS, PIN_MATERIALS, CAP_MATERIALS, JOINTS, capMass, pinSpan, pinBend, stowLength, stowInfo, kickForce, kickNeeded, params, finalize, linkPlate, pinMass, build, kin, jointPos, jointNames,
     genMass, genMassGround, orbitTerms, orbitTable, tabAt, springForce, makeModel, sweep, accel, strength, simulate, massReport, massTrack, eigSym3,
     deriveLatchLimit, impact, motorization, muForMotorization, muForPhi, lockMu, sizer, sizerPoint, sizerSummary, sizerGrid, sizerBrackets, stopKFor, monteCarlo, mcSample, reliabilityLB, runsNeeded, rng, derivedStopK, NASA_FS, toB, G0 };
   if (typeof module !== "undefined" && module.exports) module.exports = API;

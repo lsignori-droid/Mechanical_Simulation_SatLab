@@ -76,7 +76,9 @@ DEFAULTS: dict = {
                 # -c (w - w_LVLH); a placeholder for a real damper (hysteresis rods, fluid ring)
                 "damping_Nms": 1.0e-3,
                 # v0.6.2: rate damping about the boom as a multiple of the transverse damping (None = own inertia)
-                "kd_boom_axis_mult": None},
+                "kd_boom_axis_mult": None,
+                # v0.6.3: boom-axis damping used only once the boom is within near_tilt_deg of the target
+                "kd_boom_axis_mult_near": None, "near_tilt_deg": 15.0},
     # required_end: which end must point up for pointing compliance. auto = the controller's target
     # (boom_up -> tip zenith, boom_down -> tip nadir), or either end when there is no controller.
     "outcomes": {"theta_req_deg": 10.0, "p_req": 0.95, "eval_delay_orbits": 1.0, "required_end": "auto"},

@@ -340,3 +340,8 @@ Deployment Lab: PTFE pins held in caps (cap size and material are inputs), pin b
 (fixed-guided beam), closest stow angle and stowed length against the envelope, kickoff spring sizing, Solar tab.
 The "Assembly 1 (7 Nov 2026)" preset keeps the earlier configuration that the CAD checks and D1-D17 use.
 Verification N1-N9 (`verification/test_n_new_features.py`).
+
+30 Nov 2026: the prototype config now sets `control.kd_boom_axis_mult: 0.1`. Without it the spin about the boom
+peaks at 8.6 deg/s during capture and never dies out (0.67 deg/s after 7 orbits); with it the peak is 2.0 deg/s and
+it ends near 0.04 deg/s, at the cost of a slower capture (0.87 instead of 0.55 orbits after latching).
+`control.kd_boom_axis_mult_near` (damping only within `near_tilt_deg` of the target) was tested and is not used.

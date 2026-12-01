@@ -58,7 +58,7 @@ Study `studies/mission_detumble.py`.
 Deployment Lab: PTFE pins held in caps (cap size and material are inputs), pin bending across the gap between caps
 (fixed-guided beam), closest stow angle and stowed length against the envelope, kickoff spring sizing, Solar tab.
 The "Assembly 1 (7 Nov 2026)" preset keeps the earlier configuration that the CAD checks and D1-D17 use.
-Verification N1-N9 (`verification/test_n_new_features.py`).
+Verification N1-N10 (`verification/test_n_new_features.py`).
 """
     model.write_text(m)
 

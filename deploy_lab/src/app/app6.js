@@ -201,6 +201,15 @@ function readDesign() {
 function bindDesign() {
   $("#dApply").addEventListener("click", () => {
     const over = readDesign();
+    const POS = ["spring_F", "top_kg", "base_kg", "link_len", "link_w", "link_t", "pitch", "pin_d", "hole_d", "cap_od", "cap_len", "spring_D", "spring_len", "t_deploy_max", "FS", "stop_k"];
+    const NONNEG = ["mu_pin", "mu_pin_s", "mu_slot", "mu_slot_s", "mu_lo", "mu_hi", "layer_gap", "kick_F", "kick_stroke", "slider_kg", "spring_kg", "counterweight_kg", "table_mu", "spin_degps", "solar_fill", "stow_clear", "cap_protrude"];
+    const badK = Object.keys(over).find((k) => typeof over[k] === "number" && ((POS.includes(k) && !(over[k] > 0)) || (NONNEG.includes(k) && over[k] < 0)));
+    if (badK) { const el = $(`#designForm [data-key="${badK}"]`); const lab = el ? el.closest(".fld").querySelector("label").textContent : badK;
+      $("#dMsg").textContent = lab + " must be " + (POS.includes(badK) ? "above 0" : "0 or more") + ". Nothing was changed."; if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } return; }
+    if (typeof over.solar_fill === "number" && over.solar_fill > 1) { $("#dMsg").textContent = "Shard coverage can't be above 100%. Nothing was changed."; return; }
+    const sa = over.alpha_stow_deg !== undefined ? over.alpha_stow_deg : curParams().alpha_stow_deg;
+    if (!(sa > 0 && sa < 90)) { $("#dMsg").textContent = "The stowed angle must be below 90° (links flat). Nothing was changed."; return; }
+    if (["mu_pin", "mu_slot"].some((k) => typeof over[k] === "number" && over[k] > 1)) { $("#dMsg").textContent = "Friction μ above 1 is outside any dry pin joint. Nothing was changed."; return; }
     const keep = {}; for (const k in over) keep[k] = over[k];
     setU(keep);
     if (STATE.U.link_mat === "Custom") STATE.U.link_mat = "Custom";

@@ -1,5 +1,5 @@
 <header class="bar"><div class="bar-in wrap">
-  <div class="brand"><b>Pantograph Deployment Lab</b><span>20-stage scissor boom, prototype Assembly 1</span></div>
+  <div class="brand"><b>Pantograph Deployment Lab</b><span id="brandSub">scissor boom</span></div>
   <nav class="tabs" aria-label="Views">
     <a href="#deploy" data-view="deploy">Deploy</a>
     <a href="#spring" data-view="spring">Spring sizer</a>
@@ -16,26 +16,32 @@
 <main>
 <!-- ============================== DEPLOY -->
 <section class="view wrap" id="v-deploy" data-viewname="deploy">
+  <div class="banner narrow-only" id="bannerTop" role="status"></div>
   <div class="deploy">
     <div style="min-width:0">
       <div class="stage" id="stageDeploy">
         <div class="stage-host" id="glHost" style="position:absolute;inset:0"></div>
-        <div class="hud" id="hud">
-          <span>time</span><b id="hT">0.0 s</b>
-          <span>link angle</span><b id="hA">77.7°</b>
-          <span>extension</span><b id="hL">0 mm</b>
-          <span>top speed</span><b id="hV">0.0 cm/s</b>
-          <span>spring at B</span><b id="hF">0 mN</b>
-          <span>friction share</span><b id="hPhi">-</b>
+        <div class="hud" id="hud" aria-live="off">
+          <div class="hud-phase"><span class="ph" id="hPh">Stowed</span><span id="hT">0.0 s</span></div>
+          <div class="hud-bar" aria-hidden="true"><i id="hBar"></i></div>
+          <dl>
+            <dt>Extension</dt><dd id="hL">0 mm</dd>
+            <dt>Top speed</dt><dd id="hV">0.0 cm/s</dd>
+            <dt>Push / friction at B</dt><dd id="hF">-</dd>
+            <dt>Worst pin</dt><dd id="hPin">-</dd>
+            <dt id="hRotL">Body turned</dt><dd id="hRot">-</dd>
+            <dt>Link angle</dt><dd id="hA">77.7°</dd>
+          </dl>
         </div>
-        <div class="toggles" id="toggles">
+        <details class="toggles" id="toggles" open>
+          <summary>View</summary>
           <label><input type="checkbox" id="tgLabels" checked> Labels</label>
           <label><input type="checkbox" id="tgCM" checked> Centres of mass</label>
           <label><input type="checkbox" id="tgEll"> Inertia ellipsoid</label>
           <label><input type="checkbox" id="tgPins" checked> Pin load colours</label>
           <label><input type="checkbox" id="tgBus" checked> Spacecraft body</label>
           <label><input type="checkbox" id="tgFollow" checked> Auto camera</label>
-        </div>
+        </details>
         <div class="legend3d" id="legend3d"><span>pin load / allowable</span><span>0</span><span class="ramp"></span><span>1+</span></div>
         <div id="tags"></div>
       </div>
@@ -51,6 +57,8 @@
           <button data-speed="20">20×</button>
         </div>
       </div>
+      <div class="jumps" id="jumps" role="group" aria-label="Jump to a moment"></div>
+      <div class="charts" id="deployCharts"></div>
     </div>
     <aside class="rail">
       <div class="banner" id="banner"><b>Running the prototype</b><span class="muted">Simulating the full deployment...</span></div>
@@ -76,12 +84,12 @@
         <div class="row"><label for="qMu">Pin friction μ (kinetic)</label><input type="number" id="qMu" step="0.01" min="0"></div>
         <p class="muted" id="qMatNote" style="font-size:12px;margin:0 0 4px"></p>
         <div class="row"><label for="qTop">Top section mass (g)</label><input type="number" id="qTop" step="10" min="0"></div>
+        <p class="qmsg" id="qMsg" role="alert" hidden></p>
         <div class="actions"><a class="btn small" href="#design">All variables</a><a class="btn small" href="#spring">Find the right spring</a></div>
       </div>
-      <div class="panel"><ul class="verdicts" id="verdicts"></ul></div>
+      <div class="panel"><ul class="verdicts" id="verdicts"></ul><details class="more" id="verdictsMore"><summary id="verdictsMoreSum">More results</summary><ul class="verdicts" id="verdictsInfo"></ul></details></div>
     </aside>
   </div>
-  <div class="charts" id="deployCharts"></div>
 </section>
 
 <!-- ============================== SPRING SIZER -->
@@ -174,7 +182,7 @@
 <section class="view wrap" id="v-solar" data-viewname="solar" hidden>
   <div class="head">
     <h2>Solar shards on the boom</h2>
-    <p class="lede">Cells on the outward face of every link, both layers, so one side of the stack faces the Sun whenever the Sun is off the boom's plane. Boom only: the body's own panels are not counted. Orbit numbers here use an ideal attitude (boom to zenith, faces yawed from the flight direction) and ignore shading by the body and the top section. ggsim's solar study adds both, Earth albedo, and the simulated attitude: there the magnetorquers hold the boom vertical but not its yaw, so the yaw wanders and the result falls between the yaw curves (about 0.44 W at beta 30°, 0.71 W at 75°, prototype geometry). Holding yaw 0° below beta 35° and 90° above it would give the upper envelope.</p>
+    <p class="lede">Cells on the outward face of every link, both layers, so one side of the stack faces the Sun whenever the Sun is off the boom's plane. Boom only: the body's own panels are not counted. Orbit numbers here use an ideal attitude (boom to zenith, faces yawed from the flight direction) and ignore shading by the body and the top section. ggsim's solar study adds both, Earth albedo, and the simulated attitude: there the magnetorquers hold the boom vertical but not its yaw, so the yaw wanders and the result falls between the yaw curves (about 0.39 W at beta 30°, 0.90 W at 75°, prototype geometry with the 30 Nov controller). Holding yaw 0° below beta 35° and 90° above it would give the upper envelope.</p>
   </div>
   <div class="cols3" id="solarTop"></div>
   <div class="panel card" style="margin-top:14px"><h3>One link, outward face</h3><div id="solarLink"></div><p class="muted" id="solarLinkNote" style="font-size:12.5px"></p></div>

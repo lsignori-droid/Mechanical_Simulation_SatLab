@@ -14,7 +14,7 @@ function logTicks(lo, hi) {
   return out;
 }
 function makeChart(el, title, sub) {
-  el.innerHTML = `<h4>${title}</h4><div class="sub">${sub || ""}</div><canvas></canvas><div class="lg"></div><div class="tip" hidden></div>`;
+  el.innerHTML = `<h4>${title}</h4><div class="why" hidden></div><div class="sub">${sub || ""}</div><canvas></canvas><div class="lg"></div><div class="tip" hidden></div>`;
   const cv = el.querySelector("canvas"), tip = el.querySelector(".tip");
   el._cv = cv; el._tip = tip;
   cv.addEventListener("mousemove", (e) => hoverChart(el, e));
@@ -22,6 +22,13 @@ function makeChart(el, title, sub) {
   cv.addEventListener("click", (e) => { const s = el._spec; if (!s || !s.onPick || !el._geo) return; const x = el._geo.inv(e.offsetX); s.onPick(x); });
   new ResizeObserver(() => { if (el._spec) drawChart(el, el._spec); }).observe(cv);
   return el;
+}
+// answer line under a chart's question: st good / bad / warn / info, text says why, with the numbers
+function setWhy(el, st, text) {
+  const w = el.querySelector(".why"); if (!w) return;
+  const ans = { good: "Yes", bad: "No", warn: "Barely", info: "" }[st];
+  w.hidden = false; w.className = "why " + st;
+  w.innerHTML = `<span class="chip ${st}" aria-hidden="true">${{ good: "✓", bad: "!", warn: "!", info: "i" }[st]}</span><span>${ans ? `<b>${ans}.</b> ` : ""}${text}</span>`;
 }
 function setSub(el, html) { const s = el.querySelector(".sub"); if (s) s.innerHTML = html; }
 function drawChart(el, spec) {

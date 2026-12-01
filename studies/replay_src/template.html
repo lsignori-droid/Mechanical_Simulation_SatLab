@@ -5,7 +5,7 @@
 <style>
 /* Layout: a ground-station console. 3D view and telemetry side by side, a shared timeline with four strips below. */
 :root {
-  --bg: #eef1f4; --panel: #ffffff; --panel-2: #f5f7f9; --line: #d5dbe2; --ink: #17202b; --ink-2: #4a5666; --ink-3: #7c8796;
+  --bg: #eef1f4; --panel: #ffffff; --panel-2: #f5f7f9; --line: #d5dbe2; --ink: #17202b; --ink-2: #4a5666; --ink-3: #5f6b78;
   --accent: #1f6fd1;
   --sun: #d99a10; --field: #2f7fd6; --dipole: #d4452f; --zenith: #2e9e6a;
   --ph0: #e0663a; --ph1: #7a52c7; --ph2: #2a6fdb;
@@ -15,11 +15,11 @@
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0d1218; --panel: #151c25; --panel-2: #1a232e; --line: #2a3542; --ink: #e6ecf2; --ink-2: #a9b4c1; --ink-3: #75818f;
+  --bg: #0d1218; --panel: #151c25; --panel-2: #1a232e; --line: #2a3542; --ink: #e6ecf2; --ink-2: #a9b4c1; --ink-3: #8a96a4;
   --accent: #5ea2f0; --sun: #f2b84a; --field: #5ea2f0; --dipole: #f06a52; --zenith: #4cc38a;
   --ph0: #f08a5e; --ph1: #a688e8; --ph2: #5ea2f0; --sky-top: #0b1017; --sky-bot: #121a24; --earth: #24506d; color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #0d1218; --panel: #151c25; --panel-2: #1a232e; --line: #2a3542; --ink: #e6ecf2; --ink-2: #a9b4c1; --ink-3: #75818f;
+  --bg: #0d1218; --panel: #151c25; --panel-2: #1a232e; --line: #2a3542; --ink: #e6ecf2; --ink-2: #a9b4c1; --ink-3: #8a96a4;
   --accent: #5ea2f0; --sun: #f2b84a; --field: #5ea2f0; --dipole: #f06a52; --zenith: #4cc38a;
   --ph0: #f08a5e; --ph1: #a688e8; --ph2: #5ea2f0; --sky-top: #0b1017; --sky-bot: #121a24; --earth: #24506d; color-scheme: dark }
 * { box-sizing: border-box }
@@ -50,12 +50,27 @@ dd { margin: 0; text-align: right; font: 13px var(--f-mono); font-variant-numeri
 .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 .ctl label { font-size: 13px; color: var(--ink-2); display: flex; gap: 6px; align-items: center }
 .strips { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 12px; min-width: 0 }
-.strips canvas { display: block; width: 100%; height: 300px; cursor: crosshair; touch-action: none }
+.strips canvas { display: block; width: 100%; height: 340px; cursor: crosshair; touch-action: none }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px }
 .notes section { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0 }
 .notes h2 { font: 600 15px var(--f-head); margin: 0 0 4px; letter-spacing: .02em }
 .notes p { margin: 0; color: var(--ink-2); font-size: 13px }
 .kbd { font: 12px var(--f-mono); color: var(--ink-3) }
+.answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ans { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; min-width: 0 }
+.ans h2 { font: 600 14px var(--f-head); margin: 0; display: flex; gap: 8px; align-items: center }
+.ans p { margin: 0; font-size: 13px; color: var(--ink-2) }
+.ans b { color: var(--ink) }
+.chip { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 11px/1 var(--f-mono); color: #fff; flex: none }
+.chip.good { background: var(--zenith) } .chip.bad { background: var(--dipole) } .chip.warn { background: var(--sun) } .chip.info { background: var(--ink-3) }
+.next { font-size: 12.5px; color: var(--ink-2) }
+.jumps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-3); margin-top: 8px }
+.jumps button { font: 12px var(--f-mono); padding: 3px 9px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); color: var(--ink); cursor: pointer }
+@media (max-width: 860px), (pointer: coarse) {
+  .jumps button, .cases button, .ctl button, .ctl select, .reset { min-height: 44px; }
+  .jumps button { padding: 6px 12px; }
+}
+.reset { position: absolute; right: 10px; bottom: 10px; font: 12px var(--f-body); border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 4px 9px; cursor: pointer }
 </style>
 
 <div class="wrap">
@@ -70,6 +85,7 @@ dd { margin: 0; text-align: right; font: 13px var(--f-mono); font-variant-numeri
   <div class="main">
     <div class="view" id="view">
       <div class="frame-note" id="fnote">orbit frame<br>drag to turn the camera</div>
+      <button class="reset" id="resetCam" type="button">Reset view</button>
       <div class="legend">
         <span><i style="background:var(--sun)"></i>Sun</span>
         <span><i style="background:var(--field)"></i>magnetic field</span>
@@ -80,9 +96,11 @@ dd { margin: 0; text-align: right; font: 13px var(--f-mono); font-variant-numeri
     <aside class="tele" aria-live="off">
       <div class="clock" id="clock">0:00:00<small>orbit 0.00</small></div>
       <div><span class="pill" id="phase">detumble</span></div>
+      <div class="next" id="r_next"></div>
       <div class="eyebrow">Attitude</div>
       <dl>
         <dt>Body rate</dt><dd id="r_rate">-</dd>
+        <dt>Across / about the boom</dt><dd id="r_rate2">-</dd>
         <dt>Boom from zenith</dt><dd id="r_tilt">-</dd>
         <dt>Link angle</dt><dd id="r_alpha">-</dd>
       </dl>
@@ -108,8 +126,11 @@ dd { margin: 0; text-align: right; font: 13px var(--f-mono); font-variant-numeri
     </aside>
   </div>
 
+  <div class="answers" id="answers"></div>
+
   <div class="strips">
     <canvas id="strip" tabindex="0" aria-label="Time history: body rate, boom tilt, dipole, solar power. Click to jump."></canvas>
+    <div class="jumps" id="jumps" role="group" aria-label="Jump to a moment"></div>
   </div>
 
   <div class="notes" id="notes"></div>
@@ -227,6 +248,11 @@ function update(t) {
   $("#clock").innerHTML = `${fmtT(t)}<small>orbit ${f(t / P, 2)}</small>`;
   const pill = $("#phase"); pill.textContent = ph; pill.style.background = css("--ph" + A[c.phase]);
   $("#r_rate").textContent = f(lerp(c.rate_degps), lerp(c.rate_degps) < 1 ? 3 : 2) + " °/s";
+  if (c.wx_degps !== undefined) $("#r_rate2").textContent = f(Math.hypot(lerp(c.wx_degps), lerp(c.wy_degps)), 2) + " / " + f(Math.abs(lerp(c.wz_degps)), 2) + " °/s";
+  const st = DATA[C].settings, d = DATA[C];
+  $("#r_next").textContent = ph === "detumble" ? (d.t_deploy_s !== null && t < d.t_deploy_s ? `Waiting for the rate to stay under ${st.deploy_rate_degps} °/s for ${f(st.trigger_hold_s / 60, 0)} min, then the boom opens.` : "")
+    : ph === "deploy" ? `Boom opening over ${f(st.deploy_duration_s, 0)} s.`
+    : d.t_capture_s !== null && t < d.t_capture_s ? `Pulling the boom to zenith: needs under ${st.capture_tilt_deg}° for ${st.capture_hold_orbits} orbit.` : `Captured: the boom stays within ${st.capture_tilt_deg}° of zenith.`;
   $("#r_tilt").textContent = f(lerp(c.tilt_deg), 1) + "°";
   $("#r_alpha").textContent = f(lerp(c.alpha_deg), 1) + "° (" + (A[c.alpha_deg] > 70 ? "stowed" : A[c.alpha_deg] < 10.5 ? "latched" : "opening") + ")";
   $("#r_B").textContent = f(A[c.B_uT], 1) + " µT";
@@ -241,16 +267,18 @@ function update(t) {
 const strip = $("#strip");
 let base = null, stripBox = null;
 const ROWS = [
-  { key: "rate_degps", label: "body rate °/s", log: true, min: 0.05, max: 20, color: "--ink" },
-  { key: "tilt_deg", label: "boom from zenith °  (line: 10°)", min: 0, max: 180, ticks: [0, 90, 180], color: "--zenith" },
-  { key: "m", label: "dipole A·m²", min: 0, max: null, color: "--dipole" },
-  { key: "power_W", label: "boom solar W", min: 0, max: null, color: "--sun" },
+  { key: "rate_degps", label: "body rate °/s: across the boom (dark), about the boom (purple); line = deploy threshold", short: "rate °/s: across / about boom", log: true, min: 0.02, max: 20, color: "--ink" },
+  { key: "tilt_deg", label: "boom from zenith °; line = 10° capture limit", short: "boom from zenith °", min: 0, max: 180, ticks: [0, 90, 180], color: "--zenith" },
+  { key: "m", label: "largest magnetorquer axis, A·m²; line = its limit", short: "dipole A·m²", min: 0, max: null, color: "--dipole" },
+  { key: "power_W", label: "boom solar W; grey = Earth's shadow", short: "solar W (grey: shadow)", min: 0, max: null, color: "--sun" },
 ];
+const rowVals = (r, fr) => r.key === "m" ? Math.max(Math.abs(fr[COL.mx]), Math.abs(fr[COL.my]), Math.abs(fr[COL.mz]))
+  : r.key === "rate_degps" && COL.wx_degps !== undefined ? Math.hypot(fr[COL.wx_degps], fr[COL.wy_degps]) : fr[COL[r.key]];
 function drawStrips() {
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = strip.clientWidth, H = strip.clientHeight;
   strip.width = W * dpr; strip.height = H * dpr;
   const g = strip.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const padL = 40, padR = 8, padB = 22, gapR = 6, rh = (H - padB - gapR * 3) / 4;
+  const padL = 44, padR = 8, padB = 22, gapR = 6, rh = (H - padB - gapR * 3) / 4;
   const T0 = F[0][0], T1 = F[F.length - 1][0], P = DATA[C].period_s, c = COL;
   const X = (t) => padL + (t - T0) / (T1 - T0) * (W - padL - padR);
   stripBox = { padL, padR, W, H, T0, T1, X, rh, gapR, padB };
@@ -262,26 +290,43 @@ function drawStrips() {
     g.fillRect(X(F[s][0]), 0, X(F[Math.min(i, F.length - 1)][0]) - X(F[s][0]), H - padB); g.globalAlpha = 1; s = i;
   }
   ROWS.forEach((r, k) => {
-    const y0 = k * (rh + gapR), vals = F.map((fr) => r.key === "m" ? Math.hypot(fr[c.mx], fr[c.my], fr[c.mz]) : fr[c[r.key]]);
+    const y0 = k * (rh + gapR), vals = F.map((fr) => rowVals(r, fr));
     let mx = r.max ?? Math.max(1e-6, ...vals) * 1.08;
     if (r.key === "m") mx = Math.max(mx, DATA[C].m_max * 1.0);
     const Y = r.log ? (v) => y0 + rh - (Math.log10(Math.max(r.min, v)) - Math.log10(r.min)) / (Math.log10(r.max) - Math.log10(r.min)) * rh
                     : (v) => y0 + rh - (v - r.min) / (mx - r.min) * rh;
     g.strokeStyle = css("--line"); g.lineWidth = 1; g.strokeRect(padL + 0.5, y0 + 0.5, W - padL - padR - 1, rh - 1);
     const ticks = r.log ? [0.1, 1, 10] : (r.ticks || [0, mx / 1.08 / 2, mx / 1.08]);
-    g.fillStyle = css("--ink-3");
-    for (const v of ticks) { const yy = Y(v); g.fillText(v >= 10 ? f(v, 0) : v >= 1 ? f(v, 1) : f(v, 2), padL - 6, Math.min(y0 + rh - 2, Math.max(y0 + 10, yy + 4)));
+    g.fillStyle = css("--ink-3"); g.textAlign = "right"; g.font = `11px ${css("--f-mono")}`;
+    for (const v of ticks) { const yy = Y(v); g.fillText(v >= 10 ? f(v, 0) : v >= 1 ? f(v, 1) : f(v, 2), padL - 4, Math.min(y0 + rh - 2, Math.max(y0 + 10, yy + 4)));
       g.strokeStyle = css("--line"); g.setLineDash([2, 3]); g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke(); g.setLineDash([]); }
-    if (r.key === "tilt_deg") { g.strokeStyle = css("--zenith"); g.globalAlpha = .6; g.beginPath(); g.moveTo(padL, Y(10)); g.lineTo(W - padR, Y(10)); g.stroke(); g.globalAlpha = 1; }
+    const hline = (y, col) => { g.strokeStyle = css(col); g.globalAlpha = .7; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(padL, Y(y)); g.lineTo(W - padR, Y(y)); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
+    if (r.key === "tilt_deg") hline(DATA[C].settings.capture_tilt_deg || 10, "--zenith");
+    if (r.key === "rate_degps") hline(DATA[C].settings.deploy_rate_degps, "--ph1");
+    if (r.key === "m") hline(DATA[C].m_max, "--dipole");
+    if (r.key === "power_W") { g.fillStyle = css("--ink-3"); g.globalAlpha = .16; let s0 = -1;
+      for (let i = 0; i <= F.length; i++) { const dk = i < F.length && F[i][c.dark] === 1; if (dk && s0 < 0) s0 = i; if (!dk && s0 >= 0) { g.fillRect(X(F[s0][0]), y0, X(F[Math.min(i, F.length - 1)][0]) - X(F[s0][0]), rh); s0 = -1; } }
+      g.globalAlpha = 1; }
+    if (r.key === "rate_degps" && COL.wz_degps !== undefined) { g.strokeStyle = css("--ph1"); g.lineWidth = 1.1; g.beginPath();
+      const st2 = Math.max(1, Math.floor(F.length / ((W - padL) * 2)));
+      for (let i = 0; i < F.length; i += st2) { const xx = X(F[i][0]), yy = Y(Math.abs(F[i][c.wz_degps])); i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
+      g.stroke(); }
     g.strokeStyle = css(r.color); g.lineWidth = 1.1; g.beginPath();
     const step = Math.max(1, Math.floor(F.length / ((W - padL) * 2)));
     for (let i = 0; i < F.length; i += step) { const xx = X(F[i][0]), yy = Y(vals[i]); i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); }
     g.stroke();
-    g.font = `500 11px ${css("--f-body")}`; const tw = g.measureText(r.label).width;
+    g.font = `500 11px ${css("--f-body")}`; const lab = W < 640 ? r.short : r.label, tw = g.measureText(lab).width;
     g.fillStyle = css("--panel"); g.globalAlpha = 0.85; g.fillRect(padL + 4, y0 + 3, tw + 8, 15); g.globalAlpha = 1;
-    g.fillStyle = css("--ink-2"); g.textAlign = "left"; g.fillText(r.label, padL + 8, y0 + 14);
+    g.fillStyle = css("--ink-2"); g.textAlign = "left"; g.fillText(lab, padL + 8, y0 + 14);
     g.font = `11px ${css("--f-mono")}`; g.textAlign = "right";
   });
+  // events
+  const ev = [["opens", DATA[C].t_deploy_s], ["latched", DATA[C].t_deployed_s], ["captured", DATA[C].t_capture_s]].filter((e) => e[1] !== null && e[1] !== undefined);
+  for (const [kk, [lab, te]] of ev.entries()) { const xx = X(te); g.strokeStyle = css("--ink-2"); g.globalAlpha = .55; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, H - padB); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    g.font = `600 10.5px ${css("--f-body")}`; const ew = g.measureText(lab).width, ey = 4 * (rh + gapR) - gapR - 6 - 14 * kk;
+    g.fillStyle = css("--panel"); g.globalAlpha = .85; g.fillRect(xx + 2, ey - 10, ew + 4, 13); g.globalAlpha = 1;
+    g.fillStyle = css("--ink-2"); g.textAlign = "left"; g.fillText(lab, xx + 4, ey); }
+  g.font = `11px ${css("--f-mono")}`;
   g.fillStyle = css("--ink-3"); g.textAlign = "center";
   const span = (T1 - T0) / P, stepO = (W < 600 || span > 6) ? 1 : 0.5;
   for (let o = 0; o <= span + 1e-9; o += stepO) g.fillText(String(o), X(T0 + o * P), H - 6);
@@ -308,7 +353,13 @@ function load(name) {
   buildCraft(d.geom); simT = F[0][0]; drawStrips(); update(simT);
   document.querySelectorAll("#cases button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.case === name)));
   $("#notes").innerHTML = (NOTES[name] || []).map(([h, p]) => `<section><h2>${h}</h2><p>${p}</p></section>`).join("");
+  const A = d.answers || [];
+  $("#answers").innerHTML = A.map(([st, q, txt]) => `<div class="ans"><h2><span class="chip ${st}" aria-hidden="true">${{ good: "✓", bad: "!", warn: "!", info: "i" }[st]}</span>${q}</h2><p>${txt}</p></div>`).join("");
+  const J = [["Release", F[0][0]], ["Boom opens", d.t_deploy_s], ["Latched", d.t_deployed_s], ["Captured", d.t_capture_s], ["End", F[F.length - 1][0]]].filter((x) => x[1] !== null && x[1] !== undefined);
+  $("#jumps").innerHTML = "<span>Jump to</span>" + J.map(([l, t]) => `<button type="button" data-t="${t}">${l}</button>`).join("");
 }
+$("#jumps").addEventListener("click", (e) => { const b = e.target.closest("button[data-t]"); if (!b) return; simT = +b.dataset.t; playing = false; $("#play").textContent = "Play"; update(simT); });
+$("#resetCam").addEventListener("click", () => { cam.position.set(2.2, 1.4, 2.6); orbit.target.set(0, 0.45, 0); orbit.update(); });
 $("#cases").innerHTML = Object.keys(DATA).map((k) => `<button type="button" data-case="${k}">${DATA[k].label}</button>`).join("");
 $("#cases").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) load(b.dataset.case); });
 $("#play").addEventListener("click", () => { playing = !playing; $("#play").textContent = playing ? "Pause" : "Play"; });

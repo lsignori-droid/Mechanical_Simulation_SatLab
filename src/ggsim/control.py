@@ -34,6 +34,14 @@ class MagnetorquerPD:
         sm = ccfg.get("kd_boom_axis_mult")
         if sm is not None:
             self.Kd[2, 2] = float(sm) * 0.5 * (self.Kd[0, 0] + self.Kd[1, 1])
+        # v0.6.3: the same, but only once the boom is within near_tilt_deg of its target, so capture keeps the fast
+        # pull-up and the spin about the boom is damped afterwards (it otherwise never dies out)
+        self.Kd_near = None
+        sn = ccfg.get("kd_boom_axis_mult_near")
+        if sn is not None:
+            self.Kd_near = self.Kd.copy()
+            self.Kd_near[2, 2] = float(sn) * 0.5 * (self.Kd[0, 0] + self.Kd[1, 1])
+        self.near = np.radians(float(ccfg.get("near_tilt_deg", 15.0)))
         flip = F.rot(0, np.pi) if ccfg["target"] == "boom_up" else np.eye(3)
         self.C_TL = F.rot(2, np.radians(ccfg["target_yaw_deg"])) @ flip   # yaw about the boom
         self.n = n
@@ -55,7 +63,12 @@ class MagnetorquerPD:
             C_BT = C_BL @ self.C_TL.T
             q = F.dcm_to_q(C_BT.T)              # rotation from T to B, scalar first, q0 >= 0
             e = 2.0 * q[1:]                     # small-angle error vector (rad) in B
-        tau = -self.Kp @ e - self.Kd @ w_rel
+        Kd = self.Kd
+        if self.Kd_near is not None:
+            dz = C_BL @ np.array([0.0, 0.0, -1.0 if self.up else 1.0])
+            if np.arccos(np.clip(dz[2], -1.0, 1.0)) < self.near:
+                Kd = self.Kd_near
+        tau = -self.Kp @ e - Kd @ w_rel
         b2 = B_B @ B_B
         if b2 <= 0:
             return np.zeros(3)

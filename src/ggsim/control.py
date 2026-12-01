@@ -32,6 +32,7 @@ class MagnetorquerPD:
         # inertia. The magnetorquers cannot make pure transverse torque (only torque normal to B), so the leftover
         # z torque spins the craft about the boom (seen up to 8 deg/s after deployment); None keeps the old gain.
         sm = ccfg.get("kd_boom_axis_mult")
+        self.damp_z = sm is not None   # boom_axis law: damp the spin about the boom (v0.6.3), no stiffness about it
         if sm is not None:
             self.Kd[2, 2] = float(sm) * 0.5 * (self.Kd[0, 0] + self.Kd[1, 1])
         # v0.6.3: the same, but only once the boom is within near_tilt_deg of its target, so capture keeps the fast
@@ -58,7 +59,8 @@ class MagnetorquerPD:
             ax = F.cross3(zb, d)
             s_, c_ = np.linalg.norm(ax), zb @ d
             e = -(ax / s_) * np.arctan2(s_, c_) if s_ > 1e-12 else np.zeros(3)
-            w_rel = w_rel - np.array([0.0, 0.0, w_rel[2]])
+            if not self.damp_z:   # without kd_boom_axis_mult the spin about the boom is left alone, as before
+                w_rel = w_rel - np.array([0.0, 0.0, w_rel[2]])
         else:
             C_BT = C_BL @ self.C_TL.T
             q = F.dcm_to_q(C_BT.T)              # rotation from T to B, scalar first, q0 >= 0

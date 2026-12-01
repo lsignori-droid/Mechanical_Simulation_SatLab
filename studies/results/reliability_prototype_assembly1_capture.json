@@ -3,14 +3,14 @@
   "config": "config/prototype_assembly1.yaml",
   "runs": 59,
   "errors": 0,
-  "compliant": 59,
+  "compliant": 58,
   "captured": 59,
   "runs_with_inversion": 0,
-  "reliability_95_compliant": 0.9504923901117731,
+  "reliability_95_compliant": 0.9221020784811818,
   "reliability_95_captured": 0.9504923901117731,
   "runs_needed_99": 299,
-  "tilt_rms_deg_median": 2.213787434726992,
-  "tilt_rms_deg_p95": 2.415654158097134,
+  "tilt_rms_deg_median": 2.1832780326215575,
+  "tilt_rms_deg_p95": 2.193706961503556,
   "options": {
    "dipole": null,
    "space_weather": "mid",
@@ -18,7 +18,9 @@
    "orbits": 8,
    "set": []
   },
-  "minutes": 9.666597811381022
+  "minutes": 1.1534980535507202,
+  "resumed_runs": 0,
+  "study_key": "31c8ac4dd27ca228"
  },
  "runs": [
   {
@@ -27,8 +29,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2053673850091937,
-   "tilt_max_deg": 4.680786340489123,
+   "tilt_rms_deg": 2.1812406887848326,
+   "tilt_max_deg": 3.8249882063269096,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -44,12 +46,12 @@
     "rates_rel_lvlh_degps": [
      0.08972988942744878,
      -0.03763370959790291,
-     -0.015334710205484867
+     -0.01533471020548487
     ]
    },
-   "seconds": 25.773849725723267,
-   "git": null,
-   "git_dirty": false
+   "seconds": 12.354943037033081,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 2,
@@ -57,8 +59,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.201133642910709,
-   "tilt_max_deg": 4.513693607692772,
+   "tilt_rms_deg": 2.1906960484444973,
+   "tilt_max_deg": 3.8228628334472146,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -77,9 +79,9 @@
      0.045712105362358924
     ]
    },
-   "seconds": 22.243998527526855,
-   "git": null,
-   "git_dirty": false
+   "seconds": 12.018600940704346,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 3,
@@ -87,8 +89,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.1219956228753176,
-   "tilt_max_deg": 4.662342201224062,
+   "tilt_rms_deg": 2.1860171508456747,
+   "tilt_max_deg": 3.823340834412573,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -102,14 +104,14 @@
      204.10195721651175
     ],
     "rates_rel_lvlh_degps": [
-     0.016432407212873562,
+     0.01643240721287356,
      -0.08117427155192017,
-     -0.013374611952705243
+     -0.013374611952705241
     ]
    },
-   "seconds": 22.243139028549194,
-   "git": null,
-   "git_dirty": false
+   "seconds": 12.400123834609985,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 4,
@@ -117,8 +119,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.4104091719692398,
-   "tilt_max_deg": 4.723345334995512,
+   "tilt_rms_deg": 2.181955073206365,
+   "tilt_max_deg": 3.8299337326917744,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -128,8 +130,8 @@
    "initial": {
     "euler321_deg": [
      339.50019800605236,
-     0.906204225148926,
-     218.09949645661635
+     0.9062042251489277,
+     218.09949645661632
     ],
     "rates_rel_lvlh_degps": [
      -0.08383279522087957,
@@ -137,9 +139,9 @@
      -0.024702683124545488
     ]
    },
-   "seconds": 21.82992720603943,
-   "git": null,
-   "git_dirty": false
+   "seconds": 12.847193956375122,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 5,
@@ -147,8 +149,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.295582702234494,
-   "tilt_max_deg": 4.63589437890558,
+   "tilt_rms_deg": 2.1857485537651637,
+   "tilt_max_deg": 3.824012951413452,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -159,7 +161,7 @@
     "euler321_deg": [
      289.8010525483369,
      24.6352631789195,
-     181.22604488337134
+     181.22604488337137
     ],
     "rates_rel_lvlh_degps": [
      -0.04283972398237168,
@@ -167,9 +169,9 @@
      -0.023326223842896357
     ]
    },
-   "seconds": 17.872933626174927,
-   "git": null,
-   "git_dirty": false
+   "seconds": 12.409847021102905,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 6,
@@ -177,8 +179,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.4068495732882336,
-   "tilt_max_deg": 4.620322505768436,
+   "tilt_rms_deg": 2.184374480337454,
+   "tilt_max_deg": 3.8240524571386536,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -194,12 +196,12 @@
     "rates_rel_lvlh_degps": [
      -0.025100646882423527,
      0.09748899803729333,
-     0.0265512545214292
+     0.026551254521429216
     ]
    },
-   "seconds": 18.144811153411865,
-   "git": null,
-   "git_dirty": false
+   "seconds": 12.143862962722778,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 7,
@@ -207,8 +209,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2448022724488075,
-   "tilt_max_deg": 4.532496122621311,
+   "tilt_rms_deg": 2.1839897884544324,
+   "tilt_max_deg": 3.8241827907314816,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -227,9 +229,9 @@
      0.07471068907925238
     ]
    },
-   "seconds": 20.32567071914673,
-   "git": null,
-   "git_dirty": false
+   "seconds": 11.624189138412476,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 8,
@@ -237,8 +239,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.001457721181537,
-   "tilt_max_deg": 4.275994838485767,
+   "tilt_rms_deg": 2.184327244652593,
+   "tilt_max_deg": 3.824071549004096,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -257,9 +259,9 @@
      -0.021783038692161208
     ]
    },
-   "seconds": 17.994486331939697,
-   "git": null,
-   "git_dirty": false
+   "seconds": 12.46418309211731,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 9,
@@ -267,8 +269,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.169046287004677,
-   "tilt_max_deg": 4.512997087892279,
+   "tilt_rms_deg": 2.179590069625535,
+   "tilt_max_deg": 3.8203659551959523,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -282,14 +284,14 @@
      188.25185200412494
     ],
     "rates_rel_lvlh_degps": [
-     0.05550681658403575,
-     0.04321492592071305,
-     0.08307602409810153
+     0.05550681658403576,
+     0.043214925920713056,
+     0.08307602409810151
     ]
    },
-   "seconds": 17.948920965194702,
-   "git": null,
-   "git_dirty": false
+   "seconds": 12.875860929489136,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 10,
@@ -297,8 +299,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.127955315336369,
-   "tilt_max_deg": 4.530637806078285,
+   "tilt_rms_deg": 2.1810316364581794,
+   "tilt_max_deg": 3.8251778453699647,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -313,13 +315,13 @@
     ],
     "rates_rel_lvlh_degps": [
      -0.07014357538359595,
-     0.0025609232873129717,
+     0.0025609232873129665,
      -0.07281607919589868
     ]
    },
-   "seconds": 20.1213161945343,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.957894086837769,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 11,
@@ -327,8 +329,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.267631385692217,
-   "tilt_max_deg": 4.62697335315142,
+   "tilt_rms_deg": 2.184380909945103,
+   "tilt_max_deg": 3.8242230339538303,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -338,18 +340,18 @@
    "initial": {
     "euler321_deg": [
      46.285272996911864,
-     -0.05777100479080133,
+     -0.057771004790803104,
      188.1198686098686
     ],
     "rates_rel_lvlh_degps": [
      -0.0942621983256111,
-     -0.07041478308450883,
-     0.08564220459207392
+     -0.07041478308450881,
+     0.0856422045920739
     ]
    },
-   "seconds": 19.195937395095825,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.12769365310669,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 12,
@@ -357,8 +359,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.4751651340905565,
-   "tilt_max_deg": 4.843751104688949,
+   "tilt_rms_deg": 2.181641666816363,
+   "tilt_max_deg": 3.8248415965683793,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -373,13 +375,13 @@
     ],
     "rates_rel_lvlh_degps": [
      -0.06414171791637849,
-     -0.030022151880808506,
+     -0.030022151880808503,
      -0.05389175068201882
     ]
    },
-   "seconds": 16.783809900283813,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.258501291275024,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 13,
@@ -387,8 +389,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.248903457529148,
-   "tilt_max_deg": 4.579626425912661,
+   "tilt_rms_deg": 2.1840528553899214,
+   "tilt_max_deg": 3.8241003157019127,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -398,7 +400,7 @@
    "initial": {
     "euler321_deg": [
      311.32713132597115,
-     28.424201194564716,
+     28.42420119456472,
      204.88187190274738
     ],
     "rates_rel_lvlh_degps": [
@@ -407,9 +409,9 @@
      0.08929315608921268
     ]
    },
-   "seconds": 16.805612802505493,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.109003782272339,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 14,
@@ -417,8 +419,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.126698633176606,
-   "tilt_max_deg": 4.501974858830252,
+   "tilt_rms_deg": 2.187123448368333,
+   "tilt_max_deg": 3.820644214339281,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -428,18 +430,18 @@
    "initial": {
     "euler321_deg": [
      299.1539948000801,
-     -11.124266653259475,
+     -11.124266653259474,
      196.2191444465644
     ],
     "rates_rel_lvlh_degps": [
-     0.07202375733051888,
-     0.028263496157632934,
-     0.009672641762662776
+     0.0720237573305189,
+     0.02826349615763293,
+     0.009672641762662783
     ]
    },
-   "seconds": 17.65637516975403,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.358165979385376,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 15,
@@ -447,8 +449,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.0427529544628253,
-   "tilt_max_deg": 4.303270885067773,
+   "tilt_rms_deg": 2.184336783992522,
+   "tilt_max_deg": 3.823892252592571,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -458,18 +460,18 @@
    "initial": {
     "euler321_deg": [
      249.38761246745486,
-     25.265368906884603,
+     25.2653689068846,
      167.55254062342854
     ],
     "rates_rel_lvlh_degps": [
      -0.09103236486191624,
-     0.014319451406746203,
+     0.014319451406746198,
      -0.0707509146552805
     ]
    },
-   "seconds": 17.314476251602173,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.142051935195923,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 16,
@@ -477,8 +479,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.4390689622250328,
-   "tilt_max_deg": 4.557761915395351,
+   "tilt_rms_deg": 2.183563632003631,
+   "tilt_max_deg": 3.82428040622725,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -488,7 +490,7 @@
    "initial": {
     "euler321_deg": [
      204.09006199657142,
-     -5.540468360785155,
+     -5.5404683607851535,
      147.52590603692198
     ],
     "rates_rel_lvlh_degps": [
@@ -497,9 +499,9 @@
      -0.09566899936345791
     ]
    },
-   "seconds": 18.070616245269775,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.821391105651855,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 17,
@@ -507,8 +509,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2182648658098665,
-   "tilt_max_deg": 4.513129023837924,
+   "tilt_rms_deg": 2.1819391975296827,
+   "tilt_max_deg": 3.8248626731947803,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -522,14 +524,14 @@
      184.61956378925538
     ],
     "rates_rel_lvlh_degps": [
-     -0.026384011667145754,
+     -0.026384011667145747,
      -0.057011607287646315,
-     -0.022835192482160302
+     -0.022835192482160305
     ]
    },
-   "seconds": 18.664348602294922,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.296740770339966,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 18,
@@ -537,8 +539,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2203876788817816,
-   "tilt_max_deg": 4.610998209863408,
+   "tilt_rms_deg": 2.1905895337037906,
+   "tilt_max_deg": 3.821638809955668,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -553,13 +555,13 @@
     ],
     "rates_rel_lvlh_degps": [
      -0.08345501640037674,
-     0.09395426385857195,
+     0.09395426385857196,
      0.012785349073590413
     ]
    },
-   "seconds": 21.514005661010742,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.127182960510254,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 19,
@@ -567,8 +569,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.1392142432399153,
-   "tilt_max_deg": 4.439577205004776,
+   "tilt_rms_deg": 2.3140542219950957,
+   "tilt_max_deg": 5.501803344265614,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -584,12 +586,12 @@
     "rates_rel_lvlh_degps": [
      -0.08799027917549468,
      -0.03789130833737762,
-     0.043637051574415386
+     0.0436370515744154
     ]
    },
-   "seconds": 20.169572114944458,
-   "git": null,
-   "git_dirty": false
+   "seconds": 12.790634870529175,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 20,
@@ -597,8 +599,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.237125015852949,
-   "tilt_max_deg": 4.556189714250556,
+   "tilt_rms_deg": 2.1817481477192953,
+   "tilt_max_deg": 3.825294602996676,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -608,18 +610,18 @@
    "initial": {
     "euler321_deg": [
      100.82734654685736,
-     -3.10826321576463,
+     -3.1082632157646284,
      149.73757540611535
     ],
     "rates_rel_lvlh_degps": [
-     0.004521670343786505,
+     0.0045216703437864995,
      -0.01816631824515902,
      -0.08567209055906702
     ]
    },
-   "seconds": 20.983913898468018,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.007045269012451,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 21,
@@ -627,8 +629,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2754718800331553,
-   "tilt_max_deg": 4.506730117142773,
+   "tilt_rms_deg": 2.1826976340720043,
+   "tilt_max_deg": 3.824737288288366,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -638,18 +640,18 @@
    "initial": {
     "euler321_deg": [
      281.20233197428956,
-     8.467762365677444,
+     8.467762365677443,
      196.78409523267402
     ],
     "rates_rel_lvlh_degps": [
      -0.08218042541555821,
      0.026142883174780862,
-     0.09616214044489055
+     0.09616214044489056
     ]
    },
-   "seconds": 18.316876649856567,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.829067945480347,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 22,
@@ -657,8 +659,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.5176414627456443,
-   "tilt_max_deg": 4.650432562554626,
+   "tilt_rms_deg": 2.1827995988835287,
+   "tilt_max_deg": 3.8246644451328455,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -672,14 +674,14 @@
      147.0846698609023
     ],
     "rates_rel_lvlh_degps": [
-     0.030638337520183995,
-     -0.008132591051210641,
-     0.09753512377604032
+     0.03063833752018399,
+     -0.008132591051210647,
+     0.09753512377604033
     ]
    },
-   "seconds": 18.05872869491577,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.902728796005249,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 23,
@@ -687,8 +689,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2585028342067224,
-   "tilt_max_deg": 4.635646202495025,
+   "tilt_rms_deg": 2.185407359759749,
+   "tilt_max_deg": 3.823536506706649,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -698,18 +700,18 @@
    "initial": {
     "euler321_deg": [
      249.81590903665114,
-     11.316657670258444,
+     11.316657670258445,
      150.2915379454109
     ],
     "rates_rel_lvlh_degps": [
      -0.07725838997373413,
-     0.030669104266917463,
-     0.07069142119303215
+     0.03066910426691747,
+     0.07069142119303214
     ]
    },
-   "seconds": 18.573793649673462,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.044079065322876,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 24,
@@ -717,8 +719,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.18808423508701,
-   "tilt_max_deg": 4.59485889956514,
+   "tilt_rms_deg": 2.182733180827815,
+   "tilt_max_deg": 3.8245188822219855,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -732,14 +734,14 @@
      185.97902554617536
     ],
     "rates_rel_lvlh_degps": [
-     0.001279953454029606,
+     0.0012799534540296033,
      0.01284250148605015,
-     0.013937462101680384
+     0.013937462101680387
     ]
    },
-   "seconds": 16.67191743850708,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.193734169006348,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 25,
@@ -747,8 +749,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 1.9135939228972116,
-   "tilt_max_deg": 4.273443234353048,
+   "tilt_rms_deg": 2.1817512199350775,
+   "tilt_max_deg": 3.827948378736597,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -767,9 +769,9 @@
      -0.061383423926479774
     ]
    },
-   "seconds": 22.456701278686523,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.718830108642578,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 26,
@@ -777,8 +779,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2527483125332752,
-   "tilt_max_deg": 4.498163521991538,
+   "tilt_rms_deg": 2.1867710461241736,
+   "tilt_max_deg": 3.824449996381235,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -793,13 +795,13 @@
     ],
     "rates_rel_lvlh_degps": [
      0.04257164077642275,
-     0.06262304027388807,
-     0.009667336916974995
+     0.06262304027388806,
+     0.00966733691697499
     ]
    },
-   "seconds": 19.324066162109375,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.201128005981445,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 27,
@@ -807,8 +809,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.3918951688775985,
-   "tilt_max_deg": 4.738755206735859,
+   "tilt_rms_deg": 2.1870109067179144,
+   "tilt_max_deg": 3.824480700519243,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -818,18 +820,18 @@
    "initial": {
     "euler321_deg": [
      251.1850379316427,
-     -14.894858222205471,
+     -14.89485822220547,
      149.69576790893018
     ],
     "rates_rel_lvlh_degps": [
-     -0.03528169567717447,
+     -0.03528169567717448,
      0.08624237307512675,
      0.05793346265315816
     ]
    },
-   "seconds": 17.708452224731445,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.230685949325562,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 28,
@@ -837,8 +839,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2549465091998613,
-   "tilt_max_deg": 4.508581791334019,
+   "tilt_rms_deg": 2.1851541392433274,
+   "tilt_max_deg": 3.823987345768956,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -848,18 +850,18 @@
    "initial": {
     "euler321_deg": [
      306.66021695357676,
-     30.791436326149068,
+     30.791436326149075,
      201.25668212460525
     ],
     "rates_rel_lvlh_degps": [
      -0.09356027982336892,
      -0.08996005453434644,
-     -0.03411699310720542
+     -0.034116993107205416
     ]
    },
-   "seconds": 19.738458395004272,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.979984998703003,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 29,
@@ -867,8 +869,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.0325784816349834,
-   "tilt_max_deg": 4.528201949265472,
+   "tilt_rms_deg": 2.1842225470714887,
+   "tilt_max_deg": 3.824212331963792,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -878,7 +880,7 @@
    "initial": {
     "euler321_deg": [
      18.01690932746481,
-     0.5057838857159496,
+     0.5057838857159513,
      181.53872237037692
     ],
     "rates_rel_lvlh_degps": [
@@ -887,9 +889,9 @@
      -0.09585379348462682
     ]
    },
-   "seconds": 18.814617395401,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.069690942764282,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 30,
@@ -897,8 +899,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2024515724906877,
-   "tilt_max_deg": 4.571608143333299,
+   "tilt_rms_deg": 2.19920321957401,
+   "tilt_max_deg": 3.8380180233062546,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -908,18 +910,18 @@
    "initial": {
     "euler321_deg": [
      84.8875697325118,
-     -5.671440106735105,
+     -5.671440106735108,
      147.38184132426338
     ],
     "rates_rel_lvlh_degps": [
-     0.018520551390942067,
-     0.05653973600093773,
+     0.018520551390942063,
+     0.056539736000937715,
      0.07351559941622646
     ]
    },
-   "seconds": 19.840571641921997,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.014534711837769,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 31,
@@ -927,8 +929,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2306207884138467,
-   "tilt_max_deg": 4.554466113934455,
+   "tilt_rms_deg": 2.182985337657794,
+   "tilt_max_deg": 3.8245545390576443,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -939,17 +941,17 @@
     "euler321_deg": [
      325.14185192934974,
      -34.58573901106935,
-     193.81846512802912
+     193.81846512802915
     ],
     "rates_rel_lvlh_degps": [
      -0.005491058804152682,
-     0.03548555538776271,
+     0.035485555387762706,
      -0.09206838897907708
     ]
    },
-   "seconds": 17.976958513259888,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.455104112625122,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 32,
@@ -957,8 +959,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.21504564838731,
-   "tilt_max_deg": 4.643186626587673,
+   "tilt_rms_deg": 2.186824077740917,
+   "tilt_max_deg": 3.821455869011816,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -974,12 +976,12 @@
     "rates_rel_lvlh_degps": [
      -0.03541296402537153,
      0.03732277763326464,
-     0.09444640666970802
+     0.09444640666970801
     ]
    },
-   "seconds": 17.772178411483765,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.20198678970337,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 33,
@@ -987,8 +989,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.226132365639973,
-   "tilt_max_deg": 4.518771390060139,
+   "tilt_rms_deg": 2.18496405498475,
+   "tilt_max_deg": 3.8205552420731363,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -998,18 +1000,18 @@
    "initial": {
     "euler321_deg": [
      159.71120530656017,
-     5.479295353964517,
+     5.479295353964515,
      212.64830199686557
     ],
     "rates_rel_lvlh_degps": [
      -0.04915008930023961,
-     0.017756254110969677,
-     -0.028175335877937344
+     0.017756254110969684,
+     -0.028175335877937347
     ]
    },
-   "seconds": 21.022462844848633,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.741541147232056,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 34,
@@ -1017,8 +1019,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.0822268747884785,
-   "tilt_max_deg": 4.504649671066982,
+   "tilt_rms_deg": 2.178796193770472,
+   "tilt_max_deg": 3.820370966812915,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1028,18 +1030,18 @@
    "initial": {
     "euler321_deg": [
      1.4501676574956734,
-     29.77415314164338,
+     29.77415314164339,
      159.41939100835313
     ],
     "rates_rel_lvlh_degps": [
-     0.03021225957233703,
+     0.030212259572337044,
      -0.0031815234060070807,
      0.057706698833507236
     ]
    },
-   "seconds": 20.3779878616333,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.423518896102905,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 35,
@@ -1047,8 +1049,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.3921047159916538,
-   "tilt_max_deg": 4.4853232946551795,
+   "tilt_rms_deg": 2.1832780326215575,
+   "tilt_max_deg": 3.8288815697702594,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1058,7 +1060,7 @@
    "initial": {
     "euler321_deg": [
      121.66184119814085,
-     -3.320355511731769,
+     -3.3203555117317674,
      214.800548067985
     ],
     "rates_rel_lvlh_degps": [
@@ -1067,9 +1069,9 @@
      -0.09982159568371891
     ]
    },
-   "seconds": 21.557512521743774,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.36383581161499,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 36,
@@ -1077,8 +1079,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.120960965363083,
-   "tilt_max_deg": 4.284486200531895,
+   "tilt_rms_deg": 2.1818395214915594,
+   "tilt_max_deg": 3.824583615107485,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1088,18 +1090,18 @@
    "initial": {
     "euler321_deg": [
      65.02791284070102,
-     -8.141059141146528,
-     211.50659228559022
+     -8.14105914114653,
+     211.50659228559024
     ],
     "rates_rel_lvlh_degps": [
      -0.01932279849706664,
-     0.03660092460559433,
-     0.002216183042718936
+     0.036600924605594325,
+     0.0022161830427189335
     ]
    },
-   "seconds": 18.247965574264526,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.510303020477295,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 37,
@@ -1107,8 +1109,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.1300342763368767,
-   "tilt_max_deg": 4.50660256351179,
+   "tilt_rms_deg": 2.1816032686871685,
+   "tilt_max_deg": 3.824371254516788,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1118,18 +1120,18 @@
    "initial": {
     "euler321_deg": [
      253.49509138088504,
-     12.93349766419793,
+     12.933497664197926,
      145.5194588985618
     ],
     "rates_rel_lvlh_degps": [
      0.040560329421943764,
-     -0.036207557177154834,
-     -0.00998086515792855
+     -0.03620755717715483,
+     -0.009980865157928554
     ]
    },
-   "seconds": 18.76439356803894,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.815332889556885,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 38,
@@ -1137,8 +1139,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.200164816092457,
-   "tilt_max_deg": 4.6132424763517585,
+   "tilt_rms_deg": 2.1869741082064023,
+   "tilt_max_deg": 3.82458071734454,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1152,14 +1154,14 @@
      197.63049331288806
     ],
     "rates_rel_lvlh_degps": [
-     0.02692280125237209,
+     0.0269228012523721,
      0.08651434840173172,
      -0.0920949690898493
     ]
    },
-   "seconds": 20.216657876968384,
-   "git": null,
-   "git_dirty": false
+   "seconds": 10.325032949447632,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 39,
@@ -1167,8 +1169,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.108186225490379,
-   "tilt_max_deg": 4.663301402643167,
+   "tilt_rms_deg": 2.180897499751343,
+   "tilt_max_deg": 3.8258804606976513,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1178,18 +1180,18 @@
    "initial": {
     "euler321_deg": [
      180.61630457450693,
-     3.1468324965190817,
+     3.1468324965190853,
      150.86993615642308
     ],
     "rates_rel_lvlh_degps": [
      -0.0387226863156682,
-     0.015836935760346657,
-     0.05825732789931232
+     0.01583693576034666,
+     0.05825732789931231
     ]
    },
-   "seconds": 20.497098207473755,
-   "git": null,
-   "git_dirty": false
+   "seconds": 10.175278902053833,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 40,
@@ -1197,8 +1199,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.213787434726992,
-   "tilt_max_deg": 4.638303073582801,
+   "tilt_rms_deg": 2.1823474075657536,
+   "tilt_max_deg": 3.824980924964352,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1208,7 +1210,7 @@
    "initial": {
     "euler321_deg": [
      262.76345829529834,
-     15.473196544150426,
+     15.47319654415043,
      215.35368137876662
     ],
     "rates_rel_lvlh_degps": [
@@ -1217,19 +1219,19 @@
      0.08447950380264324
     ]
    },
-   "seconds": 20.61575484275818,
-   "git": null,
-   "git_dirty": false
+   "seconds": 10.057876110076904,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 41,
    "ok": true,
-   "compliant": true,
+   "compliant": false,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.0013278235031606,
-   "tilt_max_deg": 4.31107496485399,
-   "pointing_fraction": 1.0,
+   "tilt_rms_deg": 10.36189144461243,
+   "tilt_max_deg": 49.22057627791554,
+   "pointing_fraction": 0.9248434237995825,
    "residual_dipole_Am2": [
     0.01,
     0.0,
@@ -1238,18 +1240,18 @@
    "initial": {
     "euler321_deg": [
      343.49439706632165,
-     21.434567250847948,
+     21.434567250847945,
      150.07765974305616
     ],
     "rates_rel_lvlh_degps": [
-     0.06539761718614898,
-     0.06981441468623911,
+     0.06539761718614896,
+     0.0698144146862391,
      -0.030043432667085312
     ]
    },
-   "seconds": 24.677928924560547,
-   "git": null,
-   "git_dirty": false
+   "seconds": 16.679697036743164,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 42,
@@ -1257,8 +1259,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.23747551922375,
-   "tilt_max_deg": 4.617171556935083,
+   "tilt_rms_deg": 2.181382884208458,
+   "tilt_max_deg": 3.8297477137576377,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1268,8 +1270,8 @@
    "initial": {
     "euler321_deg": [
      278.6241774801468,
-     -4.889724819835813,
-     208.68783359291058
+     -4.8897248198358145,
+     208.6878335929106
     ],
     "rates_rel_lvlh_degps": [
      0.039473605811872786,
@@ -1277,9 +1279,9 @@
      0.09512447032735119
     ]
    },
-   "seconds": 18.407066583633423,
-   "git": null,
-   "git_dirty": false
+   "seconds": 11.709383010864258,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 43,
@@ -1287,8 +1289,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.3962665654096837,
-   "tilt_max_deg": 4.833763577691332,
+   "tilt_rms_deg": 2.1930962661623945,
+   "tilt_max_deg": 3.82336388930226,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1302,14 +1304,14 @@
      141.60236694993733
     ],
     "rates_rel_lvlh_degps": [
-     0.06784251650220602,
-     0.017428609517611687,
+     0.067842516502206,
+     0.017428609517611694,
      -0.05505895395927512
     ]
    },
-   "seconds": 20.783658266067505,
-   "git": null,
-   "git_dirty": false
+   "seconds": 10.824859142303467,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 44,
@@ -1317,8 +1319,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.208948409549234,
-   "tilt_max_deg": 4.664514753318804,
+   "tilt_rms_deg": 2.187387098833143,
+   "tilt_max_deg": 3.8242972394046557,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1332,14 +1334,14 @@
      172.46165822569048
     ],
     "rates_rel_lvlh_degps": [
-     0.09383678962888439,
+     0.0938367896288844,
      -0.06753657504288664,
-     0.0714587347113543
+     0.07145873471135432
     ]
    },
-   "seconds": 20.224215984344482,
-   "git": null,
-   "git_dirty": false
+   "seconds": 10.579655170440674,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 45,
@@ -1347,8 +1349,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.0616645829422406,
-   "tilt_max_deg": 4.479068527812813,
+   "tilt_rms_deg": 2.182494042026034,
+   "tilt_max_deg": 3.824565648346665,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1363,13 +1365,13 @@
     ],
     "rates_rel_lvlh_degps": [
      0.062338553401921404,
-     0.0020457710401447365,
-     0.055867934479557485
+     0.0020457710401447396,
+     0.05586793447955749
     ]
    },
-   "seconds": 18.79863476753235,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.981935262680054,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 46,
@@ -1377,8 +1379,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2821073228570756,
-   "tilt_max_deg": 4.508413845517196,
+   "tilt_rms_deg": 2.1822223020869203,
+   "tilt_max_deg": 3.8251339525150456,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1397,9 +1399,9 @@
      -0.0830106426122447
     ]
    },
-   "seconds": 18.58285617828369,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.899209976196289,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 47,
@@ -1407,8 +1409,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.1851538503598675,
-   "tilt_max_deg": 4.621404979758519,
+   "tilt_rms_deg": 2.1821304348419277,
+   "tilt_max_deg": 3.8252408721292834,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1424,12 +1426,12 @@
     "rates_rel_lvlh_degps": [
      -0.07925499407042161,
      0.09337036996514675,
-     -0.035849935824143794
+     -0.0358499358241438
     ]
    },
-   "seconds": 19.035399913787842,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.17680811882019,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 48,
@@ -1437,8 +1439,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.035061747506393,
-   "tilt_max_deg": 4.524782275525288,
+   "tilt_rms_deg": 2.1821549067352377,
+   "tilt_max_deg": 3.8246393414884796,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1448,18 +1450,18 @@
    "initial": {
     "euler321_deg": [
      139.57195402281403,
-     7.661879202347201,
+     7.661879202347199,
      181.1040436043208
     ],
     "rates_rel_lvlh_degps": [
-     0.0388983808014805,
-     0.03049934995067799,
-     0.07262336103518738
+     0.038898380801480496,
+     0.030499349950678004,
+     0.07262336103518736
     ]
    },
-   "seconds": 17.8136887550354,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.822643995285034,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 49,
@@ -1467,8 +1469,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.066832721478758,
-   "tilt_max_deg": 4.478484255452395,
+   "tilt_rms_deg": 2.1831434002910823,
+   "tilt_max_deg": 3.8243467632976267,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1478,18 +1480,18 @@
    "initial": {
     "euler321_deg": [
      130.62750921940903,
-     7.457380813578581,
+     7.457380813578585,
      171.35601695713495
     ],
     "rates_rel_lvlh_degps": [
-     0.0247398571353227,
-     0.031162935211421494,
+     0.024739857135322698,
+     0.031162935211421508,
      -0.09728282766439607
     ]
    },
-   "seconds": 18.593180894851685,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.99719500541687,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 50,
@@ -1497,8 +1499,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.3504990425996097,
-   "tilt_max_deg": 4.5584526302738295,
+   "tilt_rms_deg": 2.1860501336459115,
+   "tilt_max_deg": 3.8204742364174593,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1508,18 +1510,18 @@
    "initial": {
     "euler321_deg": [
      283.4721690791845,
-     26.693546766686595,
+     26.6935467666866,
      183.832356814738
     ],
     "rates_rel_lvlh_degps": [
      0.09468981922802258,
      -0.05263328841752804,
-     0.029384668650043466
+     0.02938466865004348
     ]
    },
-   "seconds": 16.798954010009766,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.956598997116089,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 51,
@@ -1527,8 +1529,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.0799224383679826,
-   "tilt_max_deg": 4.485028170195024,
+   "tilt_rms_deg": 2.184156583207459,
+   "tilt_max_deg": 3.824084939923688,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1543,13 +1545,13 @@
     ],
     "rates_rel_lvlh_degps": [
      -0.05547629500195581,
-     0.05724084413717509,
+     0.0572408441371751,
      -0.05665839105459019
     ]
    },
-   "seconds": 18.082884073257446,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.492215156555176,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 52,
@@ -1557,8 +1559,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.056805137541878,
-   "tilt_max_deg": 4.249992829624858,
+   "tilt_rms_deg": 2.1814709339856306,
+   "tilt_max_deg": 3.824816737449846,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1568,18 +1570,18 @@
    "initial": {
     "euler321_deg": [
      221.67466372887583,
-     5.938103650823351,
+     5.938103650823354,
      181.56348633519428
     ],
     "rates_rel_lvlh_degps": [
      -0.0987220916993693,
-     0.010058478514958627,
+     0.010058478514958625,
      0.09366768646275905
     ]
    },
-   "seconds": 17.84103775024414,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.439228296279907,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 53,
@@ -1587,8 +1589,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.088991034123807,
-   "tilt_max_deg": 4.523929806986852,
+   "tilt_rms_deg": 2.187038617546521,
+   "tilt_max_deg": 3.8211593018910945,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1602,14 +1604,14 @@
      166.4901752920796
     ],
     "rates_rel_lvlh_degps": [
-     0.08661773272400528,
+     0.08661773272400529,
      -0.07903504514293458,
-     0.0332873280220885
+     0.033287328022088516
     ]
    },
-   "seconds": 19.469432830810547,
-   "git": null,
-   "git_dirty": false
+   "seconds": 9.322519063949585,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 54,
@@ -1617,8 +1619,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.24965406785141,
-   "tilt_max_deg": 4.683192263033841,
+   "tilt_rms_deg": 2.1825937447537953,
+   "tilt_max_deg": 3.8247595082338126,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1628,18 +1630,18 @@
    "initial": {
     "euler321_deg": [
      80.08255608188223,
-     1.4863976706362934,
+     1.486397670636297,
      146.37231775571277
     ],
     "rates_rel_lvlh_degps": [
-     0.015487941953050102,
+     0.0154879419530501,
      -0.08277592236364531,
      -0.008942104521479033
     ]
    },
-   "seconds": 21.562373399734497,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.352890968322754,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 55,
@@ -1647,8 +1649,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2246090585815383,
-   "tilt_max_deg": 4.545108735282239,
+   "tilt_rms_deg": 2.190100798181753,
+   "tilt_max_deg": 3.8244922640044043,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1663,13 +1665,13 @@
     ],
     "rates_rel_lvlh_degps": [
      -0.053980569877608936,
-     -0.0014513801509096896,
+     -0.001451380150909687,
      0.0506445808028633
     ]
    },
-   "seconds": 19.438915252685547,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.132385969161987,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 56,
@@ -1677,8 +1679,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 1.9948901656669762,
-   "tilt_max_deg": 4.30216582029981,
+   "tilt_rms_deg": 2.181795016336602,
+   "tilt_max_deg": 3.82463609323944,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1692,14 +1694,14 @@
      218.46408542154205
     ],
     "rates_rel_lvlh_degps": [
-     0.04492084242476008,
+     0.04492084242476007,
      0.008842431801876716,
      -0.0528759315465966
     ]
    },
-   "seconds": 18.184868335723877,
-   "git": null,
-   "git_dirty": false
+   "seconds": 7.601154088973999,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 57,
@@ -1707,8 +1709,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.4130525131940344,
-   "tilt_max_deg": 4.585898150738809,
+   "tilt_rms_deg": 2.180331659829268,
+   "tilt_max_deg": 3.825337195275525,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1718,18 +1720,18 @@
    "initial": {
     "euler321_deg": [
      246.30001313599502,
-     -2.5350425425945247,
+     -2.535042542594521,
      207.29869358015026
     ],
     "rates_rel_lvlh_degps": [
-     -0.031936038428261676,
-     -0.0212356827563404,
-     -0.06871160307777388
+     -0.03193603842826167,
+     -0.021235682756340402,
+     -0.0687116030777739
     ]
    },
-   "seconds": 18.464555501937866,
-   "git": null,
-   "git_dirty": false
+   "seconds": 7.669993877410889,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 58,
@@ -1737,8 +1739,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.2535439601423883,
-   "tilt_max_deg": 4.644540960996237,
+   "tilt_rms_deg": 2.1786062107715667,
+   "tilt_max_deg": 3.8203239392556965,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1753,13 +1755,13 @@
     ],
     "rates_rel_lvlh_degps": [
      -0.058315906876928184,
-     0.06916258663940408,
-     -0.07188540506263025
+     0.06916258663940407,
+     -0.07188540506263023
     ]
    },
-   "seconds": 18.414150953292847,
-   "git": null,
-   "git_dirty": false
+   "seconds": 8.2912757396698,
+   "git": "f652614",
+   "git_dirty": true
   },
   {
    "seed": 59,
@@ -1767,8 +1769,8 @@
    "compliant": true,
    "captured": true,
    "inversions": 0,
-   "tilt_rms_deg": 2.174135469440485,
-   "tilt_max_deg": 4.592675918959126,
+   "tilt_rms_deg": 2.1816079239504105,
+   "tilt_max_deg": 3.8361771744500297,
    "pointing_fraction": 1.0,
    "residual_dipole_Am2": [
     0.01,
@@ -1787,9 +1789,9 @@
      -0.06794347986275258
     ]
    },
-   "seconds": 18.817089080810547,
-   "git": null,
-   "git_dirty": false
+   "seconds": 7.413731813430786,
+   "git": "f652614",
+   "git_dirty": true
   }
  ]
 }

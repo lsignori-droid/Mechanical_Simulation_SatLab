@@ -1,18 +1,18 @@
 # Prototype as built (Assembly 1.step, Nov 2026), with the v0.6 environment models. SI units unless the key says
-# _deg, _km, _degps. 10 stages (since 1 Dec 2026; 20 before) of 3D-printed PLA links 90 x 10 x 5 mm (77.3 mm pin to pin), 3 mm steel pins,
-# stowed at 77.73 deg, latched at 10 deg; 0.6 kg top section centred over a 2.5 kg, 10 x 10 x 22.7 cm body.
-# The stowed stack is about 164 mm at 77.73 deg (10 stages): the mount and pocket are still placeholders.
+# _deg, _km, _degps. Demo boom (since 1 Dec 2026): 12 aluminium sheet stages, 90 x 10 mm links 77.3 mm pin to pin, PTFE pins with e-clips,
+# stowed at 79 deg, latched at 10 deg (0.91 m deployed); 0.6 kg top section centred over a 2.5 kg, 10 x 10 x 22.7 cm body.
+# Folded length about 222 mm (fills 2U). Earlier: 10 PLA stages (1 Dec), 20 PLA stages (Assembly 1, 7 Nov).
 orbit:      {alt_km: 550, inc_deg: 51.6, model: j2, ecc: 0.001}
 bus:        {mass_kg: 2.5, dims_m: [0.10, 0.10, 0.227], cm_offset_m: [0, 0, 0]}
 pantograph:
-  stages: 10
-  link_len_m: 0.0773         # pin to pin
-  link_w_m: 0.010
-  link_t_m: 0.005
-  material: PLA              # 1240 kg/m^3, E 2.5 GPa nominal (sweep 1.2-3.5), 31.5 MPa weakest direction
+  stages: 12                 # demo boom, 1 Dec 2026 (10 PLA stages before; 20 before that)
+  link_len_m: 0.0773         # pin to pin, same outline as the acrylic links (90 x 10 mm, 3 mm holes); 0.91 m deployed
+  link_w_m: 0.010            # estimate from photos
+  link_t_m: 0.0015           # estimate (4 mm pocket, two layers plus clips)
+  material: Al6061           # aluminium sheet links (alloy assumed)
   pin_d_m: 0.003
-  pin_mass_kg: 0.00068       # 3 x 12 mm stainless
-  alpha_stow_deg: 77.73
+  pin_mass_kg: 0.0002        # PTFE pin 3 x 8 mm plus e-clips
+  alpha_stow_deg: 79.0       # folded length about 222 mm, fills 2U
   alpha_final_deg: 10
   mount: custom
   mount_z_m: -0.1135         # pin A at the bottom of the side face

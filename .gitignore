@@ -226,3 +226,4 @@ __marimo__/
 .streamlit/secrets.toml
 .DS_Store
 cad/ggsim_debug.json
+studies/results/checkpoints/

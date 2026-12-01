@@ -1667,7 +1667,7 @@ tr.rec td { background: var(--good-bg); }
   // Named configurations. "Assembly 1" is the 7 Nov 2026 prototype the CAD checks, golden states and the
   // verification suite were built on (steel pins straight in 3 mm printed holes, no caps, no layer gap).
   const PRESETS = {
-    "Assembly 1 (7 Nov 2026)": { cap_on: false, hole_d: 0.003, pin_d: 0.003, pin_len: 0.012, pin_mat: "Stainless 304", layer_gap: 0.0,
+    "Assembly 1 (7 Nov 2026)": { N: 20, cap_on: false, hole_d: 0.003, pin_d: 0.003, pin_len: 0.012, pin_mat: "Stainless 304", layer_gap: 0.0,
       joint: "Steel pin in printed hole, dry" },
     "PTFE pins in caps (18 Nov 2026)": {},
   };
@@ -1677,7 +1677,7 @@ tr.rec td { background: var(--good-bg); }
 
   const DEFAULTS = {
     // linkage: prototype measured from Assembly 1.step
-    N: 20, pitch: 0.0773, link_len: 0.090, link_w: 0.010, link_t: 0.005, hole_d: 0.003, end_shape: "rect",
+    N: 10, pitch: 0.0773, link_len: 0.090, link_w: 0.010, link_t: 0.005, hole_d: 0.003, end_shape: "rect",
     layer_gap: 0.007, link_mat: "PLA (3D printed)", link_rho: 1240, link_E: 2.5e9, link_E_lo: 1.2e9, link_E_hi: 3.5e9, link_sy: 31.5e6, link_su: 31.5e6, bearing_k: 1.0,
     pin_d: 0.0035, pin_len: null, pin_mat: "PTFE", pin_rho: 2200, pin_sy: 10e6, pin_E: 0.5e9, washer_kg: 0,
     // caps (Nov 2026 design): a sleeve pressed into each link hole holds the pin; the link hole is the cap's outside

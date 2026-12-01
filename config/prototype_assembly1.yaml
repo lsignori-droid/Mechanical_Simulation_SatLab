@@ -1,11 +1,11 @@
 # Prototype as built (Assembly 1.step, Nov 2026), with the v0.6 environment models. SI units unless the key says
-# _deg, _km, _degps. 20 stages of 3D-printed PLA links 90 x 10 x 5 mm (77.3 mm pin to pin), 3 mm steel pins,
+# _deg, _km, _degps. 10 stages (since 1 Dec 2026; 20 before) of 3D-printed PLA links 90 x 10 x 5 mm (77.3 mm pin to pin), 3 mm steel pins,
 # stowed at 77.73 deg, latched at 10 deg; 0.6 kg top section centred over a 2.5 kg, 10 x 10 x 22.7 cm body.
-# The stowed stack (328 mm) is taller than the body: the mount and pocket are still placeholders.
+# The stowed stack is about 164 mm at 77.73 deg (10 stages): the mount and pocket are still placeholders.
 orbit:      {alt_km: 550, inc_deg: 51.6, model: j2, ecc: 0.001}
 bus:        {mass_kg: 2.5, dims_m: [0.10, 0.10, 0.227], cm_offset_m: [0, 0, 0]}
 pantograph:
-  stages: 20
+  stages: 10
   link_len_m: 0.0773         # pin to pin
   link_w_m: 0.010
   link_t_m: 0.005
@@ -29,7 +29,7 @@ environment:
   field_model: igrf
   # assumed optical properties: cell-covered bus, anodized aluminium top section, white PLA boom
   srp_surfaces: {bus: [0.05, 0.05], tip: [0.10, 0.40], boom: [0.0, 0.70]}
-control:    {type: magnetorquer_pd, target: boom_up, m_max_Am2: 0.2, kp_orbit_mult: 2.0, kd_orbit_mult: 4.0, kd_boom_axis_mult: 0.1}
+control:    {type: magnetorquer_pd, target: boom_up, m_max_Am2: 0.2, kp_orbit_mult: 4.0, kd_orbit_mult: 8.0, kd_boom_axis_mult: 0.1}   # gains doubled 1 Dec 2026 for 10 stages (the shorter boom is 4.7x less stiff; 2x gains: 97% in pointing vs 49%)
 initial:    {euler321_deg: [10.0, 15.0, 195.0], rates_rel_lvlh_degps: [0.05, -0.05, 0.05]}
 solar:      {cell: silicon_scrap, T_C: 40, fill: 0.6, link_overall_m: 0.090, keep_d_m: 0.008, layer_gap_m: 0.007}
 outcomes:   {theta_req_deg: 10, p_req: 0.95, eval_delay_orbits: 3.0}

@@ -3,7 +3,7 @@
  "generated_by": "fusion/GGSimBoom",
  "generated_utc": "2026-10-21T20:29:26Z",
  "fusion_document": "Untitled",
- "params_file": "/Users/Lucas_1/Desktop/satellite class/AI_Sat_folder/Mechanical_Simulation_SatLab/cad/cad_params.json",
+ "params_file": "cad_params.json",
  "source_config": "config/side_pocket.yaml",
  "inertia_source": "principal moments and axes from Fusion (about each group's CM)",
  "poses": {

@@ -1,5 +1,7 @@
 # ggsim: gravity-gradient boom simulator
 
+**New to the project? Read [START_HERE.md](START_HERE.md) first.**
+
 Attitude simulator for a 2U CubeSat that deploys a tip mass on a pantograph boom (CMU 18-873,
 boom team). It implements the requirements in `GG_Boom_Sim_Requirements_RevC.pdf`.
 **How the model works, its equations, verification and limits: [`docs/MODEL.md`](docs/MODEL.md).**

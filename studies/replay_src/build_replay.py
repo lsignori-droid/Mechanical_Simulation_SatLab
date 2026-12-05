@@ -17,16 +17,23 @@ def notes(name):
         return common + [
             ("Detumble", f"B-dot with the boom stowed brings the rate under {s['deploy_rate_degps']} °/s; the deploy trigger needs it to stay there for {s['trigger_hold_s']/60:.0f} min. That took {f(r['detumble_min'],0)} min here."),
             ("Deploy and capture", f"The boom opens over {s['deploy_duration_s']:.0f} s. The pointing controller then pulls the boom to zenith. It was inside 10° from {f(r['capture_orbits_after_deploy'],2)} orbits after the boom latched and stayed there for the next full orbit."),
-            ("Spin about the boom", f"The torque the magnetorquers cannot aim exactly tends to spin the craft about the boom, which has about 1/175 of the inertia of the other two axes. The controller damps that axis at a tenth of the others' damping (control.kd_boom_axis_mult 0.1), so the spin peaks at {f(r['max_boom_axis_rate_after_deploy_degps'],1)} °/s and dies out. The second case shows the old controller.")]
+            ("Spin about the boom", f"The torque the magnetorquers cannot aim exactly tends to spin the craft about the boom, which has far less inertia than the other two axes. The controller damps that axis at a tenth of the others' damping (control.kd_boom_axis_mult 0.1), so the spin peaks at {f(r['max_boom_axis_rate_after_deploy_degps'],1)} °/s and dies out. The second case shows the old controller.")]
     if name == "undamped":
         return common + [
             ("What changed", "The controller damps the spin about the boom only in proportion to that axis's own tiny inertia (control.kd_boom_axis_mult None, the setting until 30 Nov). Everything else matches the first case."),
-            ("Result", f"Spin about the boom peaks at {f(r['max_boom_axis_rate_after_deploy_degps'],1)} °/s instead of {f(res['nominal']['max_boom_axis_rate_after_deploy_degps'],1)} °/s and never dies out (0.67 °/s after 7 orbits). Capture is quicker: {f(r['capture_orbits_after_deploy'],2)} orbits after latching instead of {f(res['nominal']['capture_orbits_after_deploy'],2)}."),
-            ("Why the default changed", "Over 7 orbits the damped controller ends at 0.04 °/s about the boom with the boom inside 9.5° of zenith. Damping only near the target (tested at 5° and 15°) took just as long to capture and allowed the full 8.5 °/s peak.")]
+            ("Result", f"Spin about the boom peaks at {f(r['max_boom_axis_rate_after_deploy_degps'],1)} °/s instead of {f(res['nominal']['max_boom_axis_rate_after_deploy_degps'],1)} °/s. Capture takes {f(r['capture_orbits_after_deploy'],2)} orbits after latching instead of {f(res['nominal']['capture_orbits_after_deploy'],2)}, and the worst tilt in the last simulated orbit is {_post('undamped')['last_tilt']:.1f}° instead of {_post('nominal')['last_tilt']:.1f}°."),
+            ("Why the default changed", "With the earlier 20-stage boom the spin about the boom never died out with this controller (0.67 °/s after 7 orbits), so boom-axis damping was added on 30 Nov. With 10 stages the damped controller still captures sooner and holds the boom closer to zenith.")]
     return common + [
-        ("Deploying early", "The boom opens 60 s after release with the spacecraft still turning at about 9 °/s. Momentum is kept, so spreading the mass slows the turning across the boom."),
+        ("Deploying early", f"The boom opens 60 s after release with the spacecraft still turning at {f(r['rate_at_deploy_degps'])} °/s. Momentum is kept, so spreading the mass slows the turning across the boom."),
         ("Outcome", ("Captured " + f(r['capture_orbits_after_deploy'],2) + " orbits after the boom latched, with only the pointing controller working.") if r["captured"] else "Not captured within the simulated time."),
-        ("Why detumble first anyway", "The rate across the boom drops about 26 times as it opens, but the spin about the boom stays (about 9 °/s here) and the boom latches while the craft turns. The Lab's deployment and latch loads assume a still spacecraft, so those loads are not checked for this case. One run only.")]
+        ("Why detumble first anyway", f"The rate across the boom drops about {_post(name)['drop']:.0f} times as it opens, but the spin about the boom stays ({_post(name)['wz0']:.1f} °/s here) and the boom latches while the craft turns. The Lab adds the energy a turning spacecraft puts into the latch (Design tab, 'Body turning when deployment starts') but not the sideways forces, so this case is not fully checked. One run only.")]
+def _post(name):
+    d = rep[name]; c = {k: i for i, k in enumerate(d["cols"])}; F = d["frames"]
+    last = max(x[c["tilt_deg"]] for x in F if x[0] > F[-1][0] - d["period_s"])
+    td = d["t_deploy_s"]; tl = d["t_deployed_s"]
+    tr = lambda x: (x[c["wx_degps"]] ** 2 + x[c["wy_degps"]] ** 2) ** 0.5
+    pre = [x for x in F if x[0] <= td][-1]; aft = [x for x in F if x[0] >= tl][0]
+    return {"last_tilt": last, "drop": tr(pre) / max(tr(aft), 1e-9), "wz0": abs(pre[c["wz_degps"]])}
 NOTES = {k: notes(k) for k in rep}
 
 
@@ -52,7 +59,7 @@ def answers(name):
         post = [x for x in Fr if x[0] >= tl]
         mz = max(abs(x[c["wz_degps"]]) for x in post); endz = abs(Fr[-1][c["wz_degps"]])
         why = ("kept from the tumble: opening the boom does not slow a spin about its own axis" if st.get("deploy_at_s") is not None
-               else "while the controller pulls the boom up (the boom axis has about 1/175 of the inertia of the others)")
+               else "while the controller pulls the boom up (the boom axis has far less inertia than the others)")
         out.append(["warn" if mz > 2 else "good", "Does it spin about the boom?", (f"<b>Yes, up to {mz:.1f} °/s</b>, {why}. {endz:.2f} °/s at the end." if mz > 2 else f"<b>Only a little:</b> at most {mz:.1f} °/s after latching, {endz:.2f} °/s at the end.")])
     dt = [t[i + 1] - t[i] for i in range(len(t) - 1)] + [0.0]        # frames are unevenly spaced: weight by time
     def tavg(vals, mask):

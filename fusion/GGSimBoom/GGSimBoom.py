@@ -653,7 +653,7 @@ def run(context):
             "generated_by": "fusion/GGSimBoom",
             "generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "fusion_document": app.activeDocument.name,
-            "params_file": path,
+            "params_file": os.path.basename(path),   # same folder as this file; no local absolute path
             "source_config": doc.get("source_config"),
             "inertia_source": "principal moments and axes from Fusion (about each group's CM)",
             "poses": poses,
